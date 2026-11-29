@@ -8,10 +8,15 @@
 -- An award whose source is INSTANT cannot exist (none were ever created); the cast would stop if one did.
 
 DELETE FROM "campaign_templates" WHERE "archetype" = 'INSTANT';
+-- The retired "templates" table (no longer in the schema, kept by an earlier migration) has a column of the
+-- same enum, so it must be converted too or the old type cannot be dropped. Its instant rows go as well.
+DELETE FROM "templates" WHERE "archetype" = 'INSTANT';
 
 ALTER TYPE "TemplateArchetype" RENAME TO "TemplateArchetype_old";
 CREATE TYPE "TemplateArchetype" AS ENUM ('GIVEAWAY', 'QUIZ', 'SURVEY', 'POLL', 'VOTE');
 ALTER TABLE "campaign_templates"
+  ALTER COLUMN "archetype" TYPE "TemplateArchetype" USING "archetype"::text::"TemplateArchetype";
+ALTER TABLE "templates"
   ALTER COLUMN "archetype" TYPE "TemplateArchetype" USING "archetype"::text::"TemplateArchetype";
 DROP TYPE "TemplateArchetype_old";
 
