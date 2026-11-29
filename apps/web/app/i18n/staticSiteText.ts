@@ -125,8 +125,6 @@ export const staticSiteText = {
   'verify.bad.body':
     'It may have expired or already been used. Sign in to continue, or create your account again.',
   'verify.signin': 'Sign in',
-  'verify.signup': 'Create your account',
-  'verify.business': 'Business account? Sign in here',
 
   // brand and site footer (public pages)
   'brand.name': 'IMP',
