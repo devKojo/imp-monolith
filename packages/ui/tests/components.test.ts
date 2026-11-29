@@ -287,7 +287,7 @@ describe('UiDialog and derived dialogs', () => {
     w.unmount();
   });
 
-  it('a destructive confirm needs the typed phrase before the button enables', async () => {
+  it('a destructive confirm hides the button until the typed phrase matches', async () => {
     const w = mount(UiConfirmDialog, {
       attachTo: document.body,
       props: {
@@ -300,13 +300,13 @@ describe('UiDialog and derived dialogs', () => {
       },
     });
     await nextTick();
-    const confirm = () => w.findAll('button').find((b) => b.text().includes('Delete campaign'))!;
-    expect(confirm().attributes('disabled')).toBeDefined();
+    const confirm = () => w.findAll('button').find((b) => b.text().includes('Delete campaign'));
+    expect(confirm()).toBeUndefined();
     await w.get('input').setValue('black friday');
-    expect(confirm().attributes('disabled')).toBeDefined();
+    expect(confirm()).toBeUndefined();
     await w.get('input').setValue('Black Friday Quiz');
-    expect(confirm().attributes('disabled')).toBeUndefined();
-    await confirm().trigger('click');
+    expect(confirm()).toBeDefined();
+    await confirm()!.trigger('click');
     expect(w.emitted('confirm')).toHaveLength(1);
     w.unmount();
   });

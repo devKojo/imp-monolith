@@ -8,7 +8,7 @@ import UiTextInput from './UiTextInput.vue';
 /**
  * Confirm and destructive confirmation (UI-DSH-13). The primary action is a verb + object
  * ("Run draw", never "OK"). A destructive dialog states the consequence and, when the action
- * cannot be undone, asks for a typed phrase before the button enables.
+ * cannot be undone, asks for a typed phrase, and the confirm button stays hidden until it matches.
  */
 const props = withDefaults(
   defineProps<{
@@ -59,12 +59,9 @@ const cancel = () => {
         cancelLabel ?? uiText('common.cancel')
       }}</UiButton>
       <UiButton
+        v-if="matches"
         :variant="variant === 'destructive' ? 'danger' : 'primary'"
         :loading="loading"
-        :disabled="!matches"
-        :disabled-reason="
-          !matches ? uiText('dialog.typeToConfirm', { phrase: typedPhrase ?? '' }) : undefined
-        "
         @click="emit('confirm')"
       >
         {{ confirmLabel }}
