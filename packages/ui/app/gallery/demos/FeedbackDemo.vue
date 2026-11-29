@@ -46,6 +46,17 @@ const confettiOn = ref(false);
     <UiBanner tone="warning" title="You've used 80% of this month's participants."
       >Contact a Business Owner to raise your limit.</UiBanner
     >
+    <UiBanner tone="warning" :auto-dismiss-ms="0" title="Stays until closed."
+      >A compact warning with auto-dismiss turned off.</UiBanner
+    >
+    <UiBanner
+      tone="warning"
+      size="md"
+      :dismissible="false"
+      :auto-dismiss-ms="0"
+      title="Regular size."
+      >The same warning at the regular size.</UiBanner
+    >
     <UiBanner tone="error" title="We couldn't save your changes."
       >Check your connection, then try again.
       <template #actions><UiButton variant="secondary">Try saving again</UiButton></template>
