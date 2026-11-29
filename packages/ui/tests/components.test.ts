@@ -265,6 +265,51 @@ describe('UiBanner', () => {
   });
 });
 
+describe('UiBanner warning defaults', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('is compact, has a close button and closes itself after 5000ms', async () => {
+    const w = mount(UiBanner, { props: { tone: 'warning', title: 'Heads up' } });
+    expect(w.attributes('data-size')).toBe('xs');
+    expect(w.find('button').exists()).toBe(true);
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(w.find('.ui-banner').exists()).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(w.find('.ui-banner').exists()).toBe(false);
+    expect(w.emitted('dismiss')).toHaveLength(1);
+  });
+
+  it('closes on the close button and emits dismiss once', async () => {
+    const w = mount(UiBanner, { props: { tone: 'warning' } });
+    await w.get('button').trigger('click');
+    expect(w.find('.ui-banner').exists()).toBe(false);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(w.emitted('dismiss')).toHaveLength(1);
+  });
+
+  it('waits while hovered and restarts the timer afterwards', async () => {
+    const w = mount(UiBanner, { props: { tone: 'warning' } });
+    await w.trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(w.find('.ui-banner').exists()).toBe(true);
+    await w.trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(w.find('.ui-banner').exists()).toBe(false);
+  });
+
+  it('leaves other tones as they were, and honours explicit props', async () => {
+    const info = mount(UiBanner, { props: { tone: 'info' } });
+    expect(info.attributes('data-size')).toBe('md');
+    expect(info.find('button').exists()).toBe(false);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(info.find('.ui-banner').exists()).toBe(true);
+    const sticky = mount(UiBanner, { props: { tone: 'warning', autoDismissMs: 0 } });
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(sticky.find('.ui-banner').exists()).toBe(true);
+  });
+});
+
 describe('UiDialog and derived dialogs', () => {
   it('opens as a modal, titles with an h2 and emits close on Escape unless persistent', async () => {
     const host = document.createElement('div');
