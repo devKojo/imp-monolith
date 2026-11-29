@@ -16,14 +16,9 @@ import { SEEDED } from './modules/campaigns/tests/fixtures';
 import { createGiveawayModule } from './modules/giveaway';
 import { createIdentityModule } from './modules/identity';
 import { csrfTokenFor, generateToken, hashToken } from './modules/identity/domain/tokens';
-import { createRewardsModule, pointsBalance, type RewardsModule } from './modules/rewards';
+import { createRewardsModule, type RewardsModule } from './modules/rewards';
 import { createTemplatesModule } from './modules/templates';
-import {
-  createPlatformDb,
-  createTenantContext,
-  createTenantDb,
-  withTenant,
-} from './shared/database';
+import { createPlatformDb, createTenantDb } from './shared/database';
 
 config({ path: ['.env', '../../.env'], quiet: true });
 const runtimeUrl = process.env.TEST_DATABASE_URL_RUNTIME;
