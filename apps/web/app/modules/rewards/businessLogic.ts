@@ -13,6 +13,10 @@ export const needsPayment = (a: Pick<BusinessAward, 'status' | 'kind'>): boolean
 export const REVIEW_AT = 30;
 export const FLAG_AT = 70;
 
+/** A business can recall an award it has not paid yet: still available to claim, or claimed and waiting to be paid. */
+export const canRecall = (a: Pick<BusinessAward, 'status'>): boolean =>
+  a.status === 'AVAILABLE' || a.status === 'CLAIMED';
+
 /** An award the risk rules held, before or after it was claimed. */
 export const waitsForReview = (a: Pick<BusinessAward, 'status'>): boolean =>
   a.status === 'PENDING_REVIEW' || a.status === 'HELD';
@@ -20,6 +24,25 @@ export const waitsForReview = (a: Pick<BusinessAward, 'status'>): boolean =>
 /** Flagged high risk: a business may reject it but only the platform may release it. */
 export const needsPlatform = (a: Pick<BusinessAward, 'status' | 'riskScore'>): boolean =>
   waitsForReview(a) && a.riskScore >= FLAG_AT;
+
+/**
+ * The campaigns that match what was typed in the picker's search (title, case and accent insensitive; every
+ * word must appear). The chosen campaign always stays in the list so a search never drops the selection.
+ */
+export function matchCampaigns<T extends { id: string; title: string }>(
+  items: readonly T[],
+  query: string,
+  selectedId = '',
+): T[] {
+  const fold = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase();
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...items];
+  return items.filter((c) => c.id === selectedId || words.every((w) => fold(c.title).includes(w)));
+}
 
 export type RiskBand = 'none' | 'REVIEW' | 'FLAG';
 export const riskBand = (score: number): RiskBand =>

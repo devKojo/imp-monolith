@@ -145,6 +145,17 @@ export class CampaignsService {
     const prizes = input.settings.pool ? [] : normalizePrizes(input.prizes);
     const prizeIssue = prizeProblem(prizes);
     if (prizeIssue) throw new CampaignInvalidError(prizeIssue, { field: 'prizes' });
+    // Winners chosen as people pass only make sense where there is something to pass or finish.
+    if (
+      prizes.some((p) => p.selection === 'COMPLETION') &&
+      template?.archetype !== 'quiz' &&
+      template?.archetype !== 'survey'
+    ) {
+      throw new CampaignInvalidError(
+        'Prizes can go to the first to qualify only in a quiz or a survey',
+        { field: 'prizes' },
+      );
+    }
     const result = await this.repo.saveDraft(ctx, id, input.expectedVersion, {
       title: input.title,
       summary: input.summary.trim(),
@@ -231,6 +242,27 @@ export class CampaignsService {
       throw new CampaignStateError('Only a paused campaign can be resumed');
     }
     return this.moved(ctx, id, expectedVersion, ['PAUSED'], runningStatusFor(startAt, now));
+  }
+
+  /**
+   * Ends a running campaign now, before its end date: nobody can take part any more and its rewards can be
+   * settled. The end time is recorded as now. A campaign that has not started cannot be ended (cancel it);
+   * one that is already over has nothing to end.
+   */
+  async end(actor: Actor | null, id: string, expectedVersion: number): Promise<CampaignDetail> {
+    const ctx = this.scope(actor, 'manage');
+    await this.running(ctx, id, ['LIVE', 'PAUSED'], 'Only a live or paused campaign can be ended');
+    const now = this.now();
+    return this.detail(
+      ctx,
+      this.settle(
+        await this.repo.transition(ctx, id, expectedVersion, {
+          from: ['LIVE', 'PAUSED'],
+          to: 'COMPLETED',
+          endAt: now,
+        }),
+      ),
+    );
   }
 
   async cancel(actor: Actor | null, id: string, expectedVersion: number): Promise<CampaignDetail> {

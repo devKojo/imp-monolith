@@ -40,7 +40,7 @@ export type Prize = PrizeInput & { id: string };
 
 export const PRIZE_KINDS = ['CASH', 'POINTS', 'ITEM'] as const;
 export type PrizeKind = (typeof PRIZE_KINDS)[number];
-export const PRIZE_SELECTIONS = ['RANKING', 'DRAW'] as const;
+export const PRIZE_SELECTIONS = ['RANKING', 'DRAW', 'COMPLETION'] as const;
 export type PrizeSelection = (typeof PRIZE_SELECTIONS)[number];
 
 /** The largest cash or points amount for one prize (minor units): a typo guard, not a business rule. */
@@ -63,7 +63,7 @@ export type TemplateRef = {
   id: string;
   slug: string;
   name: string;
-  archetype: 'giveaway' | 'quiz' | 'survey' | 'instant' | 'poll' | 'vote';
+  archetype: 'giveaway' | 'quiz' | 'survey' | 'poll' | 'vote';
   description: string;
   /** A campaign needs at least this many content fields (questions) to launch. */
   minContentFields: number;

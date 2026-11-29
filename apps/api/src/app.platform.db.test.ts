@@ -19,12 +19,7 @@ import { csrfTokenFor, generateToken, hashToken } from './modules/identity/domai
 import { createRewardsModule, type RewardsModule } from './modules/rewards';
 import { createAdministrationModule } from './modules/administration';
 import { createTemplatesModule } from './modules/templates';
-import {
-  createPlatformDb,
-  createTenantContext,
-  createTenantDb,
-  withTenant,
-} from './shared/database';
+import { createPlatformDb, createTenantDb } from './shared/database';
 
 config({ path: ['.env', '../../.env'], quiet: true });
 const runtimeUrl = process.env.TEST_DATABASE_URL_RUNTIME;

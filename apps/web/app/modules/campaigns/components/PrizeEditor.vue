@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { t, type AppTextKey } from '../../../i18n';
 import { LIMITS } from '../logic';
 import {
@@ -33,12 +33,15 @@ import type { PoolKind, Prize, PrizeKind, PrizePool } from '../types';
  * shared equally by a limited number of participants. The switch at the top chooses which; the pool
  * shows each participant's share as it is typed.
  */
+const open = ref(true);
 const props = defineProps<{
   prizes: Prize[];
   pool: PrizePool | null;
   /** Places taken so far, once the campaign is running; shown beside the pool. */
   joined?: number | null;
   readonly?: boolean;
+  /** Whether tiers may go to the first to pass (a quiz or a survey). */
+  firstAllowed?: boolean;
 }>();
 const emit = defineEmits<{
   'update:pool': [pool: PrizePool | null];
@@ -61,6 +64,22 @@ function onWinners(id: string, text: string) {
   emit('update', id, { winners: Math.min(LIMITS.winners, Math.floor(n)) });
 }
 const settle = (id: string) => delete typed[id];
+
+// ---- how winners are chosen: for the whole campaign, so every tier gets the same choice
+const chooseOptions = [
+  { value: 'end', label: t('cmp.prizes.choose.end') },
+  { value: 'first', label: t('cmp.prizes.choose.first') },
+];
+const chosen = computed(() =>
+  props.prizes.length > 0 && props.prizes.every((p) => p.selection === 'COMPLETION')
+    ? 'first'
+    : 'end',
+);
+function onChoose(value: string) {
+  for (const p of props.prizes) {
+    emit('update', p.id, { selection: value === 'first' ? 'COMPLETION' : null });
+  }
+}
 
 // ---- what a tier is worth: cash or points, and the places it covers. Typed text is kept as typed;
 // a prize only takes a value that is valid.
@@ -146,12 +165,19 @@ const poolHint = (pool: PrizePool) => {
 </script>
 
 <template>
-  <UiCard as="section" aria-labelledby="prizes-title" class="prizes">
+  <UiCollapsible
+    v-model:open="open"
+    :title="t('cmp.prizes')"
+    :summary="
+      pool
+        ? t('cmp.prizes.summary.pool')
+        : prizes.length === 1
+          ? t('cmp.prizes.summary.one')
+          : t('cmp.prizes.summary', { n: prizes.length })
+    "
+    class="prizes"
+  >
     <div class="prizes__head">
-      <h2 id="prizes-title" class="ui-text-h3">
-        {{ t('cmp.prizes') }}
-        <span v-if="!pool" class="ui-text-hint ui-text-body-s">({{ prizes.length }})</span>
-      </h2>
       <UiButton
         v-if="!readonly && !pool"
         variant="secondary"
@@ -208,6 +234,7 @@ const poolHint = (pool: PrizePool) => {
           id="pool-max"
           type="number"
           inputmode="numeric"
+          :min="1"
           :model-value="maxInput"
           :label="t('cmp.pool.max')"
           :hint="t('cmp.pool.max.hint')"
@@ -231,6 +258,19 @@ const poolHint = (pool: PrizePool) => {
     <p v-else-if="prizes.length === 0" class="ui-text-caption ui-text-hint">
       {{ t('cmp.prizes.empty') }}
     </p>
+
+    <div v-if="!pool && firstAllowed && prizes.length > 0" class="choose">
+      <UiSegmentedControl
+        :model-value="chosen"
+        :label="t('cmp.prizes.choose')"
+        :options="chooseOptions"
+        :disabled="readonly"
+        @update:model-value="onChoose"
+      />
+      <p class="ui-text-caption ui-text-hint">
+        {{ t(chosen === 'first' ? 'cmp.prizes.choose.first.hint' : 'cmp.prizes.choose.end.hint') }}
+      </p>
+    </div>
 
     <ol v-else class="prizes__list">
       <li v-for="(p, i) in prizes" :key="p.id" class="prize">
@@ -287,6 +327,7 @@ const poolHint = (pool: PrizePool) => {
             :id="`prize-winners-${p.id}`"
             type="number"
             inputmode="numeric"
+            :min="1"
             :model-value="typed[p.id] ?? String(p.winners)"
             :label="t('cmp.prize.winners')"
             :readonly="readonly"
@@ -326,6 +367,7 @@ const poolHint = (pool: PrizePool) => {
             :id="`prize-from-${p.id}`"
             type="number"
             inputmode="numeric"
+            :min="1"
             :model-value="placeOfPrize(p, 'rankFrom')"
             :label="t('cmp.prize.rankFrom')"
             :readonly="readonly"
@@ -335,6 +377,7 @@ const poolHint = (pool: PrizePool) => {
             :id="`prize-to-${p.id}`"
             type="number"
             inputmode="numeric"
+            :min="1"
             :model-value="placeOfPrize(p, 'rankTo')"
             :label="t('cmp.prize.rankTo')"
             :readonly="readonly"
@@ -354,16 +397,10 @@ const poolHint = (pool: PrizePool) => {
         />
       </li>
     </ol>
-  </UiCard>
+  </UiCollapsible>
 </template>
 
 <style scoped>
-.prizes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-4);
-}
-.prizes h2,
 .prizes p {
   margin: 0;
 }
@@ -392,6 +429,11 @@ const poolHint = (pool: PrizePool) => {
   padding: var(--ui-space-3) var(--ui-space-4);
   background: var(--ui-color-surface-subtle);
   border-radius: var(--ui-radius-md);
+}
+.choose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
 }
 .prizes__list {
   display: flex;

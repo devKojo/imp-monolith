@@ -107,9 +107,9 @@ describe('preflight', () => {
     expect(passes({ startAt: hours(1), endAt: hours(5) }).schedule).toBe(true);
   });
 
-  it('requires prizes for giveaways and instant wins, but not for quizzes and surveys', () => {
+  it('requires prizes for giveaways, but not for quizzes and surveys', () => {
     expect(passes({ prizes: [] }).prizes).toBe(false);
-    expect(passes({ template: template({ archetype: 'instant' }), prizes: [] }).prizes).toBe(false);
+    expect(passes({ template: giveawayTemplate, prizes: [] }).prizes).toBe(false);
     expect(passes({ template: quizTemplate, prizes: [] }).prizes).toBe(true);
     expect(passes({ template: surveyTemplate, prizes: [] }).prizes).toBe(true);
   });
@@ -298,6 +298,12 @@ describe('prizeProblem', () => {
         p({ kind: 'POINTS', amountMinor: 100, rankFrom: 2, rankTo: 4 }, 3),
       ]),
     ).toBeNull();
+  });
+  it('wants every prize to choose its winners the same way', () => {
+    expect(
+      prizeProblem([p({ selection: 'COMPLETION' }), p({ selection: 'COMPLETION' })]),
+    ).toBeNull();
+    expect(prizeProblem([p({ selection: 'COMPLETION' }), p({})])).toMatch(/same way/);
   });
   it('asks for an amount, a currency and whole, matching, separate placings', () => {
     expect(prizeProblem([p({ kind: 'POINTS' })])).toMatch(/amount/);

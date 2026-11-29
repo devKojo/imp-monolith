@@ -10,7 +10,7 @@ export type MyAward = {
   /** Whole minor units for money, points for points; null while the prize is only described in text. */
   amountMinor: number | null;
   currency: string | null;
-  source: 'RANKING' | 'DRAW' | 'POOL' | 'INSTANT' | 'COMPLETION';
+  source: 'RANKING' | 'DRAW' | 'POOL' | 'COMPLETION';
   rank: number | null;
   prizeName: string | null;
   claimBy: string | null;
@@ -85,7 +85,7 @@ export type PayoutDestination = {
   destination: string;
 };
 
-export type ReviewDecision = 'release' | 'reject';
+export type ReviewDecision = 'release' | 'reject' | 'revoke';
 export type RejectReason = 'NOT_ELIGIBLE' | 'SUSPECTED_ABUSE' | 'OTHER';
 export type ReportReason = 'ASKED_TO_PAY' | 'SUSPICIOUS_CONTACT' | 'NOT_RECEIVED' | 'OTHER';
 export type ReportInput = { reason: ReportReason; details?: string };

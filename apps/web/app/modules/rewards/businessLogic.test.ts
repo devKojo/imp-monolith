@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
+  matchCampaigns,
   canManageRewards,
+  canRecall,
   needsPlatform,
   riskBand,
   waitsForReview,
@@ -99,5 +101,33 @@ describe('risk review', () => {
   });
   it('bands a score', () => {
     expect([0, 29, 30, 69, 70].map(riskBand)).toEqual(['none', 'none', 'REVIEW', 'REVIEW', 'FLAG']);
+  });
+});
+
+describe('canRecall', () => {
+  it('covers an award not yet paid: available to claim, or claimed', () => {
+    expect(canRecall(award({ status: 'AVAILABLE' }))).toBe(true);
+    expect(canRecall(award({ status: 'CLAIMED' }))).toBe(true);
+    expect(canRecall(award({ status: 'FULFILLED' }))).toBe(false);
+    expect(canRecall(award({ status: 'REVOKED' }))).toBe(false);
+  });
+});
+
+describe('matchCampaigns', () => {
+  const items = [
+    { id: 'a', title: 'Summer Quiz' },
+    { id: 'b', title: 'Café Giveaway' },
+    { id: 'c', title: 'Winter Survey' },
+  ];
+  it('returns everything for an empty search', () => {
+    expect(matchCampaigns(items, '  ')).toHaveLength(3);
+  });
+  it('matches every word, ignoring case and accents', () => {
+    expect(matchCampaigns(items, 'cafe give').map((c) => c.id)).toEqual(['b']);
+    expect(matchCampaigns(items, 'QUIZ').map((c) => c.id)).toEqual(['a']);
+    expect(matchCampaigns(items, 'summer survey')).toEqual([]);
+  });
+  it('keeps the selected campaign in the list', () => {
+    expect(matchCampaigns(items, 'quiz', 'c').map((c) => c.id)).toEqual(['a', 'c']);
   });
 });

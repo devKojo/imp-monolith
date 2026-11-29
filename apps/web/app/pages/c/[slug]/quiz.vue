@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { t } from '../../../i18n';
+import { useUnavailableExit } from '../../../modules/auth/composables/useHomeLink';
 import { BRAND_NAME } from '../../../modules/auth/constants';
 import { toApiError } from '../../../modules/auth/errors';
 import { siteFooter } from '../../../modules/site/footer';
@@ -17,6 +18,7 @@ import {
 import type { AttemptView, QuizInfo } from '../../../modules/quiz/types';
 import { useOpenCampaigns } from '../../../modules/participant/useOpenCampaigns';
 import { useQuiz } from '../../../modules/quiz/useQuiz';
+import { useMyRewards } from '../../../modules/rewards/useMyRewards';
 
 /**
  * The quiz screen. One question at a time; choosing an option saves it at once, so nothing is lost if
@@ -24,6 +26,7 @@ import { useQuiz } from '../../../modules/quiz/useQuiz';
  * measured with the device's elapsed time, and when it reaches zero the server closes the attempt and
  * scores what was answered. Nothing here knows a correct answer.
  */
+const exit = useUnavailableExit();
 definePageMeta({ middleware: 'auth', portal: 'participant', ssr: false });
 
 const slug = String(useRoute().params.slug);
@@ -46,6 +49,22 @@ const openCampaigns = useOpenCampaigns();
 const next = computed(() => openCampaigns.campaigns.value.find((c) => c.slug !== slug) ?? null);
 // Confetti only when the result arrives in this visit, not when coming back to a finished quiz.
 const celebrate = ref(false);
+
+// A pass may have won a tier (prizes given to the first to pass): find it among the person's awards.
+const myRewards = useMyRewards();
+const reward = computed(
+  () =>
+    myRewards.awards.data.value.items.find(
+      (a) => a.campaign.slug === slug && a.source === 'COMPLETION',
+    ) ?? null,
+);
+// The award is made when the quiz is finished, so look again then.
+watch(
+  () => view.value?.result?.passed,
+  (passed) => {
+    if (passed) void myRewards.refresh();
+  },
+);
 const retaking = ref(false);
 
 useHead({ title: t('quiz.page.title') });
@@ -192,7 +211,7 @@ const open = computed(() => (view.value ? unanswered(view.value) : 0));
       :title="t('quiz.unavailable.title')"
       :description="t('quiz.unavailable.body')"
     >
-      <UiButton to="/discover" variant="secondary" size="xs">{{ t('quiz.back') }}</UiButton>
+      <UiButton :to="exit.to" variant="secondary" size="xs">{{ exit.label }}</UiButton>
     </UiEmptyState>
 
     <UiSystemState v-else-if="state === 'error' || !view" kind="generic" @action="load" />
@@ -206,6 +225,7 @@ const open = computed(() => (view.value ? unanswered(view.value) : 0));
         :now="openCampaigns.now.value"
         :time-up="timeUp"
         :celebrate="celebrate"
+        :reward="reward"
         :retaking="retaking"
         @retake="retake"
       />

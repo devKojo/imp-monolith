@@ -107,6 +107,46 @@ describe('UiTextInput additions', () => {
   });
 });
 
+describe('UiTextInput min', () => {
+  const mountNumber = (props: Record<string, unknown> = {}) =>
+    mount(UiTextInput, {
+      props: {
+        modelValue: '',
+        label: 'Winners',
+        type: 'number',
+        inputmode: 'numeric',
+        min: 1,
+        ...props,
+      },
+    });
+  it('blocks sign, exponent and decimal keys when the minimum is not negative', async () => {
+    const input = mountNumber().get('input');
+    expect(input.attributes('min')).toBe('1');
+    expect(input.attributes('step')).toBe('1');
+    for (const key of ['-', '+', 'e', 'E', '.']) {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true });
+      input.element.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    }
+    const digit = new KeyboardEvent('keydown', { key: '5', cancelable: true });
+    input.element.dispatchEvent(digit);
+    expect(digit.defaultPrevented).toBe(false);
+  });
+  it('cleans a pasted negative value', async () => {
+    const w = mountNumber();
+    const input = w.get('input');
+    (input.element as HTMLInputElement).value = '-5';
+    await input.trigger('input');
+    expect(w.emitted('update:modelValue')?.[0]).toEqual(['5']);
+  });
+  it('leaves a number field without a minimum alone', async () => {
+    const w = mountNumber({ min: undefined });
+    const event = new KeyboardEvent('keydown', { key: '-', cancelable: true });
+    w.get('input').element.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+});
+
 describe('UiPasswordField', () => {
   const rules = (met: boolean[]) => [
     { id: 'len', label: 'At least 12 characters', met: met[0]! },

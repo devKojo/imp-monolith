@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { t } from '../../i18n';
 import { toApiError } from '../../modules/auth/errors';
 import ParticipantShell from '../../modules/participant/components/ParticipantShell.vue';
@@ -23,6 +23,10 @@ const awards = computed(() => rewards.awards.data.value.items);
 const available = computed(() => awards.value.filter((a) => section(a) === 'available'));
 const history = computed(() => awards.value.filter((a) => section(a) === 'history'));
 const wallet = computed(() => rewards.wallet.data.value);
+const totalPoints = computed(() => wallet.value.reduce((n, w) => n + w.points, 0));
+const paidCount = computed(
+  () => awards.value.filter((a) => a.status === 'CLAIMED' || a.status === 'FULFILLED').length,
+);
 const loading = computed(() => rewards.awards.pending.value && awards.value.length === 0);
 const failed = computed(() => !!rewards.awards.error.value);
 
@@ -94,6 +98,21 @@ async function start(a: MyAward) {
 const submitClaim = async (input: ClaimInput) => {
   if (claiming.value) await done(claiming.value, input);
 };
+
+// Arriving from a result screen ("Claim reward") goes straight into claiming that award, once.
+const wanted = String(useRoute().query.claim ?? '');
+const opened = ref(false);
+watch(
+  awards,
+  (list) => {
+    if (opened.value || !wanted) return;
+    const a = list.find((x) => x.id === wanted && x.status === 'AVAILABLE');
+    if (!a) return;
+    opened.value = true;
+    void start(a);
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
@@ -116,6 +135,16 @@ const submitClaim = async (input: ClaimInput) => {
     <UiSystemState v-else-if="failed" kind="generic" @action="rewards.refresh" />
 
     <template v-else>
+      <section class="stats" :aria-label="t('rewards.stats.label')">
+        <UiStatCard
+          :label="t('rewards.stats.points')"
+          :value="totalPoints.toLocaleString('en')"
+          icon="gift"
+        />
+        <UiStatCard :label="t('rewards.stats.ready')" :value="String(available.length)" />
+        <UiStatCard :label="t('rewards.stats.claimed')" :value="String(paidCount)" />
+      </section>
+
       <section class="block" aria-labelledby="wallet-title">
         <h2 id="wallet-title" class="ui-text-h2">{{ t('rewards.wallet.title') }}</h2>
         <UiEmptyState
@@ -148,7 +177,7 @@ const submitClaim = async (input: ClaimInput) => {
           icon="gift"
           :heading-level="3"
         >
-          <UiButton to="/discover">{{ t('me.empty.action') }}</UiButton>
+          <UiButton to="/me">{{ t('common.backToDashboard') }}</UiButton>
         </UiEmptyState>
         <ul v-else class="list">
           <li v-for="a in available" :key="a.id">
@@ -252,6 +281,17 @@ const submitClaim = async (input: ClaimInput) => {
 .head__summary {
   margin: 0;
   color: var(--ui-color-text-secondary);
+}
+.stats {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--ui-space-4);
+  margin-block-end: var(--ui-space-8);
+}
+@media (min-width: 768px) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .block {
   display: flex;

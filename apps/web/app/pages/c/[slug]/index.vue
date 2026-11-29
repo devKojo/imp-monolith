@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import SessionActions from '../../../modules/auth/components/SessionActions.vue';
 import { t } from '../../../i18n';
+import { useUnavailableExit } from '../../../modules/auth/composables/useHomeLink';
 import { BRAND_NAME } from '../../../modules/auth/constants';
 import { useAuth } from '../../../modules/auth/composables/useAuth';
 import { toApiError } from '../../../modules/auth/errors';
@@ -23,10 +24,10 @@ import { siteFooter } from '../../../modules/site/footer';
 /**
  * The page of a running campaign (/c/{slug}). For a quiz or a survey it shows the facts and the way in:
  * sign in with a participant account, then start (or continue, or see the result). A poll or an image vote
- * leads to the voting screen and a giveaway takes the entry on this page. An instant win is listed on the
- * discovery page but cannot be entered yet. Rendered in the browser: it reads the
+ * leads to the voting screen and a giveaway takes the entry on this page. Rendered in the browser: it reads the
  * signed-in state to choose the button.
  */
+const exit = useUnavailableExit();
 definePageMeta({ ssr: false });
 
 const slug = String(useRoute().params.slug);
@@ -60,7 +61,7 @@ async function load() {
       ballotInfo.value = await voting.info(slug);
     }
     if (campaign.value.type === 'giveaway') {
-      // An instant win also shows as a giveaway but has no entry, so it simply has no facts.
+      // No facts (404) means this giveaway cannot be entered from here.
       giveawayInfo.value = await giveaway.info(slug).catch((e) => {
         if (toApiError(e).status === 404) return null;
         throw e;
@@ -106,8 +107,9 @@ async function start() {
     if (ballotInfo.value) {
       await navigateTo(`/c/${slug}/vote`);
     } else if (giveawayInfo.value) {
-      if (standing.value === 'none') await giveaway.enter(slug);
-      await navigateTo(`/c/${slug}/giveaway`);
+      const justEntered = standing.value === 'none';
+      if (justEntered) await giveaway.enter(slug);
+      await navigateTo(`/c/${slug}/giveaway${justEntered ? '?welcome=1' : ''}`);
     } else if (surveyInfo.value) {
       if (standing.value === 'none') await survey.start(slug);
       await navigateTo(`/c/${slug}/survey`);
@@ -194,7 +196,7 @@ const signinTo = `/signin?next=${encodeURIComponent(`/c/${slug}`)}`;
       :title="t('quiz.unavailable.title')"
       :description="t('quiz.unavailable.body')"
     >
-      <UiButton to="/discover" variant="secondary" size="xs">{{ t('quiz.back') }}</UiButton>
+      <UiButton :to="exit.to" variant="secondary" size="xs">{{ exit.label }}</UiButton>
     </UiEmptyState>
 
     <UiSystemState v-else-if="state === 'error' || !campaign" kind="generic" @action="load" />

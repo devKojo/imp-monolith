@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useToast } from '@imp/ui/app/composables/useToast';
 import { t, type AppTextKey } from '../../../i18n';
 import { toApiError } from '../../../modules/auth/errors';
@@ -18,6 +18,7 @@ import {
   clone,
   fromParts,
   isArchivable,
+  contentDetail,
   isLaunchable,
   movePrize,
   newPrize,
@@ -127,6 +128,8 @@ const publicSlug = computed(() =>
 const zone = ref(browserZone());
 const startParts = ref<DateParts>(toParts(null, zone.value));
 const endParts = ref<DateParts>(toParts(null, zone.value));
+/** Which editor sections are open; they start open so nothing the business must fill in is hidden. */
+const sectionOpen = reactive({ basics: true, schedule: true });
 const syncParts = () => {
   startParts.value = toParts(draft.value?.startAt ?? null, zone.value);
   endParts.value = toParts(draft.value?.endAt ?? null, zone.value);
@@ -247,7 +250,14 @@ const setPrizes = (next: Prize[]) => {
   if (draft.value) draft.value = { ...draft.value, prizes: next };
 };
 const addNewPrize = () => {
-  if (draft.value) setPrizes(addPrize(draft.value.prizes, newPrize(crypto.randomUUID())));
+  if (draft.value) {
+    // A new tier chooses its winners the way the others do.
+    const prize = {
+      ...newPrize(crypto.randomUUID()),
+      selection: draft.value.prizes[0]?.selection ?? null,
+    };
+    setPrizes(addPrize(draft.value.prizes, prize));
+  }
 };
 
 // ---- actions
@@ -313,6 +323,19 @@ const unarchive = () =>
     adopt(await store.unarchive(draft.value!));
     toast.push(t('cmp.unarchivedDone'), 'info');
   });
+
+const endOpen = ref(false);
+const endNow = async () => {
+  await attempt(async () => {
+    adopt(await store.end(draft.value!));
+    toast.push(t('cmp.ended'), 'info');
+  });
+  endOpen.value = false;
+};
+// Ending closes a campaign that has started; one still waiting to start is cancelled instead.
+const canEnd = computed(
+  () => canManage.value && (draft.value?.status === 'LIVE' || draft.value?.status === 'PAUSED'),
+);
 
 const cancelOpen = ref(false);
 const cancel = async () => {
@@ -495,6 +518,15 @@ const crumbs = computed(() => [
               {{ t('cmp.toDraft') }}
             </UiButton>
             <UiButton
+              v-if="canEnd"
+              variant="secondary"
+              size="xs"
+              :disabled="busy"
+              @click="endOpen = true"
+            >
+              {{ t('cmp.end') }}
+            </UiButton>
+            <UiButton
               v-if="canManage && (runningStatus || draft.status === 'PAUSED')"
               variant="tertiary"
               size="xs"
@@ -521,7 +553,12 @@ const crumbs = computed(() => [
 
       <div class="layout">
         <div class="layout__main">
-          <UiCard as="section" class="details">
+          <UiCollapsible
+            v-model:open="sectionOpen.basics"
+            :title="t('cmp.basics')"
+            :summary="draft.title || t('cmp.field.title')"
+            class="details"
+          >
             <UiTextInput
               id="campaign-title"
               :model-value="draft.title"
@@ -552,13 +589,16 @@ const crumbs = computed(() => [
               :disabled="readonly"
               @update:model-value="chooseTemplate"
             />
-          </UiCard>
+          </UiCollapsible>
 
           <PrizeEditor
             :prizes="draft.prizes"
             :pool="draft.settings.pool ?? null"
             :joined="isDraft ? null : draft.participantCount"
             :readonly="readonly"
+            :first-allowed="
+              draft.template?.archetype === 'quiz' || draft.template?.archetype === 'survey'
+            "
             @update:pool="setPool"
             @add="addNewPrize"
             @update="(prizeId, patch) => setPrizes(updatePrize(draft!.prizes, prizeId, patch))"
@@ -576,8 +616,12 @@ const crumbs = computed(() => [
             @update:settings="setSettings"
           />
 
-          <UiCard as="section" aria-labelledby="schedule-title" class="schedule">
-            <h2 id="schedule-title" class="ui-text-h3">{{ t('cmp.schedule') }}</h2>
+          <UiCollapsible
+            v-model:open="sectionOpen.schedule"
+            :title="t('cmp.schedule')"
+            :summary="startNow ? t('cmp.startNow') : undefined"
+            class="schedule"
+          >
             <UiCheckbox
               id="campaign-start-now"
               v-model="startNow"
@@ -598,7 +642,7 @@ const crumbs = computed(() => [
               :hint="t('cmp.end.hint')"
               @update:model-value="!readonly && setEnd($event)"
             />
-          </UiCard>
+          </UiCollapsible>
         </div>
 
         <aside class="layout__side">
@@ -630,7 +674,7 @@ const crumbs = computed(() => [
               {{ t('cmp.preview.notPublic') }}
             </p>
           </UiCard>
-          <CampaignChecks v-if="isDraft" :checks="checks" />
+          <CampaignChecks v-if="isDraft" :checks="checks" :content-detail="contentDetail(draft)" />
           <CampaignBallotResults
             v-if="!isDraft && hasBallot"
             :key="draft.id"
@@ -664,6 +708,15 @@ const crumbs = computed(() => [
         :confirm-label="t('cmp.toDraft')"
         :loading="busy"
         @confirm="returnToDraft"
+      />
+      <UiConfirmDialog
+        v-model:open="endOpen"
+        variant="destructive"
+        :title="t('cmp.end.title')"
+        :consequence="t('cmp.end.consequence')"
+        :confirm-label="t('cmp.end')"
+        :loading="busy"
+        @confirm="endNow"
       />
       <UiConfirmDialog
         v-model:open="cancelOpen"
@@ -724,15 +777,6 @@ const crumbs = computed(() => [
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-4);
-}
-.details,
-.schedule {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-4);
-}
-.schedule h2 {
-  margin: 0;
 }
 .preview {
   display: flex;

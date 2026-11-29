@@ -21,6 +21,11 @@ const props = withDefaults(
     autocomplete?: string;
     inputmode?: 'text' | 'numeric' | 'decimal' | 'tel' | 'email' | 'url' | 'search';
     maxlength?: number;
+    /**
+     * Smallest accepted value of a `number` field. When it is zero or more, the minus sign, plus sign and
+     * exponent cannot be typed or pasted, and a field with `inputmode="numeric"` takes whole numbers only.
+     */
+    min?: number;
     /** The counter is shown only when the limit matters (close to it). */
     id?: string;
     disabled?: boolean;
@@ -44,7 +49,31 @@ const slots = defineSlots<{
 const nearLimit = computed(
   () => !!props.maxlength && props.modelValue.length >= props.maxlength * 0.8,
 );
-const onInput = (e: Event) => emit('update:modelValue', (e.target as HTMLInputElement).value);
+const nonNegative = computed(
+  () => props.type === 'number' && props.min !== undefined && props.min >= 0,
+);
+const wholeOnly = computed(() => nonNegative.value && props.inputmode === 'numeric');
+/** Characters a number field must not take: sign and exponent (and the decimal point for whole numbers). */
+const blocked = computed(() => (wholeOnly.value ? /[-+eE.,]/ : /[-+eE]/));
+const onKeydown = (e: KeyboardEvent) => {
+  if (
+    nonNegative.value &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    e.key.length === 1 &&
+    blocked.value.test(e.key)
+  ) {
+    e.preventDefault();
+  }
+};
+const onInput = (e: Event) => {
+  const el = e.target as HTMLInputElement;
+  // A pasted value such as "-5" or "1e3" is cleaned to what a typed one could have been.
+  if (nonNegative.value && /[-+eE.,]/.test(el.value) && blocked.value.test(el.value)) {
+    el.value = el.value.replace(new RegExp(blocked.value.source, 'g'), '');
+  }
+  emit('update:modelValue', el.value);
+};
 </script>
 
 <template>
@@ -71,11 +100,14 @@ const onInput = (e: Event) => emit('update:modelValue', (e.target as HTMLInputEl
           :autocomplete="autocomplete"
           :inputmode="inputmode"
           :maxlength="maxlength"
+          :min="nonNegative ? min : undefined"
+          :step="wholeOnly ? 1 : undefined"
           :required="required"
           :disabled="disabled"
           :readonly="readonly"
           :aria-invalid="field.invalid ? 'true' : undefined"
           :aria-describedby="field.describedBy"
+          @keydown="onKeydown"
           @input="onInput"
         />
         <span v-if="slots.suffix" class="ui-input__suffix"><slot name="suffix" /></span>

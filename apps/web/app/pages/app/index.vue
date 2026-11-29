@@ -4,7 +4,13 @@ import { t } from '../../i18n';
 import { useAuth } from '../../modules/auth/composables/useAuth';
 import { SIGNIN } from '../../modules/auth/constants';
 import BusinessShell from '../../modules/business/components/BusinessShell.vue';
-import { campaignBars, statusCounts, type StatusKey } from '../../modules/business/overview';
+import AnalyticsByType from '../../modules/business/components/AnalyticsByType.vue';
+import {
+  kindSeries,
+  participationByType,
+  statusCounts,
+  type StatusKey,
+} from '../../modules/business/overview';
 import { classifyAuthError, toApiError, type AuthFailure } from '../../modules/auth/errors';
 import { ROLE_LABELS } from '../../modules/auth/validation';
 import { campaignErrorKey } from '../../modules/campaigns/errors';
@@ -110,37 +116,31 @@ const dailySummary = computed(() => {
 });
 
 const campaigns = computed(() => participants.value?.campaigns ?? []);
-const byCampaign = computed(() => campaignBars(campaigns.value, names.value));
-const byCampaignSummary = computed(() => {
-  const top = campaigns.value[0];
+
+// ---- every campaign type has a place on the dashboard
+const kindDaily = computed(() =>
+  activity.value ? kindSeries(activity.value.daily, activity.value.byKind, typeName, dayLabel) : [],
+);
+const kindDailySummary = computed(() => {
+  const top = kindDaily.value
+    .map((s) => ({ name: s.name, n: s.points.reduce((sum, p) => sum + p.value, 0) }))
+    .sort((a, b) => b.n - a.n)[0];
   return top
-    ? t('overview.chart.byCampaign.summary', { title: top.title, n: top.started })
+    ? t('overview.chart.byKindDaily.summary', { type: top.name, n: top.n })
+    : t('participants.chart.activity.none');
+});
+const typeName = (k: 'quiz' | 'survey' | 'poll' | 'vote' | 'giveaway') =>
+  t(`type.${k}.one` as 'type.quiz.one');
+const typePoints = computed(() => participationByType(campaigns.value, typeName));
+const byType = computed(() => [{ name: t('overview.chart.byType'), points: typePoints.value }]);
+const typeSummary = computed(() => {
+  const top = [...typePoints.value].sort((a, b) => b.value - a.value)[0];
+  return top
+    ? t('overview.chart.byType.summary', { type: top.label, n: top.value })
     : t('participants.empty.body');
 });
+const typeTotal = computed(() => typePoints.value.reduce((n, p) => n + p.value, 0));
 
-const quiz = computed(() => activity.value?.quiz ?? null);
-const outcome = computed(() =>
-  quiz.value
-    ? [
-        {
-          name: t('participants.chart.outcome'),
-          points: [
-            { label: t('participants.chart.passed'), value: quiz.value.passed },
-            { label: t('participants.chart.notPassed'), value: quiz.value.failed },
-          ],
-        },
-      ]
-    : [],
-);
-const outcomeSummary = computed(() =>
-  quiz.value && quiz.value.correctPercent !== null
-    ? t('participants.chart.funnel.quiz', {
-        passed: quiz.value.passed,
-        failed: quiz.value.failed,
-        percent: quiz.value.correctPercent,
-      })
-    : '',
-);
 const completion = computed(() =>
   participants.value
     ? completionPercent(participants.value.started, participants.value.completed)
@@ -268,13 +268,23 @@ async function onSwitch(membershipId: string) {
             />
           </UiCard>
 
-          <UiCard v-if="campaigns.length > 0" as="section" class="chart">
+          <UiCard v-if="kindDaily.length > 0" as="section" class="chart">
             <UiChart
-              type="bar"
-              :title="t('overview.chart.byCampaign')"
-              :series="byCampaign"
-              :summary="byCampaignSummary"
+              type="line"
+              :title="t('overview.chart.byKindDaily')"
+              :series="kindDaily"
+              :summary="kindDailySummary"
               :table-limit="5"
+            />
+          </UiCard>
+
+          <UiCard v-if="typePoints.length > 0" as="section" class="chart">
+            <UiChart
+              type="donut"
+              :title="t('overview.chart.byType')"
+              :series="byType"
+              :summary="typeSummary"
+              :center-text="String(typeTotal)"
             />
           </UiCard>
 
@@ -287,17 +297,9 @@ async function onSwitch(membershipId: string) {
               :center-text="String(items.length)"
             />
           </UiCard>
-
-          <UiCard v-if="quiz" as="section" class="chart">
-            <UiChart
-              type="donut"
-              :title="t('participants.chart.outcome')"
-              :series="outcome"
-              :summary="outcomeSummary"
-              :center-text="String(quiz.passed + quiz.failed)"
-            />
-          </UiCard>
         </section>
+
+        <AnalyticsByType v-if="people.canView.value" :campaigns="campaigns" :activity="activity" />
       </template>
     </template>
   </BusinessShell>

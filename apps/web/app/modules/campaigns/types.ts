@@ -4,7 +4,7 @@
  */
 export type CampaignStatus = 'DRAFT' | 'SCHEDULED' | 'LIVE' | 'PAUSED' | 'COMPLETED' | 'CANCELLED';
 
-export type Archetype = 'giveaway' | 'quiz' | 'survey' | 'instant' | 'poll' | 'vote';
+export type Archetype = 'giveaway' | 'quiz' | 'survey' | 'poll' | 'vote';
 
 export type FieldKind =
   | 'full_name'
@@ -66,6 +66,8 @@ export type Prize = {
   /** The places this prize covers ("1st" is 1 to 1); both or neither. */
   rankFrom?: number | null;
   rankTo?: number | null;
+  /** How winners are chosen: null settles at the end; COMPLETION gives each tier to the next to qualify. */
+  selection?: 'RANKING' | 'DRAW' | 'COMPLETION' | null;
 };
 
 export type PrizeKind = 'ITEM' | 'CASH' | 'POINTS';

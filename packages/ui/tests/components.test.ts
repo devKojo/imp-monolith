@@ -1,11 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import UiBanner from '../app/components/UiBanner.vue';
 import UiButton from '../app/components/UiButton.vue';
+import UiCollapsible from '../app/components/UiCollapsible.vue';
 import UiChart from '../app/components/UiChart.vue';
 import UiConfirmDialog from '../app/components/UiConfirmDialog.vue';
 import UiConsentGroup from '../app/components/UiConsentGroup.vue';
+import UiCopyButton from '../app/components/UiCopyButton.vue';
 import UiCountdown from '../app/components/UiCountdown.vue';
 import UiDataTable from '../app/components/UiDataTable.vue';
 import UiDateTimeField from '../app/components/UiDateTimeField.vue';
@@ -18,6 +20,7 @@ import UiPermissionGate from '../app/components/UiPermissionGate.vue';
 import UiReorderableList from '../app/components/UiReorderableList.vue';
 import UiStatusChip from '../app/components/UiStatusChip.vue';
 import UiSystemState from '../app/components/UiSystemState.vue';
+import { provideHomeRoute } from '../app/composables/useHomeRoute';
 import UiTabs from '../app/components/UiTabs.vue';
 import UiToaster from '../app/components/UiToaster.vue';
 import { useToast } from '../app/composables/useToast';
@@ -209,6 +212,25 @@ describe('UiSystemState (UXA-006)', () => {
     expect(f.emitted('action')).toHaveLength(1);
   });
 
+  it('sends a signed-in person back to their dashboard from errors and dead ends', () => {
+    const within = (kind: 'generic' | 'rateLimited', home: string | null) =>
+      mount(
+        defineComponent({
+          setup() {
+            provideHomeRoute(ref(home));
+            return () => h(UiSystemState, { kind, params: { time: '0:45' } });
+          },
+        }),
+      );
+    const signedIn = within('generic', '/me');
+    const link = signedIn.get('a');
+    expect(link.attributes('href')).toBe('/me');
+    expect(link.text()).toBe('Back to dashboard');
+    // Signed out keeps the page's own action; states with their own meaning are untouched.
+    expect(within('generic', null).find('a').exists()).toBe(false);
+    expect(within('rateLimited', '/me').find('a').exists()).toBe(false);
+  });
+
   it('page-level states use an h1, others an h2 or a banner', () => {
     expect(
       mount(UiSystemState, { props: { kind: 'notFound' } })
@@ -223,10 +245,68 @@ describe('UiSystemState (UXA-006)', () => {
   });
 });
 
+describe('UiCopyButton', () => {
+  it('shows a small "Copied" toast beside the button after copying', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const w = mount(UiCopyButton, { props: { value: 'https://x.test/c/a', what: 'link' } });
+    expect(w.find('.ui-copy__toast').exists()).toBe(false);
+    await w.get('button').trigger('click');
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledWith('https://x.test/c/a');
+    expect(w.get('.ui-copy__toast').text()).toBe('Copied');
+  });
+});
+
 describe('UiBanner', () => {
   it('uses role=alert for errors and role=status otherwise', () => {
     expect(mount(UiBanner, { props: { tone: 'error' } }).attributes('role')).toBe('alert');
     expect(mount(UiBanner, { props: { tone: 'info' } }).attributes('role')).toBe('status');
+  });
+});
+
+describe('UiBanner warning defaults', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('is compact, has a close button and closes itself after 5000ms', async () => {
+    const w = mount(UiBanner, { props: { tone: 'warning', title: 'Heads up' } });
+    expect(w.attributes('data-size')).toBe('xs');
+    expect(w.find('button').exists()).toBe(true);
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(w.find('.ui-banner').exists()).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(w.find('.ui-banner').exists()).toBe(false);
+    expect(w.emitted('dismiss')).toHaveLength(1);
+  });
+
+  it('closes on the close button and emits dismiss once', async () => {
+    const w = mount(UiBanner, { props: { tone: 'warning' } });
+    await w.get('button').trigger('click');
+    expect(w.find('.ui-banner').exists()).toBe(false);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(w.emitted('dismiss')).toHaveLength(1);
+  });
+
+  it('waits while hovered and restarts the timer afterwards', async () => {
+    const w = mount(UiBanner, { props: { tone: 'warning' } });
+    await w.trigger('mouseenter');
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(w.find('.ui-banner').exists()).toBe(true);
+    await w.trigger('mouseleave');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(w.find('.ui-banner').exists()).toBe(false);
+  });
+
+  it('leaves other tones as they were, and honours explicit props', async () => {
+    const info = mount(UiBanner, { props: { tone: 'info' } });
+    expect(info.attributes('data-size')).toBe('md');
+    expect(info.find('button').exists()).toBe(false);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(info.find('.ui-banner').exists()).toBe(true);
+    const sticky = mount(UiBanner, { props: { tone: 'warning', autoDismissMs: 0 } });
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(sticky.find('.ui-banner').exists()).toBe(true);
   });
 });
 
@@ -252,7 +332,7 @@ describe('UiDialog and derived dialogs', () => {
     w.unmount();
   });
 
-  it('a destructive confirm needs the typed phrase before the button enables', async () => {
+  it('a destructive confirm hides the button until the typed phrase matches', async () => {
     const w = mount(UiConfirmDialog, {
       attachTo: document.body,
       props: {
@@ -265,13 +345,13 @@ describe('UiDialog and derived dialogs', () => {
       },
     });
     await nextTick();
-    const confirm = () => w.findAll('button').find((b) => b.text().includes('Delete campaign'))!;
-    expect(confirm().attributes('disabled')).toBeDefined();
+    const confirm = () => w.findAll('button').find((b) => b.text().includes('Delete campaign'));
+    expect(confirm()).toBeUndefined();
     await w.get('input').setValue('black friday');
-    expect(confirm().attributes('disabled')).toBeDefined();
+    expect(confirm()).toBeUndefined();
     await w.get('input').setValue('Black Friday Quiz');
-    expect(confirm().attributes('disabled')).toBeUndefined();
-    await confirm().trigger('click');
+    expect(confirm()).toBeDefined();
+    await confirm()!.trigger('click');
     expect(w.emitted('confirm')).toHaveLength(1);
     w.unmount();
   });
@@ -647,5 +727,83 @@ describe('UiChart (UI-A11Y-10)', () => {
     const paths = w.findAll('svg > g > g > path[stroke-dasharray], svg path[stroke-dasharray]');
     expect(paths.length).toBeGreaterThanOrEqual(1);
     expect(w.findAll('text.ui-chart__label').map((t) => t.text())).toEqual(['Entries', 'Verified']);
+  });
+
+  it('opens a tooltip with every value when a column is pointed at or focused, and closes it on Escape', async () => {
+    const w = mount(UiChart, { props: { type: 'bar', title: 'T', series, summary: 's' } });
+    expect(w.find('.ui-chart__tip').exists()).toBe(false);
+    const columns = w.findAll('rect.ui-chart__hit');
+    expect(columns).toHaveLength(2);
+    expect(columns[1]!.attributes('aria-label')).toBe('Tue. Entries: 340, Verified: 210');
+    await columns[1]!.trigger('mouseover');
+    const tip = w.get('.ui-chart__tip');
+    expect(tip.text()).toContain('Tue');
+    expect(tip.text()).toContain('Entries: 340');
+    expect(tip.text()).toContain('Verified: 210');
+    await w.get('svg').trigger('mouseleave');
+    expect(w.find('.ui-chart__tip').exists()).toBe(false);
+    await columns[0]!.trigger('focusin');
+    expect(w.get('.ui-chart__tip').text()).toContain('Mon');
+    await w.get('figure').trigger('keydown', { key: 'Escape' });
+    expect(w.find('.ui-chart__tip').exists()).toBe(false);
+  });
+
+  it('shortens a long name on the axis and shows it in full on hover and in the table', async () => {
+    const long = 'Black Friday image vote 2026';
+    const w = mount(UiChart, {
+      props: {
+        type: 'bar',
+        title: 'T',
+        series: [{ name: 'Votes', points: [{ label: long, value: 7 }] }],
+        summary: 's',
+      },
+    });
+    const axis = w.find('text.ui-chart__short');
+    expect(axis.text()).toBe('Black Frida…');
+    await axis.trigger('mouseover');
+    expect(w.get('.ui-chart__tip').text()).toContain(long);
+    expect(w.get('tbody').text()).toContain(long);
+  });
+
+  it('names a donut slice in full with its share when it is pointed at', async () => {
+    const w = mount(UiChart, {
+      props: {
+        type: 'donut',
+        title: 'T',
+        series: [
+          {
+            name: 'Types',
+            points: [
+              { label: 'A very long campaign type name', value: 3 },
+              { label: 'Other', value: 1 },
+            ],
+          },
+        ],
+        summary: 's',
+      },
+    });
+    const slice = w.findAll('circle.ui-chart__hit')[0]!;
+    expect(slice.attributes('aria-label')).toBe('A very long campaign type name: 3 (75%)');
+    await slice.trigger('mouseover');
+    expect(w.get('.ui-chart__tip').text()).toContain('3 (75%)');
+    expect(w.get('.ui-chart__tip').text()).toContain('A very long campaign type name');
+  });
+});
+
+describe('UiCollapsible', () => {
+  it('folds and opens from its heading, and says what is inside while folded', async () => {
+    const wrapper = mount(UiCollapsible, {
+      props: { title: 'Prizes', summary: '3 prizes', open: true },
+      slots: { default: '<p>Body</p>' },
+    });
+    const button = wrapper.get('button');
+    expect(button.attributes('aria-expanded')).toBe('true');
+    expect(wrapper.text()).not.toContain('3 prizes');
+    await button.trigger('click');
+    expect(wrapper.emitted('update:open')?.[0]).toEqual([false]);
+    await wrapper.setProps({ open: false });
+    expect(button.attributes('aria-expanded')).toBe('false');
+    expect(wrapper.text()).toContain('3 prizes');
+    expect(wrapper.get('[id$="-p"]').attributes('style')).toContain('display: none');
   });
 });

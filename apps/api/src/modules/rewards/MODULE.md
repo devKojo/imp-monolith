@@ -14,7 +14,7 @@ claimed: the ones the rules cannot clear are `PENDING_REVIEW`, the rest `AVAILAB
 | `DRAW`    | giveaway, survey, poll, vote | everyone in (quiz and survey: finished)              | seeded shuffle; the first people take the places in order  |
 | `POOL`    | any campaign with a pool     | everyone who took a seat                             | the same whole share each (`floor(amount / seats)`)        |
 
-Instant win and "completion" rewards are not settled in one run and are refused (`422 REWARDS_UNSUPPORTED`).
+"Completion" rewards are awarded as people qualify, not settled in one run, and are refused (`422 REWARDS_UNSUPPORTED`).
 A campaign's prizes must agree on one method. Places come from winner counts in prize order ("1st", "2nd",
 "3rd to 5th"), or from an explicit `rank_from`/`rank_to`.
 
@@ -141,6 +141,29 @@ by the business, 70 and above flagged (only the platform may release; the busine
 Signals are hashes of the IP and user agent, kept 90 days (ADR-R001 decision 7). A shared network is not proof of
 anything (a household, an office, a mobile carrier): alone it is below the review line and it only counts with
 other signals.
+
+## Awarding as people qualify
+
+A quiz or survey can give its tiers to the first people to qualify instead of settling at the end: the business
+chooses "As people pass" in the prize editor, which sets every prize's selection to `COMPLETION` (the editor and
+the API both require every prize to agree, and allow it only for a quiz or survey).
+
+- **When.** `allocateOnCompletion` runs inside the transaction that records the pass (quiz `finish`) or the
+  submission (survey `submit`), so the award exists exactly when the pass does. It locks the campaign row while it
+  decides, so two people who pass at the same moment take two different tiers. A person is awarded once; when every
+  tier is taken, later passers get nothing. Tiers are taken in the order the business listed them (`expandSlots`).
+- **Risk.** The winner is scored by the same settlement rules, among the people already awarded. A score of 30 or
+  more makes the award `PENDING_REVIEW` (no claim deadline until it is released); otherwise it is `AVAILABLE` for 14
+  days. The claim, the business's review and payment, and the platform's review are unchanged.
+- **Recall.** The business can recall (`revoke`, with a reason) any award it has not paid: waiting for review, held,
+  still available, or claimed. A paid or ended award cannot be recalled. A recalled tier is not given to someone
+  else (the slot stays used).
+- **Settling.** Such a campaign has nothing to settle at the end (`POST /award` says so).
+- **Backfill.** People who qualified before the prizes were set to "As people pass" get nothing automatically.
+  `npm run db:backfill-instant-awards -w @imp/api` finds them (finished, no award yet) and runs the same
+  `allocateOnCompletion` in the order they finished. It is a dry run unless `--apply` is passed, can be limited
+  with `--campaign <id>`, and is safe to re-run. The claim window starts when it runs.
+- **Not built.** Automatic payout. The platform still does not move money; the business pays and marks it paid.
 
 ## Known gaps
 
