@@ -383,6 +383,7 @@ export const staticSiteText = {
   'pub.pool.spots': '{n} of {max} places left',
   'pub.pool.full': 'All places have been taken.',
   'quiz.error.full': 'This campaign has reached its participant limit.',
+  'quiz.error.rateLimited': 'Too many attempts. Please wait a while and try again.',
   'cmp.prize.item': 'Prize {n}',
   'cmp.prize.name': 'Prize name',
   'cmp.prize.value': 'Value',

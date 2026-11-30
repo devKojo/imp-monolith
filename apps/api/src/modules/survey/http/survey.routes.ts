@@ -1,6 +1,7 @@
 import { Router, type Request, type RequestHandler } from 'express';
 import { requireCsrfToken, requireSession } from '@/modules/identity';
 import { parse } from '@/shared/http';
+import { joinSteps } from '@/shared/participation-limit';
 import type { SurveyService } from '../application/survey.service';
 import { answerParamSchema, answerSchema, slugParamSchema } from '../contracts/survey.schemas';
 import type { Participant } from '../domain/model';
@@ -24,11 +25,13 @@ const noStore: RequestHandler = (_req, res, next) => {
 export function surveyParticipationRouter(
   service: SurveyService,
   guards: RequestHandler[],
+  joinLimit?: RequestHandler,
 ): Router {
   const r = Router();
+  const join = joinSteps(joinLimit);
   r.use(...guards);
   r.use(noStore);
-  r.post('/:slug/response', requireSession, requireCsrfToken, async (req, res) => {
+  r.post('/:slug/response', requireSession, requireCsrfToken, ...join, async (req, res) => {
     const { slug } = parse(slugParamSchema, req.params);
     res.json(await service.start(participantOf(req), slug));
   });

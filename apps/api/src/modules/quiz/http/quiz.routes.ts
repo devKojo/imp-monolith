@@ -1,6 +1,7 @@
 import { Router, type Request, type RequestHandler } from 'express';
 import { requireCsrfToken, requireSession } from '@/modules/identity';
 import { parse } from '@/shared/http';
+import { joinSteps } from '@/shared/participation-limit';
 import type { QuizService } from '../application/quiz.service';
 import { answerParamSchema, answerSchema, slugParamSchema } from '../contracts/quiz.schemas';
 import type { Participant } from '../domain/model';
@@ -16,21 +17,26 @@ const noStore: RequestHandler = (_req, res, next) => {
 /**
  * Taking a quiz (a participant). The business is found from the campaign's public address.
  *
- *   POST /:slug/attempt                        session + csrf   start, or resume
- *   POST /:slug/attempt/retake                 session + csrf   the next attempt, once one is finished
+ *   POST /:slug/attempt                        session + csrf   start, or resume (join limit)
+ *   POST /:slug/attempt/retake                 session + csrf   the next attempt, once one is finished (join limit)
  *   GET  /:slug/attempt                        session
  *   PUT  /:slug/attempt/answers/:questionId    session + csrf
  *   POST /:slug/attempt/submit                 session + csrf
  */
-export function quizParticipationRouter(service: QuizService, guards: RequestHandler[]): Router {
+export function quizParticipationRouter(
+  service: QuizService,
+  guards: RequestHandler[],
+  joinLimit?: RequestHandler,
+): Router {
   const r = Router();
+  const join = joinSteps(joinLimit);
   r.use(...guards);
   r.use(noStore);
-  r.post('/:slug/attempt', requireSession, requireCsrfToken, async (req, res) => {
+  r.post('/:slug/attempt', requireSession, requireCsrfToken, ...join, async (req, res) => {
     const { slug } = parse(slugParamSchema, req.params);
     res.json(await service.start(participantOf(req), slug));
   });
-  r.post('/:slug/attempt/retake', requireSession, requireCsrfToken, async (req, res) => {
+  r.post('/:slug/attempt/retake', requireSession, requireCsrfToken, ...join, async (req, res) => {
     const { slug } = parse(slugParamSchema, req.params);
     res.json(await service.retake(participantOf(req), slug));
   });

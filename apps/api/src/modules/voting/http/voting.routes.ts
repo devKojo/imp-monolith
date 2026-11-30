@@ -1,6 +1,7 @@
 import { Router, type Request, type RequestHandler } from 'express';
 import { requireCsrfToken, requireSession } from '@/modules/identity';
 import { parse } from '@/shared/http';
+import { joinSteps } from '@/shared/participation-limit';
 import type { VotingService } from '../application/voting.service';
 import { campaignParamSchema, slugParamSchema, voteSchema } from '../contracts/voting.schemas';
 import type { Actor, Participant } from '../domain/model';
@@ -28,8 +29,13 @@ const noStore: RequestHandler = (_req, res, next) => {
  *   POST /:slug/vote                      session + csrf   { choices: [answer per question] } or
  *                                                          { optionIndex }; one vote, final
  */
-export function votingRouter(service: VotingService, guards: RequestHandler[]): Router {
+export function votingRouter(
+  service: VotingService,
+  guards: RequestHandler[],
+  joinLimit?: RequestHandler,
+): Router {
   const r = Router();
+  const join = joinSteps(joinLimit);
   r.use(...guards);
   r.use(noStore);
   r.get('/campaigns/:campaignId/results', requireSession, async (req, res) => {
@@ -40,7 +46,7 @@ export function votingRouter(service: VotingService, guards: RequestHandler[]): 
     const { slug } = parse(slugParamSchema, req.params);
     res.json(await service.current(participantOf(req), slug));
   });
-  r.post('/:slug/vote', requireSession, requireCsrfToken, async (req, res) => {
+  r.post('/:slug/vote', requireSession, requireCsrfToken, ...join, async (req, res) => {
     const { slug } = parse(slugParamSchema, req.params);
     const body = parse(voteSchema, req.body);
     const choices = 'choices' in body ? body.choices : [body.optionIndex];

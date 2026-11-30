@@ -8,6 +8,8 @@ export function quizErrorKey(err: ApiError): AppTextKey {
       return 'quiz.error.closed';
     case 'CAMPAIGN_FULL':
       return 'quiz.error.full';
+    case 'RATE_LIMITED':
+      return 'quiz.error.rateLimited';
     case 'NO_ATTEMPTS_LEFT':
       return 'quiz.error.noAttempts';
     case 'NETWORK':

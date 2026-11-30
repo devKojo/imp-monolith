@@ -6,6 +6,8 @@ export function surveyErrorKey(err: ApiError): AppTextKey {
   switch (err.code) {
     case 'CAMPAIGN_FULL':
       return 'quiz.error.full';
+    case 'RATE_LIMITED':
+      return 'quiz.error.rateLimited';
     case 'RESPONSE_CLOSED':
       return 'survey.error.closed';
     case 'ANSWERS_REQUIRED':
