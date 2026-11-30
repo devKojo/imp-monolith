@@ -6,6 +6,7 @@ import { createQuizModule } from './modules/quiz';
 import { createSurveyModule } from './modules/survey';
 import { createVotingModule } from './modules/voting';
 import { createGiveawayModule } from './modules/giveaway';
+import { PgJoinLimit, limitJoins } from './shared/participation-limit';
 import { createAdministrationModule } from './modules/administration';
 import { createRewardsModule } from './modules/rewards';
 import { createMyParticipationsModule } from './modules/my-participations';
@@ -38,10 +39,13 @@ const identity = createIdentityModule({
 // The built-in campaign types are global and read-only; campaigns look them up through the templates
 // module, and quizzes and surveys read the questions written on the campaign.
 const templates = createTemplatesModule({ db, identity });
-const quiz = createQuizModule({ db, identity });
-const survey = createSurveyModule({ db, identity });
-const voting = createVotingModule({ db, identity });
-const giveaway = createGiveawayModule({ db, identity });
+// One person may start, retake, vote in or enter the same campaign only a few times an hour; the count lives
+// in the database so it holds across instances. Network signals are recorded, never limited.
+const joinLimit = limitJoins(new PgJoinLimit(db));
+const quiz = createQuizModule({ db, identity, joinLimit });
+const survey = createSurveyModule({ db, identity, joinLimit });
+const voting = createVotingModule({ db, identity, joinLimit });
+const giveaway = createGiveawayModule({ db, identity, joinLimit });
 const rewards = createRewardsModule({
   db,
   identity,

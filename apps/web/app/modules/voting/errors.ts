@@ -6,6 +6,8 @@ export function ballotErrorKey(err: ApiError): AppTextKey {
   switch (err.code) {
     case 'CAMPAIGN_FULL':
       return 'quiz.error.full';
+    case 'RATE_LIMITED':
+      return 'quiz.error.rateLimited';
     case 'ALREADY_VOTED':
       return 'ballot.error.already';
     case 'INVALID_OPTION':

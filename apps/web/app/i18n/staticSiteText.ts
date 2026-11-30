@@ -402,6 +402,7 @@ export const staticSiteText = {
   'elig.unavailable': 'Not available',
   'elig.unavailable.why': 'This campaign cannot be entered from this page.',
   'quiz.error.full': 'This campaign has reached its participant limit.',
+  'quiz.error.rateLimited': 'Too many attempts. Please wait a while and try again.',
   'cmp.prize.item': 'Prize {n}',
   'cmp.prize.name': 'Prize name',
   'cmp.prize.value': 'Value',

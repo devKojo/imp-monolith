@@ -1,4 +1,5 @@
 // Public surface of the quiz module. Other modules import ONLY from here.
+import type { RequestHandler } from 'express';
 import type { PrismaClient } from '@/generated/prisma/client';
 import type { IdentityModule } from '@/modules/identity';
 import { QuizService } from './application/quiz.service';
@@ -11,6 +12,8 @@ export type QuizConfig = {
   /** app_runtime client; every query is scoped through withTenant / withPublic. */
   db: PrismaClient;
   identity: Pick<IdentityModule, 'guards'>;
+  /** Limits how often one person can join the same campaign; left out, joining is not limited. */
+  joinLimit?: RequestHandler;
 };
 
 export function createQuizModule(cfg: QuizConfig) {
@@ -18,7 +21,7 @@ export function createQuizModule(cfg: QuizConfig) {
   return {
     /** Participants take the quiz. */
     participationBasePath: '/api/v1/quiz',
-    participationRouter: quizParticipationRouter(service, cfg.identity.guards),
+    participationRouter: quizParticipationRouter(service, cfg.identity.guards, cfg.joinLimit),
     /** Visitors read the rules before starting. */
     publicBasePath: '/api/v1/public/quiz',
     publicRouter: publicQuizRouter(service),

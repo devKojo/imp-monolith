@@ -1,6 +1,7 @@
 import { Router, type Request, type RequestHandler } from 'express';
 import { requireCsrfToken, requireSession } from '@/modules/identity';
 import { parse } from '@/shared/http';
+import { joinSteps } from '@/shared/participation-limit';
 import type { GiveawayService } from '../application/giveaway.service';
 import { slugParamSchema } from '../contracts/giveaway.schemas';
 import type { Participant } from '../domain/model';
@@ -19,15 +20,20 @@ const noStore: RequestHandler = (_req, res, next) => {
  *   GET  /:slug         session         the participant's own ticket, if any
  *   POST /:slug/entry   session + csrf  enter, or return the ticket already held
  */
-export function giveawayRouter(service: GiveawayService, guards: RequestHandler[]): Router {
+export function giveawayRouter(
+  service: GiveawayService,
+  guards: RequestHandler[],
+  joinLimit?: RequestHandler,
+): Router {
   const r = Router();
+  const join = joinSteps(joinLimit);
   r.use(...guards);
   r.use(noStore);
   r.get('/:slug', requireSession, async (req, res) => {
     const { slug } = parse(slugParamSchema, req.params);
     res.json(await service.current(participantOf(req), slug));
   });
-  r.post('/:slug/entry', requireSession, requireCsrfToken, async (req, res) => {
+  r.post('/:slug/entry', requireSession, requireCsrfToken, ...join, async (req, res) => {
     const { slug } = parse(slugParamSchema, req.params);
     res.json(await service.join(participantOf(req), slug));
   });
