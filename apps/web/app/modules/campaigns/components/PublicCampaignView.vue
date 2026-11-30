@@ -8,6 +8,7 @@ import type { SurveyInfo } from '../../survey/types';
 import type { BallotInfo } from '../../voting/types';
 import { winnersLabelKey } from '../logic';
 import { canEnter, timeLeft, totalWinners } from '../publicPage';
+import { ELIGIBILITY_VIEW, computeEligibility, type Standing } from '../eligibility';
 import ShareCampaign from './ShareCampaign.vue';
 
 /**
@@ -35,6 +36,8 @@ const props = defineProps<{
   problem: string;
   /** The visitor is signed in as a business, which cannot take part. */
   businessAccount: boolean;
+  /** Where the visitor stands (signed out, business, not started, in progress, done). */
+  standing: Standing;
   zone: string;
 }>();
 const emit = defineEmits<{ action: [] }>();
@@ -129,6 +132,18 @@ const questionCount = computed(
     // A giveaway has nothing to answer, so it is ready whenever it can be entered.
     (props.giveaway ? 1 : null),
 );
+// ---- eligibility: worked out on the page from what it already knows, shown beside the title
+const eligibility = computed(() =>
+  computeEligibility({
+    enterable: enterable.value,
+    standing: props.standing,
+    startsAt: props.campaign.startsAt ?? null,
+    endsAt: props.campaign.endsAt,
+    spotsLeft: pool.value ? pool.value.spotsLeft : null,
+    now: now.value,
+  }),
+);
+const eligibilityView = computed(() => ELIGIBILITY_VIEW[eligibility.value.reason]);
 const ready = computed(
   () => enterable.value && questionCount.value !== null && questionCount.value > 0,
 );
@@ -197,6 +212,18 @@ const hasSections = computed(() => ({
           {{ t('quiz.by', { business: campaign.businessName }) }}
         </p>
         <p class="intro ui-text-body-l">{{ intro }}</p>
+
+        <p
+          class="eligibility"
+          data-testid="eligibility"
+          :data-reason="eligibility.reason"
+          role="status"
+        >
+          <UiBadge :tone="eligibilityView.tone" :icon="eligibilityView.icon" shape="pill">
+            {{ t(eligibilityView.label) }}
+          </UiBadge>
+          <span class="ui-text-caption ui-text-hint">{{ t(eligibilityView.why) }}</span>
+        </p>
 
         <ul v-if="details.length > 0" class="facts">
           <li v-for="d in details" :key="d">
@@ -316,6 +343,12 @@ const hasSections = computed(() => ({
 .view p,
 .view ul {
   margin: 0;
+}
+.eligibility {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
 }
 .bar {
   display: flex;

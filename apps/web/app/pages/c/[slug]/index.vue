@@ -20,6 +20,7 @@ import { useVoting } from '../../../modules/voting/useVoting';
 import type { PublicCampaignPage, QuizInfo } from '../../../modules/quiz/types';
 import PublicCampaignView from '../../../modules/campaigns/components/PublicCampaignView.vue';
 import { siteFooter } from '../../../modules/site/footer';
+import type { Standing } from '../../../modules/campaigns/eligibility';
 
 /**
  * The page of a running campaign (/c/{slug}). For a quiz or a survey it shows the facts and the way in:
@@ -38,7 +39,6 @@ const giveaway = useGiveaway();
 const auth = useAuth();
 const footer = siteFooter();
 
-type Standing = 'signedOut' | 'business' | 'none' | 'inProgress' | 'done';
 const state = ref<'loading' | 'ready' | 'unavailable' | 'error'>('loading');
 const campaign = ref<PublicCampaignPage | null>(null);
 const info = ref<QuizInfo | null>(null);
@@ -213,6 +213,7 @@ const signinTo = `/signin?next=${encodeURIComponent(`/c/${slug}`)}`;
       :starting="starting"
       :problem="problem"
       :business-account="standing === 'business'"
+      :standing="standing"
       :zone="zone"
       @action="start"
     />
