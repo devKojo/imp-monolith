@@ -12,8 +12,13 @@ export class RabbitMqEventBus implements EventBus {
 
   static async connect(url: string): Promise<RabbitMqEventBus> {
     const conn = await amqp.connect(url);
+    // Without an 'error' listener Node rethrows socket errors (e.g. ECONNRESET) and kills the process.
+    conn.on('error', (err: Error) => console.error('[bus] connection error', err.message));
+    conn.on('close', () => console.warn('[bus] connection closed'));
     const pub = await conn.createChannel();
     const sub = await conn.createChannel();
+    pub.on('error', (err: Error) => console.error('[bus] publish channel error', err.message));
+    sub.on('error', (err: Error) => console.error('[bus] subscribe channel error', err.message));
     await pub.assertExchange(EXCHANGE, 'topic', { durable: true });
     return new RabbitMqEventBus(conn, pub, sub);
   }
