@@ -105,8 +105,8 @@ jobs:
           path: test-results
           merge-multiple: true
       # Zephyr hosts this Jira site in the German region. The jira-zephyr-action hardcodes the US
-      # host, so results are posted with curl. Test cases must already exist in Zephyr
-      # (autoCreateTestCases=false); unmatched results make the upload fail.
+      # host, so results are posted with curl. autoCreateTestCases=true makes Zephyr create any
+      # missing test cases from the JUnit test names.
       - name: Upload JUnit results to Zephyr (DE region)
         env:
           ZEPHYR_TOKEN: ${{ secrets.ZYPHER_TEST_API }}
@@ -117,7 +117,7 @@ jobs:
             file="test-results/$suite.xml"
             if [ ! -f "$file" ]; then echo "::warning::$file not found, skipping"; continue; fi
             echo "Uploading $file"
-            if ! curl --fail-with-body -sS               -H "Authorization: Bearer $ZEPHYR_TOKEN"               -F "file=@$file;type=application/xml"               "https://de.api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=false"; then
+            if ! curl --fail-with-body -sS \n              -H "Authorization: Bearer $ZEPHYR_TOKEN" \n              -F "file=@$file;type=application/xml" \n              "https://de.api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true"; then
               status=1
             fi
             echo
