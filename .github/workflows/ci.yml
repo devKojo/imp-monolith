@@ -94,7 +94,7 @@ jobs:
   zephyr:
     name: Report test results to Zephyr (Jira)
     # Runs on main only: secrets are not available to pull requests from forks.
-    if: always() && github.event_name == 'push'
+    if: always() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
     needs: [ui, web, api]
     runs-on: ubuntu-latest
     timeout-minutes: 10
