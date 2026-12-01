@@ -109,7 +109,7 @@ jobs:
         with:
           project_key: ${{ vars.ZEPHYR_PROJECT_KEY }}
           format: junit
-          auth: ${{ secrets.ZYPHER_TEST_API }}
+          auth: Bearer ${{ secrets.ZYPHER_TEST_API }}
           file_path: test-results/ui.xml
           auto_create_test_cases: false
       - name: Upload web results to Zephyr
@@ -117,7 +117,7 @@ jobs:
         with:
           project_key: ${{ vars.ZEPHYR_PROJECT_KEY }}
           format: junit
-          auth: ${{ secrets.ZYPHER_TEST_API }}
+          auth: Bearer ${{ secrets.ZYPHER_TEST_API }}
           file_path: test-results/web.xml
           auto_create_test_cases: false
       - name: Upload API results to Zephyr
@@ -125,6 +125,6 @@ jobs:
         with:
           project_key: ${{ vars.ZEPHYR_PROJECT_KEY }}
           format: junit
-          auth: ${{ secrets.ZYPHER_TEST_API }}
+          auth: Bearer ${{ secrets.ZYPHER_TEST_API }}
           file_path: test-results/api.xml
           auto_create_test_cases: false
