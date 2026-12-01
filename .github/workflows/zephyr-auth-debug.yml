@@ -1,0 +1,23 @@
+# Temporary: diagnoses the Zephyr 401. Delete once the integration works.
+name: Zephyr auth debug
+on:
+  pull_request:
+    paths: [.github/workflows/zephyr-auth-debug.yml]
+permissions:
+  contents: read
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check Zephyr credential
+        env:
+          ZTOKEN: ${{ secrets.ZYPHER_TEST_API }}
+        run: |
+          echo "length: ${#ZTOKEN}"
+          case "$ZTOKEN" in "Bearer "*) echo "starts with 'Bearer ': yes";; *) echo "starts with 'Bearer ': no";; esac
+          case "$ZTOKEN" in *[[:space:]]) echo "trailing whitespace: yes";; *) echo "trailing whitespace: no";; esac
+          for host in api eu.api; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: $ZTOKEN" "https://$host.zephyrscale.smartbear.com/v2/projects?maxResults=1")
+            echo "$host.zephyrscale.smartbear.com -> HTTP $code"
+          done
