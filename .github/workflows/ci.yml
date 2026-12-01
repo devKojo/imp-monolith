@@ -117,7 +117,10 @@ jobs:
             file="test-results/$suite.xml"
             if [ ! -f "$file" ]; then echo "::warning::$file not found, skipping"; continue; fi
             echo "Uploading $file"
-            if ! curl --fail-with-body -sS \n              -H "Authorization: Bearer $ZEPHYR_TOKEN" \n              -F "file=@$file;type=application/xml" \n              "https://de.api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true"; then
+            if ! curl --fail-with-body -sS \
+              -H "Authorization: Bearer $ZEPHYR_TOKEN" \
+              -F "file=@$file;type=application/xml" \
+              "https://de.api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true"; then
               status=1
             fi
             echo
