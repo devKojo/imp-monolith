@@ -148,14 +148,9 @@
   "discovery service > answers 400 for a cursor it did not make": {
     "steps": [
       {
-        "description": "Prepare the scenario: List with a garbage cursor",
-        "testData": "cursor: garbage",
-        "expectedResult": "Precondition is in place"
-      },
-      {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "Request fails with status 400 and code INVALID_CURSOR"
+        "description": "Ask the public campaign list for a page using a made-up paging cursor",
+        "testData": "Cursor: garbage",
+        "expectedResult": "The request fails with status 400 and the error code INVALID_CURSOR"
       }
     ]
   },
@@ -190,14 +185,9 @@
   "public HTTP > is read-only": {
     "steps": [
       {
-        "description": "Prepare the scenario: POST to the public campaigns endpoint",
-        "testData": "Empty body",
-        "expectedResult": "Precondition is in place"
-      },
-      {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "Status 404"
+        "description": "Try to create something by sending a POST to the public campaigns address",
+        "testData": "POST /api/v1/public/campaigns with an empty body",
+        "expectedResult": "The server answers 404, so the public address accepts no changes"
       }
     ]
   }

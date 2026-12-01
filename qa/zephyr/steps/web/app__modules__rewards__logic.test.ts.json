@@ -16,28 +16,28 @@
   "awardAmount > has no minor units for a currency without them": {
     "steps": [
       {
-        "description": "Prepare the scenario: Format a cash award in a currency without minor units",
-        "testData": "CASH 5000 UGX",
-        "expectedResult": "Precondition is in place"
+        "description": "Show a cash award of 5000 in a currency without minor units",
+        "testData": "Kind CASH, amount 5000, currency UGX",
+        "expectedResult": "The amount reads as 5,000"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "Shows 5,000 and no .00"
+        "description": "Check the amount for decimals",
+        "testData": "The text from the previous step",
+        "expectedResult": "It does not show .00"
       }
     ]
   },
   "awardAmount > is null while the prize is only described in text": {
     "steps": [
       {
-        "description": "Prepare the scenario: Format an item award and a cash award with no amount",
-        "testData": "ITEM no amount; CASH null GHS",
-        "expectedResult": "Precondition is in place"
+        "description": "Show an item prize that has no amount or currency",
+        "testData": "Kind ITEM, no amount, no currency",
+        "expectedResult": "No amount is shown (null)"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "Both return null"
+        "description": "Show a cash prize that has a currency but no amount",
+        "testData": "Kind CASH, no amount, currency GHS",
+        "expectedResult": "No amount is shown (null)"
       }
     ]
   },
@@ -58,56 +58,61 @@
   "claiming > puts what can be claimed above the history": {
     "steps": [
       {
-        "description": "Prepare the scenario: Check section for available and expired rewards",
-        "testData": "AVAILABLE; EXPIRED",
-        "expectedResult": "Precondition is in place"
+        "description": "Place a reward with status AVAILABLE in the rewards list",
+        "testData": "Status: AVAILABLE",
+        "expectedResult": "It goes in the available section"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "available section; history section"
+        "description": "Place a reward with status EXPIRED in the rewards list",
+        "testData": "Status: EXPIRED",
+        "expectedResult": "It goes in the history section"
       }
     ]
   },
   "claiming > shows review and rejection with the shared status words": {
     "steps": [
       {
-        "description": "Prepare the scenario: Map statuses to chip statuses",
-        "testData": "PENDING_REVIEW, REJECTED, CLAIMED",
-        "expectedResult": "Precondition is in place"
+        "description": "Show the status label for a reward under review",
+        "testData": "Status: PENDING_REVIEW",
+        "expectedResult": "It appears with the shared status HELD"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "HELD, FORFEITED, CLAIMED"
+        "description": "Show the status label for a rejected reward",
+        "testData": "Status: REJECTED",
+        "expectedResult": "It appears with the shared status FORFEITED"
+      },
+      {
+        "description": "Show the status label for a claimed reward",
+        "testData": "Status: CLAIMED",
+        "expectedResult": "It stays CLAIMED"
       }
     ]
   },
   "daysLeft > rounds up to whole days": {
     "steps": [
       {
-        "description": "Prepare the scenario: Compute days left from 2026-06-01T12:00:00Z",
-        "testData": "Deadline 2026-06-02T11:00:00Z; 2026-06-15T12:00:00Z",
-        "expectedResult": "Precondition is in place"
+        "description": "Count days left to a deadline 23 hours away",
+        "testData": "Now 2026-06-01 12:00 UTC, deadline 2026-06-02 11:00 UTC",
+        "expectedResult": "1 day left"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "1 and 14"
+        "description": "Count days left to a deadline exactly 14 days away",
+        "testData": "Deadline 2026-06-15 12:00 UTC",
+        "expectedResult": "14 days left"
       }
     ]
   },
   "daysLeft > is null with no deadline or after it": {
     "steps": [
       {
-        "description": "Prepare the scenario: Compute days left with no deadline or a past one",
-        "testData": "null; 2026-05-31T00:00:00Z",
-        "expectedResult": "Precondition is in place"
+        "description": "Count days left for a reward with no deadline",
+        "testData": "Deadline: none",
+        "expectedResult": "No value is shown (null)"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "null in both cases"
+        "description": "Count days left for a deadline that has passed",
+        "testData": "Now 2026-06-01 12:00 UTC, deadline 2026-05-31",
+        "expectedResult": "No value is shown (null)"
       }
     ]
   },

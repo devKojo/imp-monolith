@@ -16,14 +16,14 @@
   "campaignChoices > starts with \"all\" and then each campaign in the order given": {
     "steps": [
       {
-        "description": "Prepare the scenario: Build the campaign dropdown options from two campaigns",
-        "testData": "A (quiz) and B (survey); all label All campaigns",
+        "description": "Provide two campaigns, A (quiz) and B (survey), and an 'All campaigns' label",
+        "testData": "Campaign A: 2 started, 1 completed; campaign B: 1 started, 0 completed",
         "expectedResult": "Precondition is in place"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "Options are empty value labelled All campaigns, then a (A), then b (B)"
+        "description": "Build the campaign filter choices",
+        "testData": "The two campaigns and the label All campaigns",
+        "expectedResult": "The choices are All campaigns first (empty value), then A, then B, in the order given"
       }
     ]
   },
@@ -44,14 +44,14 @@
   "chart helpers > labels a UTC day the same on every device": {
     "steps": [
       {
-        "description": "Prepare the scenario: Format dates as day labels",
-        "testData": "2026-11-16 and 2026-01-02",
-        "expectedResult": "Precondition is in place"
+        "description": "Label the day 2026-11-16 for a chart",
+        "testData": "Date: 2026-11-16",
+        "expectedResult": "The label is 16 Nov"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "16 Nov and 2 Jan"
+        "description": "Label the day 2026-01-02 for a chart",
+        "testData": "Date: 2026-01-02",
+        "expectedResult": "The label is 2 Jan, with no leading zero"
       }
     ]
   },
@@ -114,42 +114,47 @@
   "chart helpers > splits a length of time into the two units that read best": {
     "steps": [
       {
-        "description": "Prepare the scenario: Split durations",
-        "testData": "12, 135, 1440 and 3000 minutes",
-        "expectedResult": "Precondition is in place"
+        "description": "Show a duration of 12 minutes",
+        "testData": "12 minutes",
+        "expectedResult": "Shown as 12 minutes"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "12 min; 2 hours 15; 1 day 0; 2 days 2"
+        "description": "Show durations of 135 minutes and 1440 minutes",
+        "testData": "135 and 1440 minutes",
+        "expectedResult": "135 shows as 2 hours 15 minutes; 1440 shows as 1 day"
+      },
+      {
+        "description": "Show a duration of 3000 minutes",
+        "testData": "3000 minutes",
+        "expectedResult": "Shown as 2 days 2 hours"
       }
     ]
   },
   "outcomePoints > splits a quiz into passed, not passed and still in progress": {
     "steps": [
       {
-        "description": "Prepare the scenario: Compute outcomes for a quiz",
-        "testData": "started 5, completed 3, passed 2, failed 1",
+        "description": "Take a quiz with 5 started, 3 completed, 2 passed and 1 failed",
+        "testData": "Started 5, completed 3, passed 2, failed 1",
         "expectedResult": "Precondition is in place"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "Passed 2, Not passed 1, In progress 2"
+        "description": "Build the outcome chart points",
+        "testData": "The quiz figures above",
+        "expectedResult": "Passed 2, Not passed 1 and In progress 2, in that order"
       }
     ]
   },
   "outcomePoints > splits a survey into completed and still in progress": {
     "steps": [
       {
-        "description": "Prepare the scenario: Compute outcomes for a survey",
-        "testData": "started 4, completed 1",
+        "description": "Take a survey with 4 started and 1 completed",
+        "testData": "Started 4, completed 1, no quiz results",
         "expectedResult": "Precondition is in place"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "Completed 1, In progress 3"
+        "description": "Build the outcome chart points",
+        "testData": "The survey figures above",
+        "expectedResult": "Completed 1 and In progress 3, in that order"
       }
     ]
   }

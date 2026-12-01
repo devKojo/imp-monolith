@@ -16,14 +16,14 @@
   "templates client > throws failures as ApiError": {
     "steps": [
       {
-        "description": "Prepare the scenario: Call list when the server answers 403 FORBIDDEN",
-        "testData": "Error message no",
+        "description": "Make the server refuse the templates request",
+        "testData": "Status 403, error code FORBIDDEN, message no",
         "expectedResult": "Precondition is in place"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "Call fails with an ApiError"
+        "description": "Ask the templates client for the list of campaign types",
+        "testData": "List request",
+        "expectedResult": "The call fails with an ApiError rather than a raw response"
       }
     ]
   }

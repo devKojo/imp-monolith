@@ -221,14 +221,9 @@
   "identity repository (real PostgreSQL, RLS) > rejects emails that are not normalised (database constraint)": {
     "steps": [
       {
-        "description": "Precondition: the system is in a clean state for this scenario",
-        "testData": "N/A",
-        "expectedResult": "Precondition is in place"
-      },
-      {
-        "description": "Insert a user directly with an upper-case email",
-        "testData": "UPPER-tag@test.local, name x",
-        "expectedResult": "The database rejects the insert"
+        "description": "Try to save a user whose email contains capital letters directly in the database",
+        "testData": "Email: UPPER-<tag>@test.local, name: x",
+        "expectedResult": "The database refuses to save the user, so only lower-case emails can be stored"
       }
     ]
   },

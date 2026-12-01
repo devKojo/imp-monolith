@@ -159,14 +159,19 @@
   "campaigns HTTP > sends no-store, and refuses a participant account": {
     "steps": [
       {
-        "description": "Precondition: the system is in a clean state for this scenario",
-        "testData": "N/A",
+        "description": "Sign in as a participant account, which has no active business",
+        "testData": "Role: PARTICIPANT",
         "expectedResult": "Precondition is in place"
       },
       {
-        "description": "List campaigns as a participant account",
-        "testData": "role PARTICIPANT",
-        "expectedResult": "Response is 403 with code NO_ACTIVE_BUSINESS and Cache-Control no-store"
+        "description": "Request the campaigns list",
+        "testData": "GET /",
+        "expectedResult": "The request is refused with status 403 and the error code NO_ACTIVE_BUSINESS"
+      },
+      {
+        "description": "Check the caching instruction on the response",
+        "testData": "Cache-control header",
+        "expectedResult": "The header is no-store, so the response is not cached"
       }
     ]
   },
