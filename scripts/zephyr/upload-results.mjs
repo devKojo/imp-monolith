@@ -59,10 +59,12 @@ for (const f of files) {
   const keep = cases_.filter((tc) => {
     const cn = /classname="([^"]*)"/.exec(tc)?.[1] ?? '';
     const n = /\bname="([^"]*)"/.exec(tc)?.[1] ?? '';
-    const name = norm(`${decode(cn)}.${decode(n)}`);
-    const hit = pendingNames.has(name);
-    if (hit) matchedNames.add(name);
-    return hit;
+    const full = norm(`${decode(cn)}.${decode(n)}`);
+    // Zephyr sometimes stores a name without its trailing "(...)" note, so accept either form.
+    const bare = full.replace(/\s*\([^()]*\)\s*$/, '');
+    const name = pendingNames.has(full) ? full : pendingNames.has(bare) ? bare : null;
+    if (name) matchedNames.add(name);
+    return name !== null;
   });
   kept += keep.length;
   dropped += cases_.length - keep.length;
