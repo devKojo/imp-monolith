@@ -10,7 +10,7 @@ import { useMyRewards } from '../../rewards/useMyRewards';
  * The participant portal frame shared by Home (/me) and Rewards (/me/rewards): navigation, the
  * signed-in person and sign out. Pages put their content in the default slot.
  */
-const props = defineProps<{ current: 'home' | 'rewards' }>();
+const props = defineProps<{ current: 'home' | 'rewards' | 'profile' }>();
 
 const auth = useAuth();
 const session = auth.session;
@@ -29,6 +29,7 @@ const nav = computed(() => [
     to: '/me/rewards',
     current: props.current === 'rewards',
   },
+  { label: t('me.nav.profile'), to: '/me/profile', current: props.current === 'profile' },
 ]);
 
 async function logout() {

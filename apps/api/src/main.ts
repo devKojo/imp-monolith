@@ -11,6 +11,7 @@ import { createAdministrationModule } from './modules/administration';
 import { createRewardsModule } from './modules/rewards';
 import { createMyParticipationsModule } from './modules/my-participations';
 import { createParticipantsModule } from './modules/participants';
+import { createAccountActivityModule } from './modules/account-activity';
 import { createTemplatesModule } from './modules/templates';
 import { createPlatformDb, createTenantDb } from './shared/database';
 import { RabbitMqEventBus } from './infrastructure/messaging/rabbitmq-event-bus';
@@ -60,6 +61,7 @@ const administration = env.DATABASE_URL_PLATFORM
   : undefined;
 const participants = createParticipantsModule({ db, identity });
 const myParticipations = createMyParticipationsModule({ db, identity });
+const accountActivity = createAccountActivityModule({ db, identity });
 const campaigns = createCampaignsModule({ db, identity, templates: templates.lookup });
 const app = await createApp({
   signalSecret: env.SESSION_SECRET,
@@ -76,6 +78,7 @@ const app = await createApp({
   ...(administration ? { administration } : {}),
   participants,
   myParticipations,
+  accountActivity,
 });
 const server = app.listen(env.PORT, () => console.log(`API listening on :${env.PORT}`));
 

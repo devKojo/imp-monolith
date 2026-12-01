@@ -14,6 +14,7 @@ import type { GiveawayModule } from '@/modules/giveaway';
 import type { AdministrationModule } from '@/modules/administration';
 import type { RewardsModule } from '@/modules/rewards';
 import type { MyParticipationsModule } from '@/modules/my-participations';
+import type { AccountActivityModule } from '@/modules/account-activity';
 import type { ParticipantsModule } from '@/modules/participants';
 
 /** Composition root: wires modules together. Register new modules here. */
@@ -30,6 +31,7 @@ export async function createApp(deps: {
   /** Platform staff review. Only present when the platform database role is configured. */
   administration?: AdministrationModule;
   participants?: ParticipantsModule;
+  accountActivity?: AccountActivityModule;
   myParticipations?: MyParticipationsModule;
   /** Key for the abuse-detection hashes (see `request-signals`). Required in production. */
   signalSecret?: string;
@@ -55,6 +57,7 @@ export async function createApp(deps: {
     app.use(deps.quiz.publicBasePath, deps.quiz.publicRouter);
   }
   if (deps.participants) app.use(deps.participants.basePath, deps.participants.router);
+  if (deps.accountActivity) app.use(deps.accountActivity.basePath, deps.accountActivity.router);
   if (deps.myParticipations) {
     app.use(deps.myParticipations.basePath, deps.myParticipations.router);
   }

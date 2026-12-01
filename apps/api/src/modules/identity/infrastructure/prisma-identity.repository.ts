@@ -4,6 +4,8 @@ import { ConflictError } from '@/shared/errors';
 import { TransactionConflictError } from '@/shared/database/errors';
 import { uuidv7 } from '@/shared/uuid';
 import type {
+  AccountRecord,
+  BusinessRecord,
   IdentityRepository,
   LoginUser,
   MembershipSummary,
@@ -181,6 +183,82 @@ export class PrismaIdentityRepository implements IdentityRepository {
         targetId: r.userId,
       });
       return { userId: user.id, email: user.email, accountType: user.accountType };
+    });
+  }
+
+  async getAccount(userId: string): Promise<AccountRecord | null> {
+    return withIdentity(this.db, { userId }, async (tx) => {
+      const u = await tx.user.findUnique({ where: { id: userId } });
+      if (!u) return null;
+      return {
+        name: u.name,
+        email: u.email,
+        emailVerifiedAt: u.emailVerifiedAt,
+        accountType: u.accountType,
+        createdAt: u.createdAt,
+      };
+    });
+  }
+
+  updateName(userId: string, name: string): Promise<void> {
+    return withIdentity(this.db, { userId }, async (tx) => {
+      await tx.user.update({ where: { id: userId }, data: { name } });
+      await audit(tx, {
+        tenantId: null,
+        actorId: userId,
+        action: 'account.name_changed',
+        targetType: 'user',
+        targetId: userId,
+      });
+    });
+  }
+
+  changePassword(input: {
+    userId: string;
+    passwordHash: string;
+    keepSessionId: string;
+    now: Date;
+  }): Promise<void> {
+    const { userId, passwordHash, keepSessionId, now } = input;
+    return withIdentity(this.db, { userId }, async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash, failedLoginCount: 0, lockedUntil: null, lastFailedLoginAt: null },
+      });
+      const { count } = await tx.session.updateMany({
+        where: { userId, revokedAt: null, id: { not: keepSessionId } },
+        data: { revokedAt: now },
+      });
+      await audit(tx, {
+        tenantId: null,
+        actorId: userId,
+        action: 'account.password_changed',
+        targetType: 'user',
+        targetId: userId,
+        metadata: { otherSessionsSignedOut: String(count) },
+      });
+    });
+  }
+
+  getBusiness(userId: string, tenantId: string): Promise<BusinessRecord | null> {
+    return withIdentity(this.db, { userId, tenantId }, async (tx) => {
+      const m = await tx.membership.findFirst({ where: { userId, tenantId, deletedAt: null } });
+      if (!m) return null;
+      const b = await tx.business.findUnique({ where: { id: tenantId } });
+      return b ? { name: b.name, status: b.status, createdAt: b.createdAt } : null;
+    });
+  }
+
+  renameBusiness(userId: string, tenantId: string, name: string): Promise<void> {
+    return withIdentity(this.db, { userId, tenantId }, async (tx) => {
+      await tx.business.update({ where: { id: tenantId }, data: { name } });
+      await audit(tx, {
+        tenantId,
+        actorId: userId,
+        action: 'account.business_renamed',
+        targetType: 'business',
+        targetId: tenantId,
+      });
     });
   }
 

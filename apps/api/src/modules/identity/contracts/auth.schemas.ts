@@ -61,3 +61,14 @@ export const switchTenantSchema = z.object({ membershipId: z.string().uuid() }).
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const updateAccountSchema = z.object({ name: z.string().trim().min(1).max(120) }).strict();
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+    newPassword: z.string().max(PASSWORD_MAX_LENGTH),
+  })
+  .strict();
+
+export const updateBusinessSchema = z.object({ name: z.string().trim().min(1).max(160) }).strict();

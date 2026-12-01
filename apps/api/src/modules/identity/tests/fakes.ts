@@ -204,6 +204,55 @@ export class FakeIdentityRepository implements IdentityRepository {
     return true;
   }
 
+  private byId(userId: string) {
+    return [...this.users.values()].find((u) => u.id === userId);
+  }
+
+  async getAccount(userId: string) {
+    const u = this.byId(userId);
+    if (!u) return null;
+    return {
+      name: u.name,
+      email: u.email,
+      emailVerifiedAt: u.emailVerifiedAt,
+      accountType: u.accountType,
+      createdAt: new Date('2026-11-07T10:00:00Z'),
+    };
+  }
+
+  async updateName(userId: string, name: string) {
+    const u = this.byId(userId);
+    if (u) u.name = name;
+  }
+
+  async changePassword(i: {
+    userId: string;
+    passwordHash: string;
+    keepSessionId: string;
+    now: Date;
+  }) {
+    const u = this.byId(i.userId);
+    if (u) {
+      u.passwordHash = i.passwordHash;
+      u.failed = 0;
+      u.lockedUntil = null;
+    }
+    for (const sess of this.sessions.values()) {
+      if (sess.userId === i.userId && sess.sessionId !== i.keepSessionId) sess.revokedAt = i.now;
+    }
+  }
+
+  async getBusiness(userId: string, tenantId: string) {
+    const m = this.byId(userId)?.membership;
+    if (!m || m.tenantId !== tenantId) return null;
+    return { name: m.businessName, status: 'ACTIVE', createdAt: new Date('2026-11-07T10:00:00Z') };
+  }
+
+  async renameBusiness(userId: string, tenantId: string, name: string) {
+    const m = this.byId(userId)?.membership;
+    if (m && m.tenantId === tenantId) m.businessName = name;
+  }
+
   isLockedNow(email: string, now: Date) {
     return isLocked(this.users.get(email)?.lockedUntil, now);
   }

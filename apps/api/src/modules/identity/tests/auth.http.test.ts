@@ -578,6 +578,169 @@ describe('identity HTTP', () => {
     });
   });
 
+  describe('account profile', () => {
+    const send = (
+      method: 'patch' | 'post',
+      path: string,
+      cookie: string,
+      csrf: string,
+      data: object,
+    ) =>
+      request(s.app)
+        [method](`/api/v1/auth${path}`)
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie)
+        .set('X-CSRF-Token', csrf)
+        .send(data);
+
+    it('returns the account and the business for an owner', async () => {
+      await registerAndVerify();
+      const { cookie } = await login();
+      const res = await request(s.app)
+        .get('/api/v1/auth/account')
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(res.body.user).toMatchObject({
+        name: 'Ada',
+        email: 'ada@example.com',
+        emailVerified: true,
+        accountType: 'BUSINESS',
+      });
+      expect(res.body.business).toMatchObject({
+        name: 'Acme',
+        role: 'BUSINESS_OWNER',
+        canEdit: true,
+      });
+    });
+
+    it('needs a session', async () => {
+      await request(s.app).get('/api/v1/auth/account').expect(401);
+    });
+
+    it('returns no business for a participant', async () => {
+      await post('/register-participant', {
+        name: 'Pat',
+        email: 'pat@example.com',
+        password: PASSWORD,
+        agreement,
+      }).expect(202);
+      const res = await post('/login', {
+        email: 'pat@example.com',
+        password: PASSWORD,
+        portal: 'participant',
+      }).expect(200);
+      const out = await request(s.app)
+        .get('/api/v1/auth/account')
+        .set('Cookie', cookieOf(res))
+        .expect(200);
+      expect(out.body.user.accountType).toBe('PARTICIPANT');
+      expect(out.body.business).toBeNull();
+    });
+
+    it('changes the display name, trimmed', async () => {
+      await registerAndVerify();
+      const { cookie, csrf } = await login();
+      await send('patch', '/account', cookie, csrf, { name: '  Ada Lovelace ' }).expect(204);
+      expect(s.repo.users.get('ada@example.com')!.name).toBe('Ada Lovelace');
+      await send('patch', '/account', cookie, csrf, { name: '   ' }).expect(400);
+    });
+
+    it('refuses a change without the csrf token', async () => {
+      await registerAndVerify();
+      const { cookie } = await login();
+      await request(s.app)
+        .patch('/api/v1/auth/account')
+        .set('Origin', ORIGIN)
+        .set('Cookie', cookie)
+        .send({ name: 'X' })
+        .expect(403);
+    });
+
+    describe('change password', () => {
+      const NEXT = 'a brand new long passphrase 42';
+
+      it('needs the current password and signs the other devices out', async () => {
+        await registerAndVerify();
+        const a = await login();
+        const b = await login();
+        await send('post', '/account/password', a.cookie, a.csrf, {
+          currentPassword: PASSWORD,
+          newPassword: NEXT,
+        }).expect(204);
+        await request(s.app).get('/api/v1/auth/session').set('Cookie', a.cookie).expect(200);
+        await request(s.app).get('/api/v1/auth/session').set('Cookie', b.cookie).expect(401);
+        expect(s.mailer.changed).toEqual(['ada@example.com']);
+        await post('/login', { email: 'ada@example.com', password: NEXT }).expect(200);
+        await post('/login', { email: 'ada@example.com', password: PASSWORD }).expect(401);
+      });
+
+      it('rejects a wrong current password', async () => {
+        await registerAndVerify();
+        const { cookie, csrf } = await login();
+        const res = await send('post', '/account/password', cookie, csrf, {
+          currentPassword: 'not my password at all',
+          newPassword: NEXT,
+        }).expect(403);
+        expect(res.body.error.code).toBe('PASSWORD_CONFIRMATION_FAILED');
+        expect(s.mailer.changed).toEqual([]);
+      });
+
+      it('rejects a weak, breached or unchanged new password', async () => {
+        await registerAndVerify();
+        const { cookie, csrf } = await login();
+        for (const newPassword of ['short', 'password1234567', PASSWORD]) {
+          const res = await send('post', '/account/password', cookie, csrf, {
+            currentPassword: PASSWORD,
+            newPassword,
+          }).expect(422);
+          expect(res.body.error.code).toBe('WEAK_PASSWORD');
+        }
+        await post('/login', { email: 'ada@example.com', password: PASSWORD }).expect(200);
+      });
+    });
+
+    describe('rename business', () => {
+      it('lets an owner rename it', async () => {
+        await registerAndVerify();
+        const { cookie, csrf } = await login();
+        await send('patch', '/account/business', cookie, csrf, { name: ' Acme Ltd ' }).expect(204);
+        const res = await request(s.app)
+          .get('/api/v1/auth/account')
+          .set('Cookie', cookie)
+          .expect(200);
+        expect(res.body.business.name).toBe('Acme Ltd');
+      });
+
+      it('refuses a role that may not edit it', async () => {
+        await registerAndVerify();
+        const { cookie, csrf } = await login();
+        s.repo.users.get('ada@example.com')!.membership!.role = 'ANALYST';
+        for (const sess of s.repo.sessions.values()) sess.active!.role = 'ANALYST';
+        const res = await send('patch', '/account/business', cookie, csrf, { name: 'Nope' }).expect(
+          403,
+        );
+        expect(res.body.error.code).toBe('FORBIDDEN');
+      });
+
+      it('refuses a participant', async () => {
+        await post('/register-participant', {
+          name: 'Pat',
+          email: 'pat@example.com',
+          password: PASSWORD,
+          agreement,
+        }).expect(202);
+        const res = await post('/login', {
+          email: 'pat@example.com',
+          password: PASSWORD,
+          portal: 'participant',
+        }).expect(200);
+        await send('patch', '/account/business', cookieOf(res), res.body.csrfToken, {
+          name: 'Nope',
+        }).expect(403);
+      });
+    });
+  });
+
   describe('tenant switching (R-TEN-12)', () => {
     it('rotates the cookie and csrf token and revokes the old session', async () => {
       await registerAndVerify();
