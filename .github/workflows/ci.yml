@@ -43,7 +43,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check -w @imp/ui
-      - run: npm test -w @imp/ui
+      - run: npm test -w @imp/ui -- --reporter=default --reporter=junit --outputFile.junit=${{ github.workspace }}/test-results/ui.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-ui
+          path: test-results/ui.xml
+          if-no-files-found: ignore
 
   web:
     name: Web tests
@@ -56,7 +62,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test -w @imp/web
+      - run: npm test -w @imp/web -- --reporter=default --reporter=junit --outputFile.junit=${{ github.workspace }}/test-results/web.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-web
+          path: test-results/web.xml
+          if-no-files-found: ignore
 
   api:
     name: API tests and database checks
@@ -70,5 +82,49 @@ jobs:
           cache: npm
       - run: npm ci
       # Database integration tests skip themselves when no TEST_DATABASE_URL_* is set.
-      - run: npm test -w @imp/api
+      - run: npm test -w @imp/api -- --reporter=default --reporter=junit --outputFile.junit=${{ github.workspace }}/test-results/api.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-api
+          path: test-results/api.xml
+          if-no-files-found: ignore
       - run: npm run db:check -w @imp/api
+
+  zephyr:
+    name: Report test results to Zephyr (Jira)
+    # Runs on main only: secrets are not available to pull requests from forks.
+    if: always() && github.event_name == 'push'
+    needs: [ui, web, api]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: junit-*
+          path: test-results
+          merge-multiple: true
+      - name: Upload UI results to Zephyr
+        uses: program-world-labs/jira-zephyr-action@v1
+        with:
+          project_key: ${{ vars.ZEPHYR_PROJECT_KEY }}
+          format: junit
+          auth: ${{ secrets.ZYPHER_TEST_API }}
+          file_path: test-results/ui.xml
+          auto_create_test_cases: false
+      - name: Upload web results to Zephyr
+        uses: program-world-labs/jira-zephyr-action@v1
+        with:
+          project_key: ${{ vars.ZEPHYR_PROJECT_KEY }}
+          format: junit
+          auth: ${{ secrets.ZYPHER_TEST_API }}
+          file_path: test-results/web.xml
+          auto_create_test_cases: false
+      - name: Upload API results to Zephyr
+        uses: program-world-labs/jira-zephyr-action@v1
+        with:
+          project_key: ${{ vars.ZEPHYR_PROJECT_KEY }}
+          format: junit
+          auth: ${{ secrets.ZYPHER_TEST_API }}
+          file_path: test-results/api.xml
+          auto_create_test_cases: false
