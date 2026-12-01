@@ -92,7 +92,7 @@ export const pollTemplate: TemplateRef = {
   fields: [
     ...details,
     allow('consent', 1, 1, 'I agree to the privacy notice', true),
-    allow('choice', 1, 1, 'Question', true),
+    allow('choice', 10, 1, 'Question', true),
   ],
 };
 
