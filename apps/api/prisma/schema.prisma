@@ -110,6 +110,8 @@ model User {
   platformStaff      PlatformStaff?
   pointsLedger       PointsLedger[]
   signals            ParticipationSignal[]
+  flags              ActivityFlag[] @relation("FlagSubject")
+  resolvedFlags      ActivityFlag[] @relation("FlagResolver")
 
   @@map("users")
 }
@@ -280,6 +282,7 @@ model Campaign {
   scamReports     ScamReport[]
   rewardDraws     RewardDraw[]
   signals         ParticipationSignal[]
+  flags           ActivityFlag[]
 
   @@unique([tenantId, id])
   @@index([tenantId, status])
@@ -559,6 +562,17 @@ enum SignalKind {
   CLAIM
 }
 
+enum FlagKind {
+  DUPLICATE_DEVICE
+  SHARED_NETWORK
+}
+
+enum FlagStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+}
+
 /// @owner rewards
 /// One winning slot. `prizeId` is null for an equal share of a prize pool. Partial unique indexes (raw SQL)
 /// stop a slot or a person being awarded twice. The amount is a snapshot taken when the award is made.
@@ -654,6 +668,30 @@ model RewardDraw {
 
   @@unique([tenantId, campaignId])
   @@map("reward_draws")
+}
+
+/// @owner rewards
+/// A person raised for platform review because their join matches other accounts (see the migration). Insert-only
+/// for the runtime role, which cannot read it; the platform role reads and resolves flags. Never blocks anything.
+model ActivityFlag {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  tenantId     String     @map("tenant_id") @db.Uuid
+  campaignId   String     @map("campaign_id") @db.Uuid
+  userId       String     @map("user_id") @db.Uuid
+  kind         FlagKind
+  status       FlagStatus @default(OPEN)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  resolvedById String?    @map("resolved_by") @db.Uuid
+  resolvedAt   DateTime?  @map("resolved_at") @db.Timestamptz
+  resolution   String     @default("")
+
+  campaign Campaign @relation(fields: [tenantId, campaignId], references: [tenantId, id], onDelete: Cascade)
+  user     User     @relation("FlagSubject", fields: [userId], references: [id])
+  resolver User?    @relation("FlagResolver", fields: [resolvedById], references: [id])
+
+  @@unique([tenantId, campaignId, userId, kind])
+  @@index([status, createdAt])
+  @@map("activity_flags")
 }
 
 /// @owner rewards

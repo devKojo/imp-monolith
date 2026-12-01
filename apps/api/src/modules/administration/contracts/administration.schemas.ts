@@ -5,6 +5,7 @@ import { uuidSchema } from '@/shared/uuid';
 
 export const awardParamSchema = z.object({ awardId: uuidSchema }).strict();
 export const reportParamSchema = z.object({ reportId: uuidSchema }).strict();
+export const flagParamSchema = z.object({ flagId: uuidSchema }).strict();
 
 export const pageQuerySchema = z
   .object({
@@ -16,6 +17,8 @@ export const pageQuerySchema = z
 export const reportsQuerySchema = pageQuerySchema.extend({
   status: z.enum(['OPEN', 'REVIEWED', 'DISMISSED']).default('OPEN'),
 });
+
+export const flagsQuerySchema = reportsQuerySchema;
 
 /** A decision changes what a winner is owed, so it carries the reviewer's password again and a reason. */
 export const decisionBodySchema = z

@@ -27,6 +27,8 @@ Staff sign in like anyone else; being a business owner gives no access. Every ca
 | `GET /reports?status=`      | Scam reports, worst first, with the business's open-report count and scam score            |
 | `POST /awards/:id/decision` | `{ decision: release\|reject\|revoke, note?, password }`; csrf; `409 DECISION_NOT_ALLOWED` |
 | `POST /reports/:id/resolve` | `{ status: REVIEWED\|DISMISSED, note? }`; csrf; the first resolver wins                    |
+| `GET /flags?status=`        | Accounts raised for duplicate participation or a shared network, oldest first, with how many accounts match |
+| `POST /flags/:id/resolve`   | `{ status: REVIEWED\|DISMISSED, note? }`; csrf; the first resolver wins                                  |
 
 - **Decisions** re-ask for the reviewer's password (the same lockout as sign-in), run under a row lock, and write
   an event naming the reviewer (`platform_released`, `platform_rejected`, `platform_revoked`) with the note in its
@@ -40,6 +42,23 @@ Staff sign in like anyone else; being a business owner gives no access. Every ca
 - **Scam score** (`domain/scam.ts`): the worst reason's severity plus 10 for each further person who reported the
   business, capped at 100, open reports only. It orders the queue; it never acts by itself.
 - Destinations are never shown here. Reading the queue is not audited yet.
+
+## Suspicious activity (flags)
+
+When someone joins a campaign (quiz, survey, poll, image vote or giveaway), `recordSignal` compares the join with
+everyone else who joined the same campaign from the same network (keyed hashes only, see `request-signals`) and
+raises a flag on each account that matches:
+
+- `DUPLICATE_DEVICE`: two or more accounts on the same network with the same browser.
+- `SHARED_NETWORK`: three or more accounts on the same network, whatever their browsers.
+
+A flag **never blocks or changes a participation**: shared Wi-Fi, a household or a school can look the same, so a
+person decides each case here. Past 10 accounts in a group only the newcomer is flagged, so one busy network does
+not make every join touch every earlier member. The rules live in `shared/duplicate-detection.ts`.
+
+`activity_flags` is insert-only for the runtime role, which has no SELECT on it, so a business can never read its
+flags. Only this module reads and resolves them, through the platform role. The flag stores no count and names no
+one: the number of matching accounts is counted from the join signals when staff open the list.
 
 ## Known gaps
 

@@ -5,7 +5,14 @@ import {
   NotPlatformStaffError,
   ReviewItemNotFoundError,
 } from '../domain/errors';
-import type { Decision, ReportPage, ReportStatus, ReviewPage } from '../domain/model';
+import type {
+  Decision,
+  FlagPage,
+  FlagStatus,
+  ReportPage,
+  ReportStatus,
+  ReviewPage,
+} from '../domain/model';
 import type { AdministrationRepository } from './ports';
 
 /** Proves the signed-in person still knows their password (throws if not). */
@@ -48,6 +55,37 @@ export class AdministrationService {
   ): Promise<ReportPage> {
     await this.staff(who);
     return this.repo.reports(input);
+  }
+
+  async flags(
+    who: CurrentUser | null,
+    input: { status: FlagStatus; limit: number; offset: number },
+  ): Promise<FlagPage> {
+    await this.staff(who);
+    return this.repo.flags(input);
+  }
+
+  async resolveFlag(
+    who: CurrentUser | null,
+    flagId: string,
+    input: { status: 'REVIEWED' | 'DISMISSED'; note: string },
+  ): Promise<{ flagId: string; status: string }> {
+    const me = await this.staff(who);
+    const r = await this.repo.resolveFlag({
+      flagId,
+      actorId: me.userId,
+      status: input.status,
+      note: input.note.trim(),
+      now: this.now(),
+    });
+    switch (r.kind) {
+      case 'done':
+        return { flagId, status: input.status };
+      case 'already':
+        return { flagId, status: r.status };
+      case 'missing':
+        throw new ReviewItemNotFoundError();
+    }
   }
 
   async decide(
