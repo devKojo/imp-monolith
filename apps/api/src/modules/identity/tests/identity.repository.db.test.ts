@@ -239,6 +239,53 @@ describe.skipIf(!(runtimeUrl && platformUrl))('identity repository (real Postgre
     expect(session.token).toBeTruthy();
   });
 
+  it('profile: reads the account, renames the person and the business, and audits each change', async () => {
+    const e = await registerVerified('prof');
+    const { session } = await auth.login({ email: e, password: PASSWORD, ip: '3.3.3.3' });
+    const ctx = (await auth.authenticate(session.token))!;
+
+    const view = await auth.account(ctx);
+    expect(view.user).toMatchObject({ name: 'prof', email: e, emailVerified: true });
+    expect(view.business).toMatchObject({ name: 'prof Co', role: 'BUSINESS_OWNER', canEdit: true });
+
+    await auth.updateName(ctx, 'Prof Renamed');
+    await auth.renameBusiness(ctx, 'Prof Renamed Ltd');
+    const after = await auth.account(ctx);
+    expect(after.user.name).toBe('Prof Renamed');
+    expect(after.business?.name).toBe('Prof Renamed Ltd');
+
+    const actions = await platform.$queryRaw<{ action: string }[]>`
+      SELECT action FROM audit_log WHERE actor_id = ${ctx.userId}::uuid ORDER BY created_at`;
+    expect(actions.map((a) => a.action)).toEqual(
+      expect.arrayContaining(['account.name_changed', 'account.business_renamed']),
+    );
+  });
+
+  it('profile: changing the password keeps this session, signs others out and audits it', async () => {
+    const e = await registerVerified('pwchg');
+    const NEW = 'another brand new passphrase 77';
+    const a = await auth.login({ email: e, password: PASSWORD, ip: '4.4.4.4' });
+    const b = await auth.login({ email: e, password: PASSWORD, ip: '4.4.4.5' });
+    const ctx = (await auth.authenticate(a.session.token))!;
+
+    await expect(auth.changePassword(ctx, 'wrong password entirely', NEW)).rejects.toMatchObject({
+      code: 'PASSWORD_CONFIRMATION_FAILED',
+    });
+    await auth.changePassword(ctx, PASSWORD, NEW);
+
+    expect(await auth.authenticate(a.session.token)).not.toBeNull();
+    expect(await auth.authenticate(b.session.token)).toBeNull();
+    await expect(auth.login({ email: e, password: PASSWORD, ip: '4.4.4.6' })).rejects.toMatchObject(
+      { code: 'INVALID_CREDENTIALS' },
+    );
+    await auth.login({ email: e, password: NEW, ip: '4.4.4.7' });
+    const rows = await platform.$queryRaw<{ metadata: { otherSessionsSignedOut: string } }[]>`
+      SELECT metadata FROM audit_log
+      WHERE actor_id = ${ctx.userId}::uuid AND action = 'account.password_changed'`;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.metadata.otherSessionsSignedOut).toBe('1');
+  });
+
   it('login -> authenticate -> logout lifecycle, storing only token hashes', async () => {
     const e = await registerVerified('life');
     const { session, memberships } = await auth.login({

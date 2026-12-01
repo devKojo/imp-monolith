@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { parse } from '@/shared/http';
 import type { AuthService } from '../application/auth.service';
 import {
+  changePasswordSchema,
   forgotPasswordSchema,
   loginSchema,
   registerParticipantSchema,
@@ -9,6 +10,8 @@ import {
   resendVerificationSchema,
   resetPasswordSchema,
   switchTenantSchema,
+  updateAccountSchema,
+  updateBusinessSchema,
   verifyEmailSchema,
 } from '../contracts/auth.schemas';
 import { UnauthenticatedError } from '../domain/errors';
@@ -36,6 +39,8 @@ export function authRouter(auth: AuthService, opts: { allowedOrigins: readonly s
   //   POST /send-verification  session + csrf
   //   POST /forgot-password  public (rate limited)   POST /reset-password  public (token)
   //   GET  /session       session      POST /switch-tenant   session + csrf
+  //   GET  /account       session      PATCH /account        session + csrf
+  //   POST /account/password  session + csrf   PATCH /account/business  session + csrf (owner/admin)
   r.post('/register', async (req, res) => {
     const body = parse(registerSchema, req.body);
     await auth.register({
@@ -133,6 +138,28 @@ export function authRouter(auth: AuthService, opts: { allowedOrigins: readonly s
       memberships,
       csrfToken: ctx.csrfToken,
     });
+  });
+
+  r.get('/account', requireSession, async (req, res) => {
+    res.json(await auth.account(req.auth!));
+  });
+
+  r.patch('/account', requireSession, requireCsrfToken, async (req, res) => {
+    const { name } = parse(updateAccountSchema, req.body);
+    await auth.updateName(req.auth!, name);
+    res.status(204).end();
+  });
+
+  r.post('/account/password', requireSession, requireCsrfToken, async (req, res) => {
+    const { currentPassword, newPassword } = parse(changePasswordSchema, req.body);
+    await auth.changePassword(req.auth!, currentPassword, newPassword);
+    res.status(204).end();
+  });
+
+  r.patch('/account/business', requireSession, requireCsrfToken, async (req, res) => {
+    const { name } = parse(updateBusinessSchema, req.body);
+    await auth.renameBusiness(req.auth!, name);
+    res.status(204).end();
   });
 
   r.post('/switch-tenant', requireSession, requireCsrfToken, async (req, res) => {

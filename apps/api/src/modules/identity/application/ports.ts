@@ -69,6 +69,16 @@ export type RegisterParticipantInput = {
   verificationExpiresAt?: Date;
 };
 
+export type AccountRecord = {
+  name: string;
+  email: string;
+  emailVerifiedAt: Date | null;
+  accountType: AccountType;
+  createdAt: Date;
+};
+
+export type BusinessRecord = { name: string; status: string; createdAt: Date };
+
 export interface IdentityRepository {
   /** Creates a participant user + verification token. No business, no membership. */
   registerParticipant(input: RegisterParticipantInput): Promise<'created' | 'exists'>;
@@ -105,6 +115,24 @@ export interface IdentityRepository {
     passwordHash: string;
     now: Date;
   }): Promise<ResetOwner | null>;
+  /** The person's own account details; null if the account no longer exists. */
+  getAccount(userId: string): Promise<AccountRecord | null>;
+  /** Changes the display name and audits it. */
+  updateName(userId: string, name: string): Promise<void>;
+  /**
+   * Sets a new password for a signed-in person: clears any lock, revokes every session except the one in
+   * use, and audits it.
+   */
+  changePassword(input: {
+    userId: string;
+    passwordHash: string;
+    keepSessionId: string;
+    now: Date;
+  }): Promise<void>;
+  /** The business the person is a member of; null if they are not a member. */
+  getBusiness(userId: string, tenantId: string): Promise<BusinessRecord | null>;
+  /** Renames the business and audits it (caller has checked the role). */
+  renameBusiness(userId: string, tenantId: string, name: string): Promise<void>;
   /** Adds a fresh verification token for an existing, unverified user (resend). */
   createEmailVerification(userId: string, tokenHash: string, expiresAt: Date): Promise<void>;
   /** Single-use: true only for the one call that redeems a valid token. */

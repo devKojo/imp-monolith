@@ -24,6 +24,7 @@ import type {
   Mailer,
   MembershipSummary,
   PasswordHasher,
+  Role,
   SessionRecord,
 } from './ports';
 
@@ -52,6 +53,26 @@ export type AuthContext = {
   active: SessionRecord['active'];
   csrfToken: string;
 };
+
+export type AccountView = {
+  user: {
+    name: string;
+    email: string;
+    emailVerified: boolean;
+    accountType: AccountType;
+    createdAt: string;
+  };
+  business: {
+    name: string;
+    status: string;
+    role: Role;
+    /** Whether the person may rename the business. */
+    canEdit: boolean;
+    createdAt: string;
+  } | null;
+};
+
+const BUSINESS_EDITORS: readonly Role[] = ['BUSINESS_OWNER', 'BUSINESS_ADMINISTRATOR'];
 
 export type IssuedSession = {
   /** Opaque token for the __Host-sid cookie. */
@@ -368,6 +389,70 @@ export class AuthService {
 
   async logout(ctx: AuthContext): Promise<void> {
     await this.deps.repo.revokeSession(ctx.userId, ctx.sessionId, this.now());
+  }
+
+  /** The person's own account, plus the business they are working in (business accounts only). */
+  async account(ctx: AuthContext): Promise<AccountView> {
+    const [user, business] = await Promise.all([
+      this.deps.repo.getAccount(ctx.userId),
+      ctx.active ? this.deps.repo.getBusiness(ctx.userId, ctx.active.tenantId) : null,
+    ]);
+    if (!user) throw new UnauthenticatedError();
+    return {
+      user: {
+        name: user.name,
+        email: user.email,
+        emailVerified: user.emailVerifiedAt !== null,
+        accountType: user.accountType,
+        createdAt: user.createdAt.toISOString(),
+      },
+      business:
+        business && ctx.active
+          ? {
+              name: business.name,
+              status: business.status,
+              role: ctx.active.role,
+              canEdit: BUSINESS_EDITORS.includes(ctx.active.role),
+              createdAt: business.createdAt.toISOString(),
+            }
+          : null,
+    };
+  }
+
+  async updateName(ctx: AuthContext, name: string): Promise<void> {
+    await this.deps.repo.updateName(ctx.userId, name);
+  }
+
+  /**
+   * Change the password while signed in. Needs the current password (step-up, counted against the same
+   * lockout as sign-in), applies the same rules as sign-up, signs every other device out and tells the
+   * person by email.
+   */
+  async changePassword(ctx: AuthContext, current: string, next: string): Promise<void> {
+    await this.confirmPassword(ctx, current);
+    const problems = passwordProblems(next, ctx.email);
+    if (problems.length === 0 && next === current) {
+      problems.push('must be different from the current password');
+    }
+    if (problems.length === 0 && (await this.deps.breached.isBreached(next))) {
+      problems.push('has appeared in a known data breach; choose a different password');
+    }
+    if (problems.length > 0) throw new WeakPasswordError(problems);
+    await this.deps.repo.changePassword({
+      userId: ctx.userId,
+      passwordHash: await this.deps.hasher.hash(next),
+      keepSessionId: ctx.sessionId,
+      now: this.now(),
+    });
+    void this.deps.mailer.sendPasswordChangedEmail(ctx.email).catch(() => {
+      console.warn('[mail] password changed notice failed');
+    });
+  }
+
+  /** Owners and administrators may rename the business they are working in. */
+  async renameBusiness(ctx: AuthContext, name: string): Promise<void> {
+    if (!ctx.active || !BUSINESS_EDITORS.includes(ctx.active.role)) throw new ForbiddenError();
+    await this.deps.repo.renameBusiness(ctx.userId, ctx.active.tenantId, name);
   }
 
   async profile(ctx: AuthContext): Promise<{ memberships: MembershipSummary[] }> {
