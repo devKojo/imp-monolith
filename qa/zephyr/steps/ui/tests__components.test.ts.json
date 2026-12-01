@@ -1,0 +1,1305 @@
+{
+  "UiBanner > uses role=alert for errors and role=status otherwise": {
+    "steps": [
+      {
+        "description": "Show a banner with the error tone",
+        "testData": "tone: error",
+        "expectedResult": "Banner is displayed"
+      },
+      {
+        "description": "Check the accessibility role of the error banner",
+        "testData": "N/A",
+        "expectedResult": "Role is alert"
+      },
+      {
+        "description": "Show a banner with the info tone and check its role",
+        "testData": "tone: info",
+        "expectedResult": "Role is status"
+      }
+    ]
+  },
+  "UiBanner warning defaults > closes on the close button and emits dismiss once": {
+    "steps": [
+      {
+        "description": "Show a warning banner",
+        "testData": "tone: warning",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Click the close button",
+        "testData": "N/A",
+        "expectedResult": "Banner disappears immediately"
+      },
+      {
+        "description": "Wait 6000 ms",
+        "testData": "6000 ms elapsed",
+        "expectedResult": "Dismiss event was emitted exactly once, not again when the timer would have fired"
+      }
+    ]
+  },
+  "UiBanner warning defaults > is compact, has a close button and closes itself after 5000ms": {
+    "steps": [
+      {
+        "description": "Show a warning banner with a title",
+        "testData": "tone: warning, title: Heads up",
+        "expectedResult": "Banner is compact (extra small size) and has a close button"
+      },
+      {
+        "description": "Wait 4999 ms",
+        "testData": "4999 ms elapsed",
+        "expectedResult": "Banner is still visible"
+      },
+      {
+        "description": "Wait 1 more ms",
+        "testData": "5000 ms total",
+        "expectedResult": "Banner is gone and a dismiss event was emitted once"
+      }
+    ]
+  },
+  "UiBanner warning defaults > leaves other tones as they were, and honours explicit props": {
+    "steps": [
+      {
+        "description": "Show an info banner",
+        "testData": "tone: info",
+        "expectedResult": "Banner has medium size and no close button"
+      },
+      {
+        "description": "Wait 10000 ms",
+        "testData": "10000 ms elapsed",
+        "expectedResult": "Info banner stays visible (no auto-dismiss)"
+      },
+      {
+        "description": "Show a warning banner with auto-dismiss turned off",
+        "testData": "tone: warning, autoDismissMs: 0",
+        "expectedResult": "Banner is still visible after 10000 ms"
+      }
+    ]
+  },
+  "UiBanner warning defaults > waits while hovered and restarts the timer afterwards": {
+    "steps": [
+      {
+        "description": "Show a warning banner and hover the pointer over it",
+        "testData": "tone: warning",
+        "expectedResult": "Auto-dismiss timer is paused"
+      },
+      {
+        "description": "Wait 20000 ms while hovering",
+        "testData": "20000 ms elapsed",
+        "expectedResult": "Banner is still visible"
+      },
+      {
+        "description": "Move the pointer away and wait 5000 ms",
+        "testData": "5000 ms elapsed",
+        "expectedResult": "Banner closes after the restarted timer"
+      }
+    ]
+  },
+  "UiButton > emits click when enabled": {
+    "steps": [
+      {
+        "description": "Render an enabled button",
+        "testData": "label: Go",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Click the button",
+        "testData": "N/A",
+        "expectedResult": "Exactly one click event is emitted"
+      }
+    ]
+  },
+  "UiButton > has an extra small size": {
+    "steps": [
+      {
+        "description": "Render a button with the xs size",
+        "testData": "size: xs, label: Go",
+        "expectedResult": "Button is rendered"
+      },
+      {
+        "description": "Check the size attribute",
+        "testData": "N/A",
+        "expectedResult": "Size attribute is xs"
+      }
+    ]
+  },
+  "UiButton > loading keeps the button, sets aria-busy, swaps the label and ignores clicks": {
+    "steps": [
+      {
+        "description": "Render a button in the loading state",
+        "testData": "loading: true, loadingLabel: Saving..., label: Save changes",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the button state and label",
+        "testData": "N/A",
+        "expectedResult": "aria-busy is true; text shows Saving... and not Save changes"
+      },
+      {
+        "description": "Click the button",
+        "testData": "N/A",
+        "expectedResult": "No click event is emitted"
+      }
+    ]
+  },
+  "UiButton > shows a visible reason when disabled and links it with aria-describedby": {
+    "steps": [
+      {
+        "description": "Render a disabled button with a reason",
+        "testData": "label: Publish campaign, disabled: true, reason: Fix 2 issues first.",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check that the button is disabled and the reason is visible",
+        "testData": "N/A",
+        "expectedResult": "Button is disabled and the text Fix 2 issues first. is shown"
+      },
+      {
+        "description": "Check the accessibility link",
+        "testData": "N/A",
+        "expectedResult": "aria-describedby points to the id of the reason text"
+      }
+    ]
+  },
+  "UiChart (UI-A11Y-10) > always has a text summary, a labelled graphic and a data table alternative": {
+    "steps": [
+      {
+        "description": "Render a line chart with two series and a summary",
+        "testData": "title: Entries per day; Entries Mon 120, Tue 340; Verified Mon 90, Tue 210; summary: Entries doubled.; approximate; status provisional",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the visible text",
+        "testData": "N/A",
+        "expectedResult": "Text contains Entries doubled., approx. and Provisional"
+      },
+      {
+        "description": "Check the graphic",
+        "testData": "N/A",
+        "expectedResult": "The svg has role img and its label includes Entries doubled."
+      },
+      {
+        "description": "Open the data table alternative from the caption button",
+        "testData": "N/A",
+        "expectedResult": "Table is visible with 2 body rows and contains 340"
+      }
+    ]
+  },
+  "UiChart (UI-A11Y-10) > distinguishes series by dash pattern and direct label, not colour alone": {
+    "steps": [
+      {
+        "description": "Render a line chart with series Entries and Verified",
+        "testData": "type: line, title: T, summary: s",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Look for dashed lines",
+        "testData": "N/A",
+        "expectedResult": "At least one line uses a dash pattern"
+      },
+      {
+        "description": "Read the direct labels on the chart",
+        "testData": "N/A",
+        "expectedResult": "Labels are Entries and Verified"
+      }
+    ]
+  },
+  "UiChart (UI-A11Y-10) > names a donut slice in full with its share when it is pointed at": {
+    "steps": [
+      {
+        "description": "Render a donut chart",
+        "testData": "slices: A very long campaign type name = 3, Other = 1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the first slice accessible label",
+        "testData": "N/A",
+        "expectedResult": "Label is: A very long campaign type name: 3 (75%)"
+      },
+      {
+        "description": "Point at the slice",
+        "testData": "mouseover",
+        "expectedResult": "Tooltip shows 3 (75%) and the full slice name"
+      }
+    ]
+  },
+  "UiChart (UI-A11Y-10) > opens a tooltip with every value when a column is pointed at or focused, and closes it on Escape": {
+    "steps": [
+      {
+        "description": "Render a bar chart with Entries and Verified for Mon and Tue",
+        "testData": "Tue: Entries 340, Verified 210",
+        "expectedResult": "No tooltip is shown initially; 2 hit columns exist"
+      },
+      {
+        "description": "Check the Tue column label and point at it",
+        "testData": "N/A",
+        "expectedResult": "Label is Tue. Entries: 340, Verified: 210; tooltip shows Tue, Entries: 340, Verified: 210"
+      },
+      {
+        "description": "Move the pointer off the chart, then focus the Mon column",
+        "testData": "N/A",
+        "expectedResult": "Tooltip closes, then shows Mon"
+      },
+      {
+        "description": "Press Escape",
+        "testData": "Escape key",
+        "expectedResult": "Tooltip closes"
+      }
+    ]
+  },
+  "UiChart (UI-A11Y-10) > shortens a long name on the axis and shows it in full on hover and in the table": {
+    "steps": [
+      {
+        "description": "Render a bar chart with one long label",
+        "testData": "label: Black Friday image vote 2026, value 7",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the axis label",
+        "testData": "N/A",
+        "expectedResult": "Axis shows Black Frida..."
+      },
+      {
+        "description": "Point at the axis label",
+        "testData": "mouseover",
+        "expectedResult": "Tooltip contains the full name"
+      },
+      {
+        "description": "Check the data table",
+        "testData": "N/A",
+        "expectedResult": "Table body contains the full name"
+      }
+    ]
+  },
+  "UiCollapsible > folds and opens from its heading, and says what is inside while folded": {
+    "steps": [
+      {
+        "description": "Render an open collapsible",
+        "testData": "title: Prizes, summary: 3 prizes, open: true",
+        "expectedResult": "Heading button has aria-expanded true and summary is hidden"
+      },
+      {
+        "description": "Click the heading",
+        "testData": "N/A",
+        "expectedResult": "Update event requests open = false"
+      },
+      {
+        "description": "Set it to closed",
+        "testData": "open: false",
+        "expectedResult": "aria-expanded is false and text shows 3 prizes"
+      },
+      {
+        "description": "Check the body panel",
+        "testData": "N/A",
+        "expectedResult": "Panel is hidden with display none"
+      }
+    ]
+  },
+  "UiConsentGroup (UI-PUB-10) > keeps optional purposes unticked and independent of the required terms": {
+    "steps": [
+      {
+        "description": "Render the consent group with required terms (version 3) and an optional Email me purpose (version 2)",
+        "testData": "accepted: false, optional: none",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the checkboxes",
+        "testData": "N/A",
+        "expectedResult": "There are 2 checkboxes and both are unticked"
+      },
+      {
+        "description": "Tick the optional Email me box",
+        "testData": "email: true",
+        "expectedResult": "Emitted value is accepted false, optional email true"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Text shows version 3 and version 2"
+      }
+    ]
+  },
+  "UiCopyButton > shows a small \"Copied\" toast beside the button after copying": {
+    "steps": [
+      {
+        "description": "Render the copy button with a link value",
+        "testData": "value: https://x.test/c/a, what: link",
+        "expectedResult": "No Copied toast is shown"
+      },
+      {
+        "description": "Click the button",
+        "testData": "N/A",
+        "expectedResult": "Clipboard receives https://x.test/c/a"
+      },
+      {
+        "description": "Read the toast",
+        "testData": "N/A",
+        "expectedResult": "Toast text is Copied"
+      }
+    ]
+  },
+  "UiCountdown (UI-A11Y-07) > announces only at 50%, 20% and 10%, never every second": {
+    "steps": [
+      {
+        "description": "Render a 60 second countdown at 60 seconds left",
+        "testData": "label: Question timer",
+        "expectedResult": "Live region is empty"
+      },
+      {
+        "description": "Move to 45 seconds left",
+        "testData": "45",
+        "expectedResult": "Live region still empty"
+      },
+      {
+        "description": "Move to 30 seconds left",
+        "testData": "30",
+        "expectedResult": "Live region says 0:30 remaining"
+      },
+      {
+        "description": "Move to 29, then 12 seconds left",
+        "testData": "29, 12",
+        "expectedResult": "At 29 it still says 0:30 remaining; at 12 it says 0:12 remaining"
+      }
+    ]
+  },
+  "UiCountdown (UI-A11Y-07) > offers an extension that needs no reason": {
+    "steps": [
+      {
+        "description": "Render an extendable countdown",
+        "testData": "secondsRemaining 20 of 60, extendable: true",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Click the extend button",
+        "testData": "N/A",
+        "expectedResult": "Exactly one extend event is emitted"
+      }
+    ]
+  },
+  "UiDataTable (UI-DSH-04/06) > emits sort changes and load-more": {
+    "steps": [
+      {
+        "description": "Render a table with more rows available",
+        "testData": "Rows: Quiz 5, Poll 7; total 41; sorted by name ascending",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Click the sortable Name header",
+        "testData": "N/A",
+        "expectedResult": "Sort update requests name descending"
+      },
+      {
+        "description": "Read the count text",
+        "testData": "N/A",
+        "expectedResult": "Text shows Showing 2 of 41"
+      },
+      {
+        "description": "Click Load more",
+        "testData": "N/A",
+        "expectedResult": "One loadMore event is emitted"
+      }
+    ]
+  },
+  "UiDataTable (UI-DSH-04/06) > exposes a focusable named scroll region, aria-sort and a sticky header": {
+    "steps": [
+      {
+        "description": "Render the Campaigns table sorted by name ascending",
+        "testData": "Rows: Quiz 5, Poll 7",
+        "expectedResult": "Table is displayed"
+      },
+      {
+        "description": "Check the scroll region",
+        "testData": "N/A",
+        "expectedResult": "Region is focusable (tabindex 0) and its label contains Campaigns"
+      },
+      {
+        "description": "Check header sort and cell labels",
+        "testData": "N/A",
+        "expectedResult": "First header has aria-sort ascending; first cell has data-label Name"
+      }
+    ]
+  },
+  "UiDataTable (UI-DSH-04/06) > shows a skeleton while loading and an empty state with no rows": {
+    "steps": [
+      {
+        "description": "Render the table in loading state with no rows",
+        "testData": "loading: true",
+        "expectedResult": "A busy skeleton (aria-busy true) is shown"
+      },
+      {
+        "description": "Render the table with no rows and not loading",
+        "testData": "rows: none",
+        "expectedResult": "Text contains Nothing here yet"
+      }
+    ]
+  },
+  "UiDateTimeField > also shows the visitor time when the zones differ": {
+    "steps": [
+      {
+        "description": "Render an End date field with a different visitor zone",
+        "testData": "2026-11-30 23:59 Africa/Accra; visitor zone America/New_York",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the preview text",
+        "testData": "N/A",
+        "expectedResult": "Text includes the visitor time 18:59"
+      }
+    ]
+  },
+  "UiDateTimeField > emits an updated value when a part changes": {
+    "steps": [
+      {
+        "description": "Render an End date field",
+        "testData": "2026-11-30 23:59 Africa/Accra",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Change the time input",
+        "testData": "10:00",
+        "expectedResult": "Emitted value is date 2026-11-30, time 10:00, zone Africa/Accra"
+      }
+    ]
+  },
+  "UiDateTimeField > previews what participants see, with the zone abbreviation": {
+    "steps": [
+      {
+        "description": "Render an End date field",
+        "testData": "2026-11-30 23:59 Africa/Accra",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the preview",
+        "testData": "N/A",
+        "expectedResult": "Text matches Participants see: 30 Nov ... 23:59 ... GMT"
+      }
+    ]
+  },
+  "UiDialog and derived dialogs > a destructive confirm hides the button until the typed phrase matches": {
+    "steps": [
+      {
+        "description": "Open a destructive confirm dialog",
+        "testData": "title: Delete campaign?, phrase: Black Friday Quiz, confirm label: Delete campaign",
+        "expectedResult": "Delete campaign button is not shown"
+      },
+      {
+        "description": "Type a wrong phrase",
+        "testData": "black friday",
+        "expectedResult": "Confirm button still not shown"
+      },
+      {
+        "description": "Type the exact phrase",
+        "testData": "Black Friday Quiz",
+        "expectedResult": "Confirm button appears"
+      },
+      {
+        "description": "Click the confirm button",
+        "testData": "N/A",
+        "expectedResult": "One confirm event is emitted"
+      }
+    ]
+  },
+  "UiDialog and derived dialogs > opens as a modal, titles with an h2 and emits close on Escape unless persistent": {
+    "steps": [
+      {
+        "description": "Open the Share campaign dialog",
+        "testData": "title: Share campaign, body: Body",
+        "expectedResult": "Dialog is open"
+      },
+      {
+        "description": "Check the title",
+        "testData": "N/A",
+        "expectedResult": "h2 reads Share campaign and dialog aria-labelledby points to it"
+      },
+      {
+        "description": "Press Escape (cancel)",
+        "testData": "N/A",
+        "expectedResult": "One close event is emitted"
+      },
+      {
+        "description": "Make the dialog persistent and press Escape again",
+        "testData": "persistent: true",
+        "expectedResult": "No further close event; still 1 in total"
+      }
+    ]
+  },
+  "UiFormField > an error replaces the hint and carries an icon plus text": {
+    "steps": [
+      {
+        "description": "Render a Name field with a hint and an error",
+        "testData": "hint: As on your ID.; error: Enter your name.",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check hint and error",
+        "testData": "N/A",
+        "expectedResult": "Hint is not shown; error text is Enter your name. with an icon"
+      },
+      {
+        "description": "Check the input description link",
+        "testData": "N/A",
+        "expectedResult": "Input aria-describedby points to the error"
+      }
+    ]
+  },
+  "UiFormField > links the label, states required in text and shows the hint": {
+    "steps": [
+      {
+        "description": "Render a required Name field with a hint",
+        "testData": "required: true, hint: As on your ID.",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check label link and wording",
+        "testData": "N/A",
+        "expectedResult": "Label for matches the input id and contains (required)"
+      },
+      {
+        "description": "Check the hint link",
+        "testData": "N/A",
+        "expectedResult": "Input aria-describedby points to the hint"
+      }
+    ]
+  },
+  "UiMaskedValue (UXA-012) > reveals through the permitted callback and re-masks after the timeout": {
+    "steps": [
+      {
+        "description": "Show a masked phone number with a reveal action",
+        "testData": "masked: 024 *** ** 67; auto-mask 30000 ms",
+        "expectedResult": "Masked value is shown"
+      },
+      {
+        "description": "Click reveal",
+        "testData": "N/A",
+        "expectedResult": "Reveal callback called once; full number 024 123 4567 and the note Revealing contact details is logged are shown"
+      },
+      {
+        "description": "Wait 29000 ms",
+        "testData": "29000 ms",
+        "expectedResult": "Full number still visible"
+      },
+      {
+        "description": "Wait 1500 ms more",
+        "testData": "30500 ms total",
+        "expectedResult": "Masked value is shown again, full number hidden, masked event emitted once"
+      }
+    ]
+  },
+  "UiMaskedValue (UXA-012) > shows no reveal control without permission (hidden, not disabled)": {
+    "steps": [
+      {
+        "description": "Show a masked email without a reveal action",
+        "testData": "masked: k***@mail.com",
+        "expectedResult": "Value is shown"
+      },
+      {
+        "description": "Look for a reveal button",
+        "testData": "N/A",
+        "expectedResult": "No button exists"
+      }
+    ]
+  },
+  "UiMeter (UI-DSH-12) > at 50% uses the ok treatment with text, not colour alone": {
+    "steps": [
+      {
+        "description": "Render a Participants meter",
+        "testData": "used: 50, limit: 100",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the level and text",
+        "testData": "50%",
+        "expectedResult": "Level is ok and text shows 50%"
+      }
+    ]
+  },
+  "UiMeter (UI-DSH-12) > at 80% uses the near treatment with text, not colour alone": {
+    "steps": [
+      {
+        "description": "Render a Participants meter",
+        "testData": "used: 80, limit: 100",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the level and text",
+        "testData": "80%",
+        "expectedResult": "Level is near and text shows 80%; a non-empty note is shown"
+      }
+    ]
+  },
+  "UiMeter (UI-DSH-12) > at 100% uses the full treatment with text, not colour alone": {
+    "steps": [
+      {
+        "description": "Render a Participants meter",
+        "testData": "used: 100, limit: 100",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the level and text",
+        "testData": "100%",
+        "expectedResult": "Level is full and text shows 100%; a non-empty note is shown"
+      }
+    ]
+  },
+  "UiOtpInput (spec 6.3) > announces the countdown only on 10 second marks": {
+    "steps": [
+      {
+        "description": "Render the code input with 45 seconds left",
+        "testData": "resendSeconds: 45",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Change to 44 seconds",
+        "testData": "44",
+        "expectedResult": "Live announcements do not contain 0:44"
+      },
+      {
+        "description": "Change to 40 seconds",
+        "testData": "40",
+        "expectedResult": "Live announcements contain 0:40"
+      }
+    ]
+  },
+  "UiOtpInput (spec 6.3) > disables resend during the countdown, with visible time, and enables it after": {
+    "steps": [
+      {
+        "description": "Render the code input with 42 seconds left",
+        "testData": "resendSeconds: 42",
+        "expectedResult": "Text shows Resend code in 0:42"
+      },
+      {
+        "description": "Check the Send new code button",
+        "testData": "N/A",
+        "expectedResult": "Button is disabled"
+      },
+      {
+        "description": "Render with 0 seconds left",
+        "testData": "resendSeconds: 0",
+        "expectedResult": "Send new code button is enabled"
+      }
+    ]
+  },
+  "UiOtpInput (spec 6.3) > exposes Change number and a read-only field while verifying": {
+    "steps": [
+      {
+        "description": "Render the code input in verifying status",
+        "testData": "status: verifying",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the field",
+        "testData": "N/A",
+        "expectedResult": "Input is read-only"
+      },
+      {
+        "description": "Click Change number",
+        "testData": "N/A",
+        "expectedResult": "One changeNumber event is emitted"
+      }
+    ]
+  },
+  "UiOtpInput (spec 6.3) > keeps digits only (paste included) and auto-submits on the 6th while Verify stays available": {
+    "steps": [
+      {
+        "description": "Render the code input",
+        "testData": "masked destination 024 *** ** 67",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Enter a mixed string",
+        "testData": "12a3-45 678",
+        "expectedResult": "Value is reduced to 123456"
+      },
+      {
+        "description": "Check events and buttons",
+        "testData": "N/A",
+        "expectedResult": "A verify event is emitted with 123456 and a Verify code button is still present"
+      }
+    ]
+  },
+  "UiOtpInput (spec 6.3) > shows the specific cannotSend message": {
+    "steps": [
+      {
+        "description": "Render the code input in a given status",
+        "testData": "status: cannotSend; none",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the message",
+        "testData": "N/A",
+        "expectedResult": "Text contains: We can't send codes right now. Please try again in a few minutes."
+      }
+    ]
+  },
+  "UiOtpInput (spec 6.3) > shows the specific expired message": {
+    "steps": [
+      {
+        "description": "Render the code input in a given status",
+        "testData": "status: expired; none",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the message",
+        "testData": "N/A",
+        "expectedResult": "Text contains: That code has expired. We can send a new one."
+      }
+    ]
+  },
+  "UiOtpInput (spec 6.3) > shows the specific limit message": {
+    "steps": [
+      {
+        "description": "Render the code input in a given status",
+        "testData": "status: limit; limitTime: 45 minutes",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the message",
+        "testData": "N/A",
+        "expectedResult": "Text contains: You've asked for too many codes. Try again in 45 minutes."
+      }
+    ]
+  },
+  "UiOtpInput (spec 6.3) > shows the specific wrong message": {
+    "steps": [
+      {
+        "description": "Render the code input in a given status",
+        "testData": "status: wrong; attemptsLeft: 3",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the message",
+        "testData": "N/A",
+        "expectedResult": "Text contains: That code isn't right. Check the code and try again. 3 attempts left."
+      }
+    ]
+  },
+  "UiOtpInput (spec 6.3) > uses one-time-code autofill, numeric input mode and shows the masked destination": {
+    "steps": [
+      {
+        "description": "Render the code input",
+        "testData": "masked destination: 024 *** ** 67",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check input attributes",
+        "testData": "N/A",
+        "expectedResult": "autocomplete is one-time-code and inputmode is numeric"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Shows 024 *** ** 67 and expires in 5 minutes"
+      }
+    ]
+  },
+  "UiPermissionGate (spec 7.3) > disables with a visible reason when state prevents it": {
+    "steps": [
+      {
+        "description": "Gate a Publish campaign button with rule state",
+        "testData": "reason: Add a prize description first.",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the button and text",
+        "testData": "N/A",
+        "expectedResult": "Button is disabled and the reason text is visible"
+      }
+    ]
+  },
+  "UiPermissionGate (spec 7.3) > hides the control when the role can never do it": {
+    "steps": [
+      {
+        "description": "Gate a Publish campaign button with rule never",
+        "testData": "rule: never",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Look for the button",
+        "testData": "N/A",
+        "expectedResult": "Button is not rendered"
+      }
+    ]
+  },
+  "UiPermissionGate (spec 7.3) > leaves allowed actions untouched": {
+    "steps": [
+      {
+        "description": "Gate a Publish campaign button with rule allowed",
+        "testData": "rule: allowed",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the button",
+        "testData": "N/A",
+        "expectedResult": "Button is not disabled"
+      }
+    ]
+  },
+  "UiPermissionGate (spec 7.3) > says who to ask when another role is needed": {
+    "steps": [
+      {
+        "description": "Gate a Publish campaign button with rule role",
+        "testData": "rule: role",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the button and text",
+        "testData": "N/A",
+        "expectedResult": "Button is disabled and text contains Ask a Campaign Manager"
+      }
+    ]
+  },
+  "UiPermissionGate (spec 7.3) > shows a lock that activates step-up": {
+    "steps": [
+      {
+        "description": "Gate a button with rule elevation",
+        "testData": "reason: Export (step-up)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Click the lock",
+        "testData": "N/A",
+        "expectedResult": "One activate event is emitted"
+      }
+    ]
+  },
+  "UiReorderableList (UI-A11Y-08) > reorders with real, item-named buttons and disables the ends": {
+    "steps": [
+      {
+        "description": "Render the Questions list, removable",
+        "testData": "items: First, Second",
+        "expectedResult": "Buttons Move First up and Move Second down exist"
+      },
+      {
+        "description": "Check the first item up button",
+        "testData": "N/A",
+        "expectedResult": "It is disabled"
+      },
+      {
+        "description": "Click Move First down",
+        "testData": "N/A",
+        "expectedResult": "Move event is emitted: id 1 from 0 to 1"
+      },
+      {
+        "description": "Click Remove Second",
+        "testData": "N/A",
+        "expectedResult": "Remove event is emitted with 2"
+      }
+    ]
+  },
+  "UiStatusChip (UI-DSH-05) > keeps \"Paused by platform\" textually distinct from \"Paused\"": {
+    "steps": [
+      {
+        "description": "Render a campaign chip with status PAUSED",
+        "testData": "PAUSED",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Render a campaign chip with status PAUSED_BY_PLATFORM",
+        "testData": "PAUSED_BY_PLATFORM",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Compare the texts",
+        "testData": "N/A",
+        "expectedResult": "The two labels are different"
+      }
+    ]
+  },
+  "UiStatusChip (UI-DSH-05) > renders icon, text and tone for every status in every vocabulary": {
+    "steps": [
+      {
+        "description": "Go through every status in every status vocabulary",
+        "testData": "All vocabularies and status codes",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Render a chip for each",
+        "testData": "N/A",
+        "expectedResult": "Text equals the defined label, an icon is present and the tone matches the definition for every status"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the busy state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: busy; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the conflict state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: conflict; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the drawDone state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: drawDone; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the empty state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: empty; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the ended state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: ended; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the entitlement state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: entitlement; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the exhausted state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: exhausted; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the forbidden state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: forbidden; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the generic state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: generic; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the notFound state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: notFound; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the notStarted state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: notStarted; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the offline state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: offline; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the paused state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: paused; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the rateLimited state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: rateLimited; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the suspended state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: suspended; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the unauthenticated state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: unauthenticated; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the unavailable state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: unavailable; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the uploadRejected state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: uploadRejected; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > renders the waitingRoom state with a title and body": {
+    "steps": [
+      {
+        "description": "Render the system state",
+        "testData": "kind: waitingRoom; params time 0:45, status Paused, when 30 Nov, date 1 Dec",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the text",
+        "testData": "N/A",
+        "expectedResult": "Title and body are shown (more than 10 characters) with no unfilled placeholder"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > fills placeholders and offers a next action": {
+    "steps": [
+      {
+        "description": "Render the rateLimited state with a time",
+        "testData": "time: 0:45",
+        "expectedResult": "Text contains Try again in 0:45."
+      },
+      {
+        "description": "Render the forbidden state and click its button",
+        "testData": "kind: forbidden",
+        "expectedResult": "One action event is emitted"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > page-level states use an h1, others an h2 or a banner": {
+    "steps": [
+      {
+        "description": "Render the notFound state",
+        "testData": "kind: notFound",
+        "expectedResult": "An h1 heading exists"
+      },
+      {
+        "description": "Render the offline state",
+        "testData": "kind: offline",
+        "expectedResult": "An element with role status exists"
+      }
+    ]
+  },
+  "UiSystemState (UXA-006) > sends a signed-in person back to their dashboard from errors and dead ends": {
+    "steps": [
+      {
+        "description": "Render the generic state for a signed-in person",
+        "testData": "home route: /me",
+        "expectedResult": "A link is shown with href /me and text Back to dashboard"
+      },
+      {
+        "description": "Render the generic state when signed out",
+        "testData": "home route: none",
+        "expectedResult": "No link is shown"
+      },
+      {
+        "description": "Render the rateLimited state when signed in",
+        "testData": "home route: /me; time 0:45",
+        "expectedResult": "No link is shown (state keeps its own meaning)"
+      }
+    ]
+  },
+  "UiTabs > moves selection and focus with arrow keys, Home and End": {
+    "steps": [
+      {
+        "description": "Render tabs A, B, C with A selected",
+        "testData": "modelValue: a",
+        "expectedResult": "First tab has tabindex 0 and the second -1"
+      },
+      {
+        "description": "Press ArrowRight on the first tab",
+        "testData": "ArrowRight",
+        "expectedResult": "Selection changes to b"
+      },
+      {
+        "description": "Press ArrowLeft on the first tab",
+        "testData": "ArrowLeft",
+        "expectedResult": "Selection wraps to c"
+      },
+      {
+        "description": "Press End on the second tab",
+        "testData": "End",
+        "expectedResult": "Selection is c"
+      }
+    ]
+  },
+  "UiToaster and useToast > pauses on hover and resumes on leave": {
+    "steps": [
+      {
+        "description": "Show a toast with a 6000 ms duration",
+        "testData": "message: Hi there.",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Hover the toast and wait 20000 ms",
+        "testData": "20000 ms",
+        "expectedResult": "Toast is still visible"
+      },
+      {
+        "description": "Move the pointer away and wait 6100 ms",
+        "testData": "6100 ms",
+        "expectedResult": "Toast is gone"
+      }
+    ]
+  },
+  "UiToaster and useToast > refuses to be used outside a toaster": {
+    "steps": [
+      {
+        "description": "Use the toast feature in a component not inside a toaster",
+        "testData": "N/A",
+        "expectedResult": "Mounting throws an error mentioning UiToaster"
+      }
+    ]
+  },
+  "UiToaster and useToast > shows a toast, announces politely, and auto-dismisses after the duration": {
+    "steps": [
+      {
+        "description": "Show the toast",
+        "testData": "message: Campaign saved.; duration 6000 ms",
+        "expectedResult": "Toast appears in a polite live region with the message"
+      },
+      {
+        "description": "Wait 5900 ms",
+        "testData": "5900 ms",
+        "expectedResult": "Toast still visible"
+      },
+      {
+        "description": "Wait 200 ms more",
+        "testData": "6100 ms total",
+        "expectedResult": "Toast is gone"
+      }
+    ]
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "paying out rewards end to end (real guards, real PostgreSQL) > payouts > exports a CSV without full destinations": {
+    "steps": [
+      {
+        "description": "Set up a settled giveaway and have Ama claim her cash prize by mobile money",
+        "testData": "Prize CASH 5000 GHS; destination +233 24 123 4567, account Ama Mensah, valid password",
+        "expectedResult": "Claim returns 200"
+      },
+      {
+        "description": "Owner exports the awards CSV",
+        "testData": "N/A",
+        "expectedResult": "Response 200 with content type text/csv and the first line starts with Place,Winner"
+      },
+      {
+        "description": "Inspect the CSV content",
+        "testData": "N/A",
+        "expectedResult": "Contains the masked hint \u2022\u2022\u2022\u20224567 and never the full number 2331234567"
+      }
+    ]
+  },
+  "paying out rewards end to end (real guards, real PostgreSQL) > payouts > marks paid once, with the business reference": {
+    "steps": [
+      {
+        "description": "Set up a claimed award",
+        "testData": "Giveaway with entries from all three participants",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Owner marks paid with a too short reference",
+        "testData": "reference x",
+        "expectedResult": "Response is 400"
+      },
+      {
+        "description": "Owner marks paid twice at the same time",
+        "testData": "reference MOMO-8841 twice",
+        "expectedResult": "Both 200; only one reports alreadyPaid false"
+      },
+      {
+        "description": "Check events and winner view",
+        "testData": "N/A",
+        "expectedResult": "Exactly one fulfilled event; the winner sees status FULFILLED"
+      }
+    ]
+  },
+  "paying out rewards end to end (real guards, real PostgreSQL) > payouts > refuses what is not claimed, not found, or not a business to pay": {
+    "steps": [
+      {
+        "description": "Set up a settled giveaway where Kofi has not claimed",
+        "testData": "Giveaway with entries from all three participants",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Owner marks Kofi's unclaimed award paid",
+        "testData": "reference MOMO-1",
+        "expectedResult": "409 with code AWARD_NOT_PAYABLE"
+      },
+      {
+        "description": "Owner views the destination of the unclaimed award, and marks a random award id",
+        "testData": "N/A",
+        "expectedResult": "Destination is 404; unknown award is 404"
+      },
+      {
+        "description": "A participant tries to pay and to view the destination",
+        "testData": "Ama on Kofi's award",
+        "expectedResult": "Both responses are 403"
+      }
+    ]
+  },
+  "paying out rewards end to end (real guards, real PostgreSQL) > payouts > shows the business a masked hint, the full destination only on request, and records each view": {
+    "steps": [
+      {
+        "description": "Set up a claimed award for Ama",
+        "testData": "Mobile money +233 24 123 4567, account Ama Mensah",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Owner lists the campaign awards",
+        "testData": "N/A",
+        "expectedResult": "Row shows CLAIMED, MOBILE_MONEY and hint \u2022\u2022\u2022\u20224567; the full number is absent"
+      },
+      {
+        "description": "Owner requests the full destination",
+        "testData": "N/A",
+        "expectedResult": "Returns +233241234567, Ama Mensah, amount 5000 and GHS"
+      },
+      {
+        "description": "Check the audit event and winner timeline",
+        "testData": "N/A",
+        "expectedResult": "One destination_viewed event by the owner exists; the winner's own timeline does not reveal the owner"
+      }
+    ]
+  },
+  "paying out rewards end to end (real guards, real PostgreSQL) > prizes > keeps the kind, amount, currency and placing the business set": {
+    "steps": [
+      {
+        "description": "Save a draft with a cash prize, a points prize and a plain prize",
+        "testData": "CASH 500000 currency ghs place 1; POINTS 250 3 winners places 2 to 4; Mug with no kind",
+        "expectedResult": "Save succeeds with 200"
+      },
+      {
+        "description": "Read back the prizes",
+        "testData": "N/A",
+        "expectedResult": "CASH 500000 GHS 1-1; POINTS 250 no currency 2-4; ITEM with no amount, currency or places"
+      }
+    ]
+  },
+  "paying out rewards end to end (real guards, real PostgreSQL) > prizes > refuses cash without a currency, and overlapping or mismatched placings": {
+    "steps": [
+      {
+        "description": "Save a cash prize with no currency",
+        "testData": "CASH 100",
+        "expectedResult": "Response is 422"
+      },
+      {
+        "description": "Save two prizes that both take place 1",
+        "testData": "rankFrom 1 rankTo 1 twice",
+        "expectedResult": "Response is 422"
+      },
+      {
+        "description": "Save a prize of 2 winners with a single place",
+        "testData": "winners 2, places 1 to 1",
+        "expectedResult": "Response is 422"
+      }
+    ]
+  }
+}

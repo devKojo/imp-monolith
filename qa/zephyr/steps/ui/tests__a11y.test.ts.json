@@ -1,0 +1,154 @@
+{
+  "axe-core on every gallery demo (UXA-001) > Actions has no critical or serious violations": {
+    "steps": [
+      {
+        "description": "Mount the Actions gallery demo section inside a toaster wrapper",
+        "testData": "Demo section: Actions",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run the axe accessibility engine on it with contrast, region, landmark and page-heading rules disabled",
+        "testData": "N/A",
+        "expectedResult": "Run completes"
+      },
+      {
+        "description": "Collect violations with critical or serious impact",
+        "testData": "N/A",
+        "expectedResult": "The list is empty (no critical or serious violations)"
+      }
+    ]
+  },
+  "axe-core on every gallery demo (UXA-001) > Data has no critical or serious violations": {
+    "steps": [
+      {
+        "description": "Mount the Data gallery demo section inside a toaster wrapper",
+        "testData": "Demo section: Data",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run the axe accessibility engine on it with contrast, region, landmark and page-heading rules disabled",
+        "testData": "N/A",
+        "expectedResult": "Run completes"
+      },
+      {
+        "description": "Collect violations with critical or serious impact",
+        "testData": "N/A",
+        "expectedResult": "The list is empty (no critical or serious violations)"
+      }
+    ]
+  },
+  "axe-core on every gallery demo (UXA-001) > Domain has no critical or serious violations": {
+    "steps": [
+      {
+        "description": "Mount the Domain gallery demo section inside a toaster wrapper",
+        "testData": "Demo section: Domain",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run the axe accessibility engine on it with contrast, region, landmark and page-heading rules disabled",
+        "testData": "N/A",
+        "expectedResult": "Run completes"
+      },
+      {
+        "description": "Collect violations with critical or serious impact",
+        "testData": "N/A",
+        "expectedResult": "The list is empty (no critical or serious violations)"
+      }
+    ]
+  },
+  "axe-core on every gallery demo (UXA-001) > Feedback has no critical or serious violations": {
+    "steps": [
+      {
+        "description": "Mount the Feedback gallery demo section inside a toaster wrapper",
+        "testData": "Demo section: Feedback",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run the axe accessibility engine on it with contrast, region, landmark and page-heading rules disabled",
+        "testData": "N/A",
+        "expectedResult": "Run completes"
+      },
+      {
+        "description": "Collect violations with critical or serious impact",
+        "testData": "N/A",
+        "expectedResult": "The list is empty (no critical or serious violations)"
+      }
+    ]
+  },
+  "axe-core on every gallery demo (UXA-001) > Forms has no critical or serious violations": {
+    "steps": [
+      {
+        "description": "Mount the Forms gallery demo section inside a toaster wrapper",
+        "testData": "Demo section: Forms",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run the axe accessibility engine on it with contrast, region, landmark and page-heading rules disabled",
+        "testData": "N/A",
+        "expectedResult": "Run completes"
+      },
+      {
+        "description": "Collect violations with critical or serious impact",
+        "testData": "N/A",
+        "expectedResult": "The list is empty (no critical or serious violations)"
+      }
+    ]
+  },
+  "axe-core on every gallery demo (UXA-001) > Foundation has no critical or serious violations": {
+    "steps": [
+      {
+        "description": "Mount the Foundation gallery demo section inside a toaster wrapper",
+        "testData": "Demo section: Foundation",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run the axe accessibility engine on it with contrast, region, landmark and page-heading rules disabled",
+        "testData": "N/A",
+        "expectedResult": "Run completes"
+      },
+      {
+        "description": "Collect violations with critical or serious impact",
+        "testData": "N/A",
+        "expectedResult": "The list is empty (no critical or serious violations)"
+      }
+    ]
+  },
+  "axe-core on every gallery demo (UXA-001) > Navigation has no critical or serious violations": {
+    "steps": [
+      {
+        "description": "Mount the Navigation gallery demo section inside a toaster wrapper",
+        "testData": "Demo section: Navigation",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run the axe accessibility engine on it with contrast, region, landmark and page-heading rules disabled",
+        "testData": "N/A",
+        "expectedResult": "Run completes"
+      },
+      {
+        "description": "Collect violations with critical or serious impact",
+        "testData": "N/A",
+        "expectedResult": "The list is empty (no critical or serious violations)"
+      }
+    ]
+  },
+  "axe-core on every gallery demo (UXA-001) > Overlays has no critical or serious violations": {
+    "steps": [
+      {
+        "description": "Mount the Overlays gallery demo section inside a toaster wrapper",
+        "testData": "Demo section: Overlays",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run the axe accessibility engine on it with contrast, region, landmark and page-heading rules disabled",
+        "testData": "N/A",
+        "expectedResult": "Run completes"
+      },
+      {
+        "description": "Collect violations with critical or serious impact",
+        "testData": "N/A",
+        "expectedResult": "The list is empty (no critical or serious violations)"
+      }
+    ]
+  }
+}

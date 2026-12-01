@@ -1,0 +1,299 @@
+{
+  "participants API end to end (real guards, real PostgreSQL) > counts the people and the progress, per campaign": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As the business owner, request the participants summary",
+        "testData": "GET participants/summary",
+        "expectedResult": "Status 200 and cache-control no-store"
+      },
+      {
+        "description": "Check the totals",
+        "testData": "Same response",
+        "expectedResult": "2 participants, 3 started, 2 completed"
+      },
+      {
+        "description": "Check each campaign's line",
+        "testData": "Quiz and survey entries",
+        "expectedResult": "Quiz: started 1, completed 1. Survey: started 2, completed 1"
+      }
+    ]
+  },
+  "participants API end to end (real guards, real PostgreSQL) > lists who took part, newest first, with names only": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As the owner, list participants",
+        "testData": "GET participants",
+        "expectedResult": "Status 200 and a total of 3"
+      },
+      {
+        "description": "Check names, order and privacy",
+        "testData": "Names ama, ama, kofi",
+        "expectedResult": "Names are ama, ama, kofi; newest first; no email address appears anywhere"
+      },
+      {
+        "description": "Check the quiz row and Kofi's row",
+        "testData": "Quiz row; Kofi's survey row",
+        "expectedResult": "Quiz: completed, title 'Participants quiz', score 1 of 1, passed. Kofi: survey, in progress, no completion date, no result"
+      }
+    ]
+  },
+  "participants API end to end (real guards, real PostgreSQL) > filters by campaign and by status, and pages": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Filter the list by the survey campaign, then by in-progress, then by completed",
+        "testData": "campaignId of survey; status in_progress; status completed",
+        "expectedResult": "Survey gives total 2; in-progress shows only kofi; completed gives total 2"
+      },
+      {
+        "description": "Request pages of one item",
+        "testData": "limit=1, then limit=1&offset=1",
+        "expectedResult": "Each page has 1 item, the two items differ, and the total is 3"
+      },
+      {
+        "description": "Send invalid values",
+        "testData": "limit=1000; campaignId=nope",
+        "expectedResult": "Both are refused with status 400"
+      }
+    ]
+  },
+  "participants API end to end (real guards, real PostgreSQL) > summarises how one campaign is going, without names or answers": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As the owner, open the quiz campaign summary",
+        "testData": "GET participants/campaigns/<quiz id>",
+        "expectedResult": "Status 200, no-store; title Participants quiz, kind quiz, started 1, completed 1, passed 1, failed 0, correct 100 percent"
+      },
+      {
+        "description": "Check the daily breakdown and privacy",
+        "testData": "Daily series",
+        "expectedResult": "14 days; today shows started 1 completed 1; earlier days started 0; no names ama or kofi appear"
+      },
+      {
+        "description": "Open the survey campaign summary",
+        "testData": "GET participants/campaigns/<survey id>",
+        "expectedResult": "Kind survey, started 2, completed 1, no quiz block, today started 2 completed 1"
+      }
+    ]
+  },
+  "participants API end to end (real guards, real PostgreSQL) > summarises the whole business: activity over the last days and quiz outcomes": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As the owner, request business activity",
+        "testData": "GET participants/activity",
+        "expectedResult": "Status 200, no-store, 14 daily entries"
+      },
+      {
+        "description": "Check today's figures and quiz outcomes",
+        "testData": "Today's entry",
+        "expectedResult": "Started 3, completed 2; quiz passed 1, failed 0, correct 100 percent"
+      },
+      {
+        "description": "Request the same as the other business owner, as a participant, and with no session",
+        "testData": "Outsider; Ama; no cookie",
+        "expectedResult": "Outsider has no quiz data; participant gets 403; anonymous gets 401"
+      }
+    ]
+  },
+  "participants API end to end (real guards, real PostgreSQL) > numbers each participation, a survey always as attempt 1": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As the owner, list participants",
+        "testData": "GET participants",
+        "expectedResult": "List returned"
+      },
+      {
+        "description": "Check each row's attempt number",
+        "testData": "All rows",
+        "expectedResult": "Every row has attempt 1"
+      }
+    ]
+  },
+  "participants API end to end (real guards, real PostgreSQL) > does not show a campaign of another business, or an unknown one": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As the other business's owner, open the quiz campaign summary",
+        "testData": "Quiz campaign id",
+        "expectedResult": "404"
+      },
+      {
+        "description": "As the owner, open an unknown campaign and a malformed id",
+        "testData": "Random UUID; 'nope'",
+        "expectedResult": "404 for the unknown id, 400 for the malformed id"
+      },
+      {
+        "description": "As a participant, open the quiz campaign summary",
+        "testData": "Ama's session",
+        "expectedResult": "403"
+      }
+    ]
+  },
+  "participants API end to end (real guards, real PostgreSQL) > shows another business nothing of these participants": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As the other business's owner, request the summary",
+        "testData": "GET participants/summary",
+        "expectedResult": "0 participants, 0 started, 0 completed, no campaigns"
+      },
+      {
+        "description": "Request that business's participant list",
+        "testData": "GET participants",
+        "expectedResult": "Empty items and total 0"
+      },
+      {
+        "description": "Filter by the first business's quiz campaign id",
+        "testData": "campaignId=<quiz id>",
+        "expectedResult": "Total 0"
+      }
+    ]
+  },
+  "participants API end to end (real guards, real PostgreSQL) > needs a business session: participants and visitors are refused": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Request the participants list with no session",
+        "testData": "No cookie",
+        "expectedResult": "401"
+      },
+      {
+        "description": "Request the list and the summary as a participant",
+        "testData": "Ama's session",
+        "expectedResult": "403 for both"
+      }
+    ]
+  },
+  "participants API end to end (real guards, real PostgreSQL) > lists a person's own participation across businesses, and nobody else's": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As Ama, request her participations",
+        "testData": "GET me/participations",
+        "expectedResult": "Status 200, no-store, 2 items"
+      },
+      {
+        "description": "Check the quiz row and the survey row",
+        "testData": "Quiz and survey items",
+        "expectedResult": "Quiz: title Participants quiz, completed, score 1 of 1, passed. Survey: title Participants survey, completed"
+      },
+      {
+        "description": "As Kofi, request his participations",
+        "testData": "GET me/participations",
+        "expectedResult": "One item: the survey, in progress"
+      }
+    ]
+  },
+  "participants API end to end (real guards, real PostgreSQL) > pages a person's own participation with a total": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As Ama, request page 1, page 2 and page 3 of size one",
+        "testData": "limit=1 with offset 0, 1 and 2",
+        "expectedResult": "Pages 1 and 2 have one item each of different kinds, newest first; total is 2; page 3 has no items with total 2"
+      },
+      {
+        "description": "Request an invalid page size",
+        "testData": "limit=0",
+        "expectedResult": "400"
+      }
+    ]
+  },
+  "participants API end to end (real guards, real PostgreSQL) > shows nothing to a person who has not taken part, and needs a session": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As the business owner, request own participations",
+        "testData": "GET me/participations",
+        "expectedResult": "Empty items and total 0"
+      },
+      {
+        "description": "Request with no session",
+        "testData": "No cookie",
+        "expectedResult": "401"
+      }
+    ]
+  },
+  "participants API end to end (real guards, real PostgreSQL) > splits the last days by campaign type, so polls, image votes and giveaways each have a line": {
+    "steps": [
+      {
+        "description": "Set up two businesses, a business owner for each, and participants Ama and Kofi; launch a quiz 'Participants quiz' (question '2 + 2?' with answers 3 and 4, correct 4, pass mark 50 percent) and a survey 'Participants survey' (question 'Anything else?')",
+        "testData": "Ama finishes the quiz (answers 4) and the survey (answer 'Nothing'); Kofi only starts the survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Add a poll, an image vote and a giveaway; Ama and Kofi vote in the poll, Ama votes in the image vote and Ama enters the giveaway",
+        "testData": "Poll votes 2, image vote 1, giveaway entry 1 (ticket 1)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As the owner, request business activity",
+        "testData": "GET participants/activity",
+        "expectedResult": "Status 200; the by-type lines are giveaway, poll, quiz, survey, vote with 14 days each"
+      },
+      {
+        "description": "Check today's numbers",
+        "testData": "Last day per type",
+        "expectedResult": "Poll 2, vote 1, giveaway 1, quiz at least 1; the combined started figure equals the sum of the lines"
+      },
+      {
+        "description": "Request the same as the other business",
+        "testData": "Outsider's session",
+        "expectedResult": "Poll line for today is 0"
+      }
+    ]
+  }
+}

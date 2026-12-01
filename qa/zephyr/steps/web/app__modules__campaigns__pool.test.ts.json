@@ -1,0 +1,120 @@
+{
+  "amountText > shows the stored amount the way it is typed": {
+    "steps": [
+      {
+        "description": "Show money amounts",
+        "testData": "GHS 500000; GHS 500050",
+        "expectedResult": "5000 and 5000.50"
+      },
+      {
+        "description": "Show points amounts",
+        "testData": "10000; 0",
+        "expectedResult": "10000 and empty text"
+      }
+    ]
+  },
+  "formatting and switching > keeps a currency for money and drops it for points": {
+    "steps": [
+      {
+        "description": "Switch a new pool to money",
+        "testData": "default pool to MONEY",
+        "expectedResult": "Currency is GHS"
+      },
+      {
+        "description": "Switch a KES money pool to points",
+        "testData": "KES to POINTS",
+        "expectedResult": "Currency is null"
+      },
+      {
+        "description": "Keep a KES money pool as money",
+        "testData": "KES to MONEY",
+        "expectedResult": "Currency stays KES"
+      }
+    ]
+  },
+  "formatting and switching > writes points and money": {
+    "steps": [
+      {
+        "description": "Format a points amount",
+        "testData": "10000 points",
+        "expectedResult": "10,000 points"
+      },
+      {
+        "description": "Format a USD amount",
+        "testData": "500000 minor units USD",
+        "expectedResult": "$5,000.00"
+      }
+    ]
+  },
+  "parseAmount > refuses what is not an amount": {
+    "steps": [
+      {
+        "description": "Parse invalid money text",
+        "testData": "empty, abc, 1.234, -5, 1e3 in GHS",
+        "expectedResult": "Each is refused (null)"
+      },
+      {
+        "description": "Parse a decimal for points",
+        "testData": "10.5 points",
+        "expectedResult": "Refused"
+      },
+      {
+        "description": "Parse a too large number",
+        "testData": "99999999999999999 points",
+        "expectedResult": "Refused"
+      }
+    ]
+  },
+  "parseAmount > turns what is typed into the stored whole number": {
+    "steps": [
+      {
+        "description": "Parse GHS money text",
+        "testData": "5000; 5,000.50; 0.5",
+        "expectedResult": "500000; 500050; 50"
+      },
+      {
+        "description": "Parse points and a zero-decimal currency",
+        "testData": "10000 points; 5000 UGX",
+        "expectedResult": "10000; 5000"
+      }
+    ]
+  },
+  "poolShare and poolProblem > names what is missing": {
+    "steps": [
+      {
+        "description": "Check a new empty pool",
+        "testData": "default",
+        "expectedResult": "Problem is amount"
+      },
+      {
+        "description": "Check a pool with amount but no participants",
+        "testData": "amount 100",
+        "expectedResult": "Problem is participants"
+      },
+      {
+        "description": "Check a money pool without currency",
+        "testData": "MONEY amount 100, 5 participants",
+        "expectedResult": "Problem is currency"
+      },
+      {
+        "description": "Check too small and valid pools",
+        "testData": "amount 5 with 10 participants; amount 1000 with 10",
+        "expectedResult": "small; no problem"
+      }
+    ]
+  },
+  "poolShare and poolProblem > works out equal shares and the remainder": {
+    "steps": [
+      {
+        "description": "Split 1000 among 3 participants",
+        "testData": "amount 1000, max 3",
+        "expectedResult": "Share 333, remainder 1"
+      },
+      {
+        "description": "Split 1000 among 0 participants",
+        "testData": "amount 1000, max 0",
+        "expectedResult": "Share 0, remainder 1000"
+      }
+    ]
+  }
+}

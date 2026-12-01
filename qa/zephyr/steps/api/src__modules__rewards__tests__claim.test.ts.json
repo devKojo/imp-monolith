@@ -1,0 +1,190 @@
+{
+  "AttemptLimiter > allows a few attempts per person, then waits, then allows again": {
+    "steps": [
+      {
+        "description": "Create a limiter allowing 2 attempts per 60 seconds",
+        "testData": "limit 2, window 60000 ms, clock 2026-01-01T00:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Person a makes two attempts and then a third",
+        "testData": "a, a, a",
+        "expectedResult": "Third attempt is refused with a too-many-claims error"
+      },
+      {
+        "description": "Another person b makes an attempt",
+        "testData": "b",
+        "expectedResult": "Not affected; allowed"
+      },
+      {
+        "description": "Advance the clock by 61 seconds and person a tries again",
+        "testData": "a after 61 s",
+        "expectedResult": "Allowed again"
+      }
+    ]
+  },
+  "SecretBox > detects tampering and a wrong key": {
+    "steps": [
+      {
+        "description": "Encrypt a value",
+        "testData": "secret",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Alter one byte of the encrypted body and decrypt",
+        "testData": "flipped first byte",
+        "expectedResult": "Decryption fails"
+      },
+      {
+        "description": "Decrypt using a box made with another server secret",
+        "testData": "another-long-server-secret (placeholder key)",
+        "expectedResult": "Decryption fails"
+      }
+    ]
+  },
+  "SecretBox > fingerprints equal values equally, without revealing them": {
+    "steps": [
+      {
+        "description": "Fingerprint the same value twice",
+        "testData": "MOBILE_MONEY:+233241234567",
+        "expectedResult": "Both fingerprints are identical"
+      },
+      {
+        "description": "Fingerprint a different method with the same number",
+        "testData": "BANK_TRANSFER:+233241234567",
+        "expectedResult": "Fingerprint differs"
+      },
+      {
+        "description": "Check format and key dependence",
+        "testData": "value x; another key",
+        "expectedResult": "Fingerprint is 32 lowercase hex characters and differs under another key"
+      }
+    ]
+  },
+  "SecretBox > gives a different ciphertext every time": {
+    "steps": [
+      {
+        "description": "Encrypt the same value twice",
+        "testData": "same",
+        "expectedResult": "The two ciphertexts differ"
+      }
+    ]
+  },
+  "SecretBox > refuses a weak key": {
+    "steps": [
+      {
+        "description": "Create a SecretBox with a very short key",
+        "testData": "short key",
+        "expectedResult": "Creation fails with an error"
+      }
+    ]
+  },
+  "SecretBox > round-trips, and never stores the value in clear": {
+    "steps": [
+      {
+        "description": "Encrypt a mobile money number",
+        "testData": "+233241234567",
+        "expectedResult": "Encrypted text does not contain 233241234567"
+      },
+      {
+        "description": "Decrypt it",
+        "testData": "N/A",
+        "expectedResult": "Original +233241234567 is returned"
+      }
+    ]
+  },
+  "award states > credits points at once, and asks for a destination only for money and items": {
+    "steps": [
+      {
+        "description": "Ask which rewards need a destination",
+        "testData": "POINTS; CASH; ITEM",
+        "expectedResult": "Points no; cash yes; item yes"
+      },
+      {
+        "description": "Ask whether points credit at claim",
+        "testData": "POINTS 40; POINTS none; CASH 40",
+        "expectedResult": "true; false; false"
+      }
+    ]
+  },
+  "award states > moves only along the allowed steps": {
+    "steps": [
+      {
+        "description": "Check allowed transitions",
+        "testData": "AVAILABLE to CLAIMED; CLAIMED to FULFILLED; HELD to AVAILABLE",
+        "expectedResult": "All allowed"
+      },
+      {
+        "description": "Check forbidden transitions",
+        "testData": "FULFILLED to AVAILABLE; EXPIRED to CLAIMED; REVOKED to AVAILABLE; AVAILABLE to FULFILLED; PENDING_REVIEW to CLAIMED",
+        "expectedResult": "All refused"
+      }
+    ]
+  },
+  "award states > reads an unclaimed award past its deadline as expired": {
+    "steps": [
+      {
+        "description": "Use now 2026-06-01, a deadline of 2026-05-31 and one of 2026-06-02",
+        "testData": "AVAILABLE with each deadline",
+        "expectedResult": "Past deadline gives EXPIRED; future gives AVAILABLE"
+      },
+      {
+        "description": "Check claimed and held awards past the deadline",
+        "testData": "CLAIMED; HELD with 2026-05-31",
+        "expectedResult": "Stay CLAIMED and HELD"
+      }
+    ]
+  },
+  "validateDestination > accepts a delivery address as free text": {
+    "steps": [
+      {
+        "description": "Validate a delivery destination",
+        "testData": "DELIVERY; '12  Ring Road, Accra'; account name Ama",
+        "expectedResult": "Accepted"
+      },
+      {
+        "description": "Read the stored address",
+        "testData": "N/A",
+        "expectedResult": "Extra spaces collapsed: 12 Ring Road, Accra"
+      }
+    ]
+  },
+  "validateDestination > normalises a mobile money number so the same number matches however it is typed": {
+    "steps": [
+      {
+        "description": "Validate a spaced number with padded name",
+        "testData": "MOBILE_MONEY; '+233 24-123 4567'; ' Ama  Mensah '",
+        "expectedResult": "Accepted"
+      },
+      {
+        "description": "Validate the compact form",
+        "testData": "+233241234567; Ama Mensah",
+        "expectedResult": "Accepted"
+      },
+      {
+        "description": "Compare results",
+        "testData": "N/A",
+        "expectedResult": "Both destinations equal +233241234567; name Ama Mensah; hint \u2022\u2022\u2022\u20224567"
+      }
+    ]
+  },
+  "validateDestination > refuses what cannot be a destination, and says what to fix": {
+    "steps": [
+      {
+        "description": "Validate without a method",
+        "testData": "destination 0241234567; name Ama",
+        "expectedResult": "Refused: message about how you want to receive it"
+      },
+      {
+        "description": "Validate bad mobile money numbers",
+        "testData": "abc; 12345",
+        "expectedResult": "Refused: message mentions mobile money"
+      },
+      {
+        "description": "Validate bad bank, name and delivery inputs",
+        "testData": "BANK_TRANSFER 12; MOBILE_MONEY with blank name; DELIVERY 'short'",
+        "expectedResult": "Refused: mentions account number; name; address"
+      }
+    ]
+  }
+}

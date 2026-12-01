@@ -1,0 +1,162 @@
+{
+  "createAuthApi > calls the documented endpoints with the right methods and bodies": {
+    "steps": [
+      {
+        "description": "Call login, verify email and session lookup",
+        "testData": "Login: a@b.co, valid password, portal business; verify token: tok",
+        "expectedResult": "Requests are sent"
+      },
+      {
+        "description": "Register a business account and a participant account",
+        "testData": "Business: Ada, a@b.co, business Acme, agreement 1.0 accepted; participant: Kofi, k@b.co",
+        "expectedResult": "Requests are sent"
+      },
+      {
+        "description": "Check the requests made",
+        "testData": "N/A",
+        "expectedResult": "POST /api/v1/auth/login, POST verify-email, GET session, POST register, POST register-participant, in order"
+      },
+      {
+        "description": "Check bodies",
+        "testData": "N/A",
+        "expectedResult": "Login body has email, password and portal business; participant registration has no businessName; business registration carries the agreement accepted 1.0"
+      }
+    ]
+  },
+  "createAuthApi > sends the session-bound CSRF token on logout and switch-tenant, and not on public calls": {
+    "steps": [
+      {
+        "description": "Log out and switch business",
+        "testData": "CSRF tokens csrf-1 and csrf-2; membership m-1",
+        "expectedResult": "Requests are sent"
+      },
+      {
+        "description": "Log in as participant",
+        "testData": "a@b.co, valid password, portal participant",
+        "expectedResult": "Request is sent"
+      },
+      {
+        "description": "Check headers and body",
+        "testData": "N/A",
+        "expectedResult": "Logout has X-CSRF-Token csrf-1; switch has csrf-2 and body membershipId m-1; login has no headers"
+      }
+    ]
+  },
+  "createAuthApi > throws ApiError with the code, message, issues and Retry-After from the problem envelope": {
+    "steps": [
+      {
+        "description": "Make the server answer 429 TOO_MANY_REQUESTS with Retry-After 45",
+        "testData": "Message: Too many requests; Retry-After: 45",
+        "expectedResult": "Login call fails"
+      },
+      {
+        "description": "Inspect the error",
+        "testData": "N/A",
+        "expectedResult": "It is an ApiError with status 429, code TOO_MANY_REQUESTS and retryAfter 45"
+      }
+    ]
+  },
+  "createAuthApi > treats a network failure as status 0 / NETWORK": {
+    "steps": [
+      {
+        "description": "Make the network fail on the session call",
+        "testData": "Error: Failed to fetch",
+        "expectedResult": "Call fails"
+      },
+      {
+        "description": "Inspect the error",
+        "testData": "N/A",
+        "expectedResult": "Status 0 and code NETWORK"
+      }
+    ]
+  },
+  "classifyAuthError > maps API codes to the section 11 presentations": {
+    "steps": [
+      {
+        "description": "Classify login and registration errors",
+        "testData": "401 INVALID_CREDENTIALS; 409 WRONG_PORTAL; 409 EMAIL_TAKEN; 403 EMAIL_NOT_VERIFIED",
+        "expectedResult": "invalid-credentials, wrong-portal, email-taken, email-not-verified"
+      },
+      {
+        "description": "Classify limit and availability errors",
+        "testData": "429 TOO_MANY_REQUESTS retryAfter 30; 503 SERVICE_BUSY retryAfter 2; status 0 NETWORK",
+        "expectedResult": "rate-limited 30, busy 2, offline"
+      },
+      {
+        "description": "Classify session and server errors",
+        "testData": "403 CSRF_FAILED; 401 UNAUTHENTICATED; 500 INTERNAL_ERROR",
+        "expectedResult": "csrf, unauthenticated, generic"
+      }
+    ]
+  },
+  "classifyAuthError > defaults a missing Retry-After and handles a bare 429": {
+    "steps": [
+      {
+        "description": "Classify a 429 TOO_MANY_REQUESTS with no Retry-After",
+        "testData": "No retryAfter",
+        "expectedResult": "rate-limited with retryAfter 60"
+      },
+      {
+        "description": "Classify a 429 with unknown code WHATEVER",
+        "testData": "Code: WHATEVER",
+        "expectedResult": "rate-limited with retryAfter 60"
+      }
+    ]
+  },
+  "classifyAuthError > keeps the first message per field for validation errors": {
+    "steps": [
+      {
+        "description": "Build a 400 VALIDATION_ERROR with three issues",
+        "testData": "businessName: Required; businessName: Too short; agreement.accepted: Invalid literal",
+        "expectedResult": "Error ready"
+      },
+      {
+        "description": "Classify it",
+        "testData": "N/A",
+        "expectedResult": "validation with fields businessName 'Required' and agreement 'Invalid literal'"
+      }
+    ]
+  },
+  "classifyAuthError > carries the server message for weak passwords": {
+    "steps": [
+      {
+        "description": "Classify a 422 WEAK_PASSWORD error with message msg",
+        "testData": "Message: msg",
+        "expectedResult": "Result is weak-password carrying the message msg"
+      }
+    ]
+  },
+  "toApiError > passes ApiError through and tolerates odd inputs": {
+    "steps": [
+      {
+        "description": "Convert an existing ApiError",
+        "testData": "ApiError 400 X",
+        "expectedResult": "Same object returned"
+      },
+      {
+        "description": "Convert undefined",
+        "testData": "undefined",
+        "expectedResult": "Status 0 and code NETWORK"
+      },
+      {
+        "description": "Convert an object with statusCode 500",
+        "testData": "{statusCode: 500}",
+        "expectedResult": "Status 500 and code UNKNOWN"
+      }
+    ]
+  },
+  "toApiError > ignores a non-numeric Retry-After": {
+    "steps": [
+      {
+        "description": "Convert a 503 SERVICE_BUSY failure with Retry-After 'soon'",
+        "testData": "Retry-After: soon",
+        "expectedResult": "Conversion completes"
+      },
+      {
+        "description": "Check retryAfter",
+        "testData": "N/A",
+        "expectedResult": "retryAfter is undefined"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "progress > counts what is answered, including a first option (index 0)": {
+    "steps": [
+      {
+        "description": "Open a quiz with 3 questions and answer a with option 0 and c with option 1",
+        "testData": "answers a:0, c:1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read progress",
+        "testData": "N/A",
+        "expectedResult": "2 answered and 1 unanswered"
+      }
+    ]
+  },
+  "progress > labels each question in the list": {
+    "steps": [
+      {
+        "description": "Answer only question a, with current position 1",
+        "testData": "answers a:0",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the list states",
+        "testData": "questions 1, 2, 3",
+        "expectedResult": "First answered, second current, third open"
+      }
+    ]
+  },
+  "progress > resumes at the first unanswered question, or the last when all are answered": {
+    "steps": [
+      {
+        "description": "Resume with only a answered",
+        "testData": "a:0",
+        "expectedResult": "Resumes at index 1"
+      },
+      {
+        "description": "Resume with all answered",
+        "testData": "a,b,c: 0",
+        "expectedResult": "Resumes at last index 2"
+      },
+      {
+        "description": "Resume with no questions",
+        "testData": "empty",
+        "expectedResult": "Index 0"
+      }
+    ]
+  },
+  "the clock > counts down from the server time, using only the device time that has passed": {
+    "steps": [
+      {
+        "description": "Use a quiz with 10 minutes left by server time",
+        "testData": "expires 10:10, server 10:00",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read seconds remaining at start and 90 seconds later on the device",
+        "testData": "device times 1000000; +90000 ms",
+        "expectedResult": "600 seconds, then 510 seconds"
+      }
+    ]
+  },
+  "the clock > is not fooled by a device clock that is hours off": {
+    "steps": [
+      {
+        "description": "Use a device clock showing a far-off date",
+        "testData": "device 9999999999 ms",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Advance the device 60 seconds",
+        "testData": "+60000 ms",
+        "expectedResult": "540 seconds remain"
+      }
+    ]
+  },
+  "the clock > knows how long the whole attempt is": {
+    "steps": [
+      {
+        "description": "Compute total seconds for a timed attempt",
+        "testData": "started 10:00, expires 10:10",
+        "expectedResult": "600 seconds"
+      },
+      {
+        "description": "Compute for an untimed attempt",
+        "testData": "expires null",
+        "expectedResult": "0 seconds"
+      }
+    ]
+  },
+  "the clock > stops at zero and has no clock when untimed": {
+    "steps": [
+      {
+        "description": "Advance device time by 10 hours",
+        "testData": "timed quiz",
+        "expectedResult": "Remaining time is 0"
+      },
+      {
+        "description": "Check an untimed quiz",
+        "testData": "expiresAt null",
+        "expectedResult": "No clock (null)"
+      }
+    ]
+  }
+}

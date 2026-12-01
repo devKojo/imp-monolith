@@ -1,0 +1,248 @@
+{
+  "campaigns API end to end (real guards, real PostgreSQL) > rejects a request with no session, and a write without CSRF or from another origin": {
+    "steps": [
+      {
+        "description": "Set up two businesses with a business owner, campaign operator and analyst in the first, an owner in the second, and a participant with no business",
+        "testData": "Valid sessions for each person",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "List campaigns with no session",
+        "testData": "GET /campaigns, no cookie",
+        "expectedResult": "401"
+      },
+      {
+        "description": "As the owner, create a campaign without the CSRF token",
+        "testData": "POST /campaigns {title: x}, valid origin",
+        "expectedResult": "403"
+      },
+      {
+        "description": "As the owner, create a campaign from a foreign origin with a valid CSRF token",
+        "testData": "Origin https://evil.example",
+        "expectedResult": "403"
+      }
+    ]
+  },
+  "campaigns API end to end (real guards, real PostgreSQL) > the built-in campaign types > lists the five types with what each allows, to anyone in a business": {
+    "steps": [
+      {
+        "description": "Set up two businesses with a business owner, campaign operator and analyst in the first, an owner in the second, and a participant with no business",
+        "testData": "Valid sessions for each person",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As owner, analyst and the other business's owner, list the campaign types",
+        "testData": "GET /templates",
+        "expectedResult": "Status 200 and the types are quiz, survey, giveaway, poll, vote in that order"
+      },
+      {
+        "description": "Inspect the quiz type",
+        "testData": "First item",
+        "expectedResult": "Archetype quiz, at least 1 content field, allows quiz_question fields"
+      },
+      {
+        "description": "Open the giveaway type, then an unknown type",
+        "testData": "Giveaway id; random UUID",
+        "expectedResult": "Giveaway requires prizes; unknown gives 404"
+      }
+    ]
+  },
+  "campaigns API end to end (real guards, real PostgreSQL) > the built-in campaign types > is closed to visitors and participants, and cannot be written by a business": {
+    "steps": [
+      {
+        "description": "Set up two businesses with a business owner, campaign operator and analyst in the first, an owner in the second, and a participant with no business",
+        "testData": "Valid sessions for each person",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "List types with no session and as a participant",
+        "testData": "No cookie; participant session",
+        "expectedResult": "401 and 403"
+      },
+      {
+        "description": "As the owner, try to create, rename and delete a built-in type",
+        "testData": "POST name Mine; PUT name Hijacked; DELETE quiz",
+        "expectedResult": "Each returns 404"
+      },
+      {
+        "description": "Read the quiz type again",
+        "testData": "GET /templates/<quiz id>",
+        "expectedResult": "Name is still Quiz"
+      }
+    ]
+  },
+  "campaigns API end to end (real guards, real PostgreSQL) > runs the whole workflow, from a new campaign with its type to cancelled": {
+    "steps": [
+      {
+        "description": "Set up two businesses with a business owner, campaign operator and analyst in the first, an owner in the second, and a participant with no business",
+        "testData": "Valid sessions for each person",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As owner, create a giveaway campaign",
+        "testData": "Title Black Friday Giveaway, giveaway type",
+        "expectedResult": "201; default fields are email and consent; template is the giveaway"
+      },
+      {
+        "description": "Save content with prizes Grand prize and Runner-up (10 winners) and an extra phone field 'Mobile number'",
+        "testData": "Version 1, end date in 3 days",
+        "expectedResult": "200; prizes in order; field keys email, consent, phone"
+      },
+      {
+        "description": "Save again with the outdated version",
+        "testData": "expectedVersion 1",
+        "expectedResult": "412"
+      },
+      {
+        "description": "Launch at version 2",
+        "testData": "expectedVersion 2",
+        "expectedResult": "200, status LIVE, slug like black-friday-giveaway-xxxxxx"
+      },
+      {
+        "description": "Try to edit the launched campaign",
+        "testData": "expectedVersion 3",
+        "expectedResult": "Error code CAMPAIGN_LOCKED"
+      },
+      {
+        "description": "Pause then cancel, then read the audit log",
+        "testData": "Versions 3 and 4",
+        "expectedResult": "PAUSED then CANCELLED; audit actions created, updated, launched, paused, cancelled"
+      }
+    ]
+  },
+  "campaigns API end to end (real guards, real PostgreSQL) > writes a quiz on the campaign: the questions, the correct answers and the settings": {
+    "steps": [
+      {
+        "description": "Set up two businesses with a business owner, campaign operator and analyst in the first, an owner in the second, and a participant with no business",
+        "testData": "Valid sessions for each person",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As owner, create a quiz campaign",
+        "testData": "Title Tech quiz",
+        "expectedResult": "Settings default: no time limit, pass 70 percent, 1 attempt"
+      },
+      {
+        "description": "Save a draft with a question with no correct answer, then try to launch",
+        "testData": "Capital of Ghana? with Accra, Kumasi, none correct",
+        "expectedResult": "Draft saves with 200; launch gives 422 and failed check is content"
+      },
+      {
+        "description": "Save two complete questions and settings",
+        "testData": "Capital of Ghana? (correct Accra); 2 + 2? (3, 4, 5; correct 4); time limit 20, pass 60, attempts 1",
+        "expectedResult": "200; settings stored; correct answers 0 and 1; launch gives 200"
+      },
+      {
+        "description": "Save a quiz question into a giveaway",
+        "testData": "Question Q? with A and B",
+        "expectedResult": "422 with code CAMPAIGN_INVALID"
+      }
+    ]
+  },
+  "campaigns API end to end (real guards, real PostgreSQL) > shows a launched campaign on the public listing to a visitor, and takes it off when paused": {
+    "steps": [
+      {
+        "description": "Set up two businesses with a business owner, campaign operator and analyst in the first, an owner in the second, and a participant with no business",
+        "testData": "Valid sessions for each person",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Create and save a draft giveaway titled with a unique tag, then search the public list as a visitor",
+        "testData": "GET /public/campaigns?q=<title>",
+        "expectedResult": "No items (drafts are not public)"
+      },
+      {
+        "description": "Launch it and search again",
+        "testData": "Launch version 2",
+        "expectedResult": "200; cache-control public, s-maxage=30, stale-while-revalidate=300; no cookie set; one item"
+      },
+      {
+        "description": "Check the listing entry",
+        "testData": "Item fields",
+        "expectedResult": "Matching id, slug, title, summary Win big, business name, type giveaway, time zone UTC, prize Grand prize GH\u20b5 5,000; no business id exposed"
+      },
+      {
+        "description": "Pause, resume, then cancel and search after each",
+        "testData": "Pause, resume, cancel",
+        "expectedResult": "Empty after pause, shown after resume, empty after cancel"
+      }
+    ]
+  },
+  "campaigns API end to end (real guards, real PostgreSQL) > explains a failed launch and keeps drafts editable": {
+    "steps": [
+      {
+        "description": "Set up two businesses with a business owner, campaign operator and analyst in the first, an owner in the second, and a participant with no business",
+        "testData": "Valid sessions for each person",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Create a campaign with only a title 'Bare'",
+        "testData": "POST /campaigns",
+        "expectedResult": "Draft created"
+      },
+      {
+        "description": "Try to launch it",
+        "testData": "expectedVersion 1",
+        "expectedResult": "422 with failed checks template, schedule, details"
+      },
+      {
+        "description": "Read the campaign",
+        "testData": "GET /campaigns/<id>",
+        "expectedResult": "Status is still DRAFT"
+      }
+    ]
+  },
+  "campaigns API end to end (real guards, real PostgreSQL) > lets an operator pause and resume but not launch, and an analyst only read": {
+    "steps": [
+      {
+        "description": "Set up two businesses with a business owner, campaign operator and analyst in the first, an owner in the second, and a participant with no business",
+        "testData": "Valid sessions for each person",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As owner, create and save a complete giveaway 'Ops'",
+        "testData": "Version 2",
+        "expectedResult": "Ready to launch"
+      },
+      {
+        "description": "As the operator, try to launch",
+        "testData": "expectedVersion 2",
+        "expectedResult": "403"
+      },
+      {
+        "description": "As owner launch; as operator pause then resume",
+        "testData": "Operator session",
+        "expectedResult": "PAUSED then LIVE"
+      },
+      {
+        "description": "As the analyst, list, create and pause",
+        "testData": "GET /campaigns; POST title x; pause version 99",
+        "expectedResult": "List 200; create 403; pause 403"
+      }
+    ]
+  },
+  "campaigns API end to end (real guards, real PostgreSQL) > keeps another business out of a campaign and its fields": {
+    "steps": [
+      {
+        "description": "Set up two businesses with a business owner, campaign operator and analyst in the first, an owner in the second, and a participant with no business",
+        "testData": "Valid sessions for each person",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As owner, create a giveaway 'Mine'",
+        "testData": "POST /campaigns",
+        "expectedResult": "Created"
+      },
+      {
+        "description": "As the other business's owner, read it, update it and list campaigns",
+        "testData": "GET, PUT and list",
+        "expectedResult": "404, 404 and the id is not in the list"
+      },
+      {
+        "description": "As the other business, create its own giveaway",
+        "testData": "Title Theirs, giveaway type",
+        "expectedResult": "201 with default fields email and consent"
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "app > GET /health": {
+    "steps": [
+      {
+        "description": "Start the application with an in-memory event bus",
+        "testData": "In-memory bus",
+        "expectedResult": "App is ready"
+      },
+      {
+        "description": "Request the health endpoint",
+        "testData": "GET /health",
+        "expectedResult": "Status 200 with body status ok"
+      }
+    ]
+  },
+  "app > POST /users validates body": {
+    "steps": [
+      {
+        "description": "Start the application with an in-memory event bus",
+        "testData": "In-memory bus",
+        "expectedResult": "App is ready"
+      },
+      {
+        "description": "Create a user with an invalid email",
+        "testData": "POST /users with email 'nope'",
+        "expectedResult": "Status 400"
+      }
+    ]
+  }
+}

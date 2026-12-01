@@ -1,0 +1,54 @@
+{
+  "awardsCsv > has a header, one line per award and no full destination": {
+    "steps": [
+      {
+        "description": "Build the CSV for two awards",
+        "testData": "Ama CASH 5000 GHS CLAIMED MOBILE_MONEY \u2022\u2022\u2022\u20224567; second named =HYPERLINK(x) rank 2",
+        "expectedResult": "CSV is produced"
+      },
+      {
+        "description": "Check structure",
+        "testData": "N/A",
+        "expectedResult": "Three lines: header starting Place,Winner and two award lines"
+      },
+      {
+        "description": "Check content",
+        "testData": "N/A",
+        "expectedResult": "First line is 1,Ama,CASH,5000,GHS,CLAIMED,MOBILE_MONEY,\u2022\u2022\u2022\u20224567,, and the formula name is neutralised with a leading apostrophe and quoted"
+      }
+    ]
+  },
+  "csvCell > neutralises spreadsheet formulas": {
+    "steps": [
+      {
+        "description": "Precondition: the system is in a clean state for this scenario",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Convert risky texts to cells",
+        "testData": "=SUM(A1), +1, -2, @cmd and a tab-led text",
+        "expectedResult": "Each cell starts with an apostrophe"
+      }
+    ]
+  },
+  "csvCell > quotes commas, quotes and line breaks": {
+    "steps": [
+      {
+        "description": "Convert a text with a comma",
+        "testData": "a,b",
+        "expectedResult": "Cell is \"a,b\" in quotes"
+      },
+      {
+        "description": "Convert a text with quotes",
+        "testData": "say \"hi\"",
+        "expectedResult": "Quotes are doubled and wrapped"
+      },
+      {
+        "description": "Convert a null value",
+        "testData": "null",
+        "expectedResult": "Empty cell"
+      }
+    ]
+  }
+}

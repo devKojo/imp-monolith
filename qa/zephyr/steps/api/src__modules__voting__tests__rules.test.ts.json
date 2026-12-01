@@ -1,0 +1,212 @@
+{
+  "a poll with several questions > counts each question on its own rows": {
+    "steps": [
+      {
+        "description": "Tally 3 votes on question one answer 0 and 3 on question two answer 1",
+        "testData": "poll with two questions",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Compute results for each question",
+        "testData": "question 0; question 1",
+        "expectedResult": "Question one votes 3,0,0; question two votes 0,3"
+      }
+    ]
+  },
+  "a poll with several questions > has one question per choice field, with the first repeated at the top": {
+    "steps": [
+      {
+        "description": "Build a poll ballot from two questions",
+        "testData": "Which model? and Which chain? (a, b)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the ballot",
+        "testData": "N/A",
+        "expectedResult": "Questions q1 and q2; top question Which model?; second has options a, b"
+      }
+    ]
+  },
+  "a poll with several questions > needs one valid answer for every question": {
+    "steps": [
+      {
+        "description": "Resolve answers 2 and 1",
+        "testData": "poll, answers [2, 1]",
+        "expectedResult": "Target q1 choice 2 with answers q1: 2, q2: 1"
+      },
+      {
+        "description": "Resolve too few or invalid answers",
+        "testData": "[2]; [0, 2]; [0, -1]",
+        "expectedResult": "All refused (null)"
+      },
+      {
+        "description": "Resolve image vote answers",
+        "testData": "vote [1]; [0, 1]",
+        "expectedResult": "[1] targets candidate c2; [0, 1] refused"
+      }
+    ]
+  },
+  "a poll with several questions > reads an old single-question vote as the answer to that question": {
+    "steps": [
+      {
+        "description": "Take an old vote for q1 choice 1 with no answers map",
+        "testData": "fieldId q1, choiceIndex 1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read answers",
+        "testData": "q1; q2; new map q1:2, q2:0",
+        "expectedResult": "q1 gives 1; q2 gives none; new map gives 0 for q2"
+      }
+    ]
+  },
+  "buildBallot > is empty when the campaign has nothing to vote for": {
+    "steps": [
+      {
+        "description": "Build a poll ballot with no fields",
+        "testData": "poll, none",
+        "expectedResult": "No options"
+      },
+      {
+        "description": "Build a vote ballot with only a question field",
+        "testData": "vote, question",
+        "expectedResult": "No options"
+      }
+    ]
+  },
+  "buildBallot > turns a poll question into numbered options": {
+    "steps": [
+      {
+        "description": "Build a poll ballot",
+        "testData": "Which model?; zk, optimistic, monolithic",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the ballot",
+        "testData": "N/A",
+        "expectedResult": "Question text Which model?; options 0 zk, 1 optimistic, 2 monolithic"
+      }
+    ]
+  },
+  "buildBallot > turns candidates into numbered options with their picture": {
+    "steps": [
+      {
+        "description": "Build a vote ballot from candidates",
+        "testData": "Aether, Nebula, Chronos with images",
+        "expectedResult": "3 options"
+      },
+      {
+        "description": "Inspect the second option",
+        "testData": "N/A",
+        "expectedResult": "Index 1, label Nebula, description About Nebula, image https://img.example.com/c2.png"
+      }
+    ]
+  },
+  "targetOf and optionIndexOf > forgets a candidate that is no longer on the campaign": {
+    "steps": [
+      {
+        "description": "Look up the option for a removed candidate",
+        "testData": "fieldId gone",
+        "expectedResult": "Option index is null"
+      }
+    ]
+  },
+  "targetOf and optionIndexOf > maps a poll option to its question and answer, and back": {
+    "steps": [
+      {
+        "description": "Map poll option 2 to a target",
+        "testData": "option 2",
+        "expectedResult": "Target q1 choice 2"
+      },
+      {
+        "description": "Map the target back",
+        "testData": "N/A",
+        "expectedResult": "Option index 2"
+      }
+    ]
+  },
+  "targetOf and optionIndexOf > maps an image vote option to its candidate, and back": {
+    "steps": [
+      {
+        "description": "Map vote option 1",
+        "testData": "option 1",
+        "expectedResult": "Target c2 without a choice"
+      },
+      {
+        "description": "Map back",
+        "testData": "N/A",
+        "expectedResult": "Option index 1"
+      }
+    ]
+  },
+  "targetOf and optionIndexOf > refuses an option that does not exist": {
+    "steps": [
+      {
+        "description": "Map out of range poll options",
+        "testData": "3; -1; 1.5",
+        "expectedResult": "Refused (null)"
+      },
+      {
+        "description": "Map invalid vote or empty poll",
+        "testData": "vote 3; empty poll 0",
+        "expectedResult": "Refused (null)"
+      }
+    ]
+  },
+  "toResults > counts image votes by candidate, in option order": {
+    "steps": [
+      {
+        "description": "Compute results for votes",
+        "testData": "c3: 22, c1: 42, c2: 36",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect results",
+        "testData": "N/A",
+        "expectedResult": "Votes and percent in option order: 42/42, 36/36, 22/22"
+      }
+    ]
+  },
+  "toResults > counts votes per option and gives percentages that add up to 100": {
+    "steps": [
+      {
+        "description": "Compute poll results for 1 vote each on 3 options",
+        "testData": "total 3",
+        "expectedResult": "Total is 3"
+      },
+      {
+        "description": "Inspect options",
+        "testData": "N/A",
+        "expectedResult": "Votes 1,1,1; percents sum to 100"
+      }
+    ]
+  },
+  "toResults > ignores votes for an option that no longer exists": {
+    "steps": [
+      {
+        "description": "Compute results with a vote for a removed candidate",
+        "testData": "gone: 5; c1: 1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect results",
+        "testData": "N/A",
+        "expectedResult": "Total 1; first option 1 vote, 100 percent"
+      }
+    ]
+  },
+  "toResults > is all zeros before anyone has voted": {
+    "steps": [
+      {
+        "description": "Compute poll results with no votes",
+        "testData": "no tally",
+        "expectedResult": "Total 0"
+      },
+      {
+        "description": "Inspect options",
+        "testData": "3 options",
+        "expectedResult": "Each has 0 votes and 0 percent"
+      }
+    ]
+  }
+}

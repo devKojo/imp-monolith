@@ -1,0 +1,205 @@
+{
+  "public discovery (real PostgreSQL, real roles) > cannot write through the public scope": {
+    "steps": [
+      {
+        "description": "Open the public scope and try to update every campaign title",
+        "testData": "title Hijacked",
+        "expectedResult": "Zero rows are updated"
+      },
+      {
+        "description": "In the public scope try to create a campaign",
+        "testData": "title x for business Alpha",
+        "expectedResult": "The creation is rejected"
+      }
+    ]
+  },
+  "public discovery (real PostgreSQL, real roles) > does not search hidden campaigns": {
+    "steps": [
+      {
+        "description": "Search the public listing for a paused campaign title",
+        "testData": "paused plus unique tag",
+        "expectedResult": "No results"
+      },
+      {
+        "description": "Search for a draft campaign title",
+        "testData": "draft plus unique tag",
+        "expectedResult": "No results"
+      }
+    ]
+  },
+  "public discovery (real PostgreSQL, real roles) > filters by type": {
+    "steps": [
+      {
+        "description": "Prepare running campaigns",
+        "testData": "Test campaigns: live-a, live-b (pending business), started, survey are running; draft, paused, cancelled, completed, not-started, ended, deleted, suspended-business, full pool are not",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "List by type giveaway",
+        "testData": "type giveaway",
+        "expectedResult": "Only live-a"
+      },
+      {
+        "description": "List by type quiz and survey",
+        "testData": "type quiz; type survey",
+        "expectedResult": "Quiz gives live-b and started; survey gives survey"
+      },
+      {
+        "description": "List by type poll and vote",
+        "testData": "type poll; type vote",
+        "expectedResult": "Both lists are empty"
+      }
+    ]
+  },
+  "public discovery (real PostgreSQL, real roles) > hides drafts, paused, cancelled, completed, not yet started, ended, deleted and suspended": {
+    "steps": [
+      {
+        "description": "Prepare campaigns in all hidden states",
+        "testData": "Test campaigns: live-a, live-b (pending business), started, survey are running; draft, paused, cancelled, completed, not-started, ended, deleted, suspended-business, full pool are not",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Open the public listing",
+        "testData": "N/A",
+        "expectedResult": "None of draft, paused, cancelled, completed, not-started, ended, deleted or suspended appear"
+      }
+    ]
+  },
+  "public discovery (real PostgreSQL, real roles) > keeps a full prize pool campaign reachable by its address, but out of the listing": {
+    "steps": [
+      {
+        "description": "Prepare a COMPLETED campaign with a full points pool of 3000 and 3 of 3 participants, ending in the future",
+        "testData": "pool POINTS 3000, max 3, participants 3",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "List the public campaigns",
+        "testData": "N/A",
+        "expectedResult": "The full pool campaign is not listed"
+      },
+      {
+        "description": "Open the campaign by its address",
+        "testData": "slug full-tag",
+        "expectedResult": "Pool shows joined 3, spotsLeft 0, maxParticipants 3, share 1000; the campaign is still found in the public scope with status COMPLETED"
+      }
+    ]
+  },
+  "public discovery (real PostgreSQL, real roles) > leaves a business exactly as isolated as before": {
+    "steps": [
+      {
+        "description": "Act as business Beta (pending) and list campaigns of all test businesses",
+        "testData": "N/A",
+        "expectedResult": "Only Beta's campaign live-b is returned and every row belongs to Beta"
+      },
+      {
+        "description": "Query campaigns with no scope at all",
+        "testData": "N/A",
+        "expectedResult": "Count is 0"
+      }
+    ]
+  },
+  "public discovery (real PostgreSQL, real roles) > lists exactly the running campaigns, of every business, soonest to close first": {
+    "steps": [
+      {
+        "description": "Prepare running campaigns ending in 10, 20, 30 and 50 hours",
+        "testData": "Test campaigns: live-a, live-b (pending business), started, survey are running; draft, paused, cancelled, completed, not-started, ended, deleted, suspended-business, full pool are not",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Open the public listing",
+        "testData": "N/A",
+        "expectedResult": "Items are live-a, live-b, started, survey in that order, including the pending business"
+      }
+    ]
+  },
+  "public discovery (real PostgreSQL, real roles) > pages with an opaque cursor, without gaps or repeats": {
+    "steps": [
+      {
+        "description": "Prepare running campaigns",
+        "testData": "Test campaigns: live-a, live-b (pending business), started, survey are running; draft, paused, cancelled, completed, not-started, ended, deleted, suspended-business, full pool are not",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Walk the listing one item at a time using the cursor of the last item",
+        "testData": "page size 1",
+        "expectedResult": "All pages are retrieved"
+      },
+      {
+        "description": "Check results",
+        "testData": "N/A",
+        "expectedResult": "Test campaigns appear as live-a, live-b, started, survey and no item appears twice"
+      }
+    ]
+  },
+  "public discovery (real PostgreSQL, real roles) > reaches nothing else through the public scope": {
+    "steps": [
+      {
+        "description": "Precondition: the system is in a clean state for this scenario",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "In the public scope count drafts, paused campaigns, fields, memberships, users, sessions, audit rows, the suspended business and prizes of a hidden campaign",
+        "testData": "N/A",
+        "expectedResult": "Each count is 0, so the public scope exposes nothing else"
+      }
+    ]
+  },
+  "public discovery (real PostgreSQL, real roles) > searches titles, text, business names and prizes, ignoring case": {
+    "steps": [
+      {
+        "description": "Search for a title in capitals",
+        "testData": "LIVE-A plus tag",
+        "expectedResult": "Only live-a"
+      },
+      {
+        "description": "Search summary text and business name",
+        "testData": "about survey; beta ltd plus tag",
+        "expectedResult": "survey; live-b"
+      },
+      {
+        "description": "Search a prize value and a missing phrase",
+        "testData": "gh\u20b5 5,000; no such thing xyz",
+        "expectedResult": "live-a; empty list"
+      }
+    ]
+  },
+  "public discovery (real PostgreSQL, real roles) > shows public content only": {
+    "steps": [
+      {
+        "description": "Open the public listing and take live-a",
+        "testData": "Test campaigns: live-a, live-b (pending business), started, survey are running; draft, paused, cancelled, completed, not-started, ended, deleted, suspended-business, full pool are not",
+        "expectedResult": "Item found"
+      },
+      {
+        "description": "Check which fields are exposed",
+        "testData": "N/A",
+        "expectedResult": "Only businessName, endsAt, id, prize, slug, summary, timeZone, title and type"
+      },
+      {
+        "description": "Check values and a campaign without prizes",
+        "testData": "title live-a, summary About live-a, business Alpha Ltd, type giveaway, timeZone UTC, prize Grand prize GH\u20b5 5,000",
+        "expectedResult": "Values match; the survey campaign has no prize entry"
+      }
+    ]
+  },
+  "public discovery (real PostgreSQL, real roles) > still hides a completed campaign by address unless it is a full pool with its end ahead": {
+    "steps": [
+      {
+        "description": "Open a plain completed campaign by address",
+        "testData": "slug completed-tag",
+        "expectedResult": "Not found"
+      },
+      {
+        "description": "Open a full pool campaign whose end has passed",
+        "testData": "slug full-ended-tag",
+        "expectedResult": "Not found"
+      },
+      {
+        "description": "Count both in the public scope",
+        "testData": "N/A",
+        "expectedResult": "Count is 0"
+      }
+    ]
+  }
+}

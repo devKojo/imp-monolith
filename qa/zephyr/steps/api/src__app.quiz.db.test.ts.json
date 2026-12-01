@@ -1,0 +1,252 @@
+{
+  "quiz API end to end (real guards, real PostgreSQL) > closes a timed attempt when its time is up and scores what was answered": {
+    "steps": [
+      {
+        "description": "Launch a quiz with a 5 minute time limit",
+        "testData": "Time limit 5 minutes; 3 questions",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As participant ama start the attempt and answer question 1",
+        "testData": "Choice 0 (Accra)",
+        "expectedResult": "Attempt has a deadline in the future"
+      },
+      {
+        "description": "Move the attempt deadline one second into the past",
+        "testData": "Deadline = now minus 1 second",
+        "expectedResult": "Time is up"
+      },
+      {
+        "description": "Reopen the attempt, then try answering question 2",
+        "testData": "Choice 1",
+        "expectedResult": "Attempt is closed with score 1 of 3, not passed (60 percent needed); the late answer is rejected with 409"
+      }
+    ]
+  },
+  "quiz API end to end (real guards, real PostgreSQL) > is for participant accounts with a session, and only for running quizzes": {
+    "steps": [
+      {
+        "description": "Launch a quiz named Who can enter",
+        "testData": "Running quiz",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Try to start an attempt as the business owner and as a user of another business",
+        "testData": "Business owner; outsider",
+        "expectedResult": "Both get 403"
+      },
+      {
+        "description": "Read the attempt without logging in",
+        "testData": "No session",
+        "expectedResult": "401"
+      },
+      {
+        "description": "Read the attempt as participant kofi who has not started, and start an unknown quiz",
+        "testData": "kofi; slug not-a-real-quiz-abc123",
+        "expectedResult": "Error code NO_ATTEMPT; unknown quiz gives 404"
+      },
+      {
+        "description": "Start an attempt on a quiz that was never launched",
+        "testData": "Draft quiz Never launched",
+        "expectedResult": "404"
+      }
+    ]
+  },
+  "quiz API end to end (real guards, real PostgreSQL) > keeps a full prize pool quiz open to the people already in, and tells a new person it is full": {
+    "steps": [
+      {
+        "description": "Launch a quiz with a points pool limited to 2 participants",
+        "testData": "Pool POINTS 1000, max 2 participants",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Participants ama and kofi each start an attempt",
+        "testData": "ama, kofi",
+        "expectedResult": "Both succeed (200); the quiz is now full"
+      },
+      {
+        "description": "View the public pages and listing as a visitor",
+        "testData": "Public campaign page, quiz page, campaign list",
+        "expectedResult": "Page shows joined 2 and 0 spots left; quiz page still opens; quiz is not in the listing"
+      },
+      {
+        "description": "Ama resumes, answers question 1 and submits; starts again",
+        "testData": "Choice 0",
+        "expectedResult": "All succeed; no new seat is taken"
+      },
+      {
+        "description": "A new participant zed tries to start",
+        "testData": "zed",
+        "expectedResult": "409 with code CAMPAIGN_FULL, and no attempt exists (404 on read)"
+      }
+    ]
+  },
+  "quiz API end to end (real guards, real PostgreSQL) > keeps a quiz to one attempt unless the business allows more": {
+    "steps": [
+      {
+        "description": "Launch a quiz with default settings",
+        "testData": "Default max attempts",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "View the public quiz info",
+        "testData": "Public quiz page",
+        "expectedResult": "Max attempts is 1"
+      },
+      {
+        "description": "Ama starts an attempt and submits it",
+        "testData": "Attempt 1 of 1",
+        "expectedResult": "Attempt number 1, max attempts 1"
+      },
+      {
+        "description": "Ama asks for a retake",
+        "testData": "Retake request",
+        "expectedResult": "409 with code NO_ATTEMPTS_LEFT"
+      }
+    ]
+  },
+  "quiz API end to end (real guards, real PostgreSQL) > keeps each participant to their own attempt": {
+    "steps": [
+      {
+        "description": "Launch a quiz named Two people",
+        "testData": "Running quiz",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ama and kofi each start an attempt",
+        "testData": "ama, kofi",
+        "expectedResult": "The attempts have different ids"
+      },
+      {
+        "description": "Ama answers question 1",
+        "testData": "Choice 0",
+        "expectedResult": "Answer is saved"
+      },
+      {
+        "description": "Kofi reads his attempt",
+        "testData": "kofi",
+        "expectedResult": "His answers are empty"
+      }
+    ]
+  },
+  "quiz API end to end (real guards, real PostgreSQL) > lets a participant retake as many times as the quiz allows, each attempt on its own": {
+    "steps": [
+      {
+        "description": "Launch a quiz allowing 2 attempts",
+        "testData": "Max attempts 2; public page shows 2",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ama asks for a retake before any attempt exists",
+        "testData": "Retake",
+        "expectedResult": "Error code NO_ATTEMPT"
+      },
+      {
+        "description": "Ama starts, then retakes while still open, then answers wrongly and submits",
+        "testData": "Choice 1 on question 1",
+        "expectedResult": "Attempt 1 of 2; retake returns the same attempt; score 0 of 3, not passed"
+      },
+      {
+        "description": "Ama retakes after finishing, double clicks, answers correctly and submits",
+        "testData": "Choice 0 on question 1",
+        "expectedResult": "New attempt 2 with empty answers; double click returns the same one; score 1 of 3"
+      },
+      {
+        "description": "Ama retakes a third time, then both attempts are looked up",
+        "testData": "Third retake",
+        "expectedResult": "409 NO_ATTEMPTS_LEFT; stored attempts are number 1 score 0 and number 2 score 1"
+      }
+    ]
+  },
+  "quiz API end to end (real guards, real PostgreSQL) > lets a participant take the quiz: no correct answers sent, scored by the server": {
+    "steps": [
+      {
+        "description": "Launch a three question quiz and ama starts an attempt",
+        "testData": "Capital of Ghana?; 2 + 2?; Largest planet?",
+        "expectedResult": "Questions come in order, no correct answers are sent, no answers yet, no deadline"
+      },
+      {
+        "description": "Start again",
+        "testData": "Second start request",
+        "expectedResult": "Same attempt is returned"
+      },
+      {
+        "description": "Answer questions, changing one, then try invalid answers",
+        "testData": "Q1 choice 0; Q2 choice 0 then 1; Q3 choice 5; random question id",
+        "expectedResult": "Valid answers give 204; invalid option or unknown question gives 422; resume shows Q1=0, Q2=1"
+      },
+      {
+        "description": "Submit the attempt",
+        "testData": "Submit",
+        "expectedResult": "Result score 2 of 3, passed, pass mark 60 percent, submission time set"
+      },
+      {
+        "description": "Answer again after submitting, and submit twice",
+        "testData": "Q3 choice 1",
+        "expectedResult": "Answer gives 409; second submit returns the same result"
+      }
+    ]
+  },
+  "quiz API end to end (real guards, real PostgreSQL) > only lets a participant account retake": {
+    "steps": [
+      {
+        "description": "Launch a quiz allowing 2 attempts",
+        "testData": "Max attempts 2",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Business owner asks for a retake",
+        "testData": "Owner session",
+        "expectedResult": "403"
+      },
+      {
+        "description": "Visitor reads the attempt without logging in",
+        "testData": "No session",
+        "expectedResult": "401"
+      }
+    ]
+  },
+  "quiz API end to end (real guards, real PostgreSQL) > shows visitors the rules without any question, and nothing for a campaign that is not running": {
+    "steps": [
+      {
+        "description": "Save a quiz draft that is not launched",
+        "testData": "Not yet running",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch a quiz with a 10 minute limit and 80 percent pass mark, and open its public info as a visitor",
+        "testData": "Time limit 10; pass 80",
+        "expectedResult": "200; cache header public, s-maxage=30, stale-while-revalidate=300; no cookie set"
+      },
+      {
+        "description": "Check the info content",
+        "testData": "Public quiz info",
+        "expectedResult": "Shows title, business name, 3 questions, 10 minutes, 80 percent, 1 attempt, and no question text"
+      },
+      {
+        "description": "Open unknown and draft quizzes, and the public campaign page",
+        "testData": "no-such-quiz-aaaaaa; not-yet-running-aaaaaa",
+        "expectedResult": "Both give 404; the launched campaign page shows type quiz"
+      }
+    ]
+  },
+  "quiz API end to end (real guards, real PostgreSQL) > will not launch a quiz that has no questions, and launches it once it has some": {
+    "steps": [
+      {
+        "description": "Create a draft quiz and save it without questions",
+        "testData": "Title Empty quiz, no questions",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Try to launch it",
+        "testData": "Launch request",
+        "expectedResult": "422 with failed check content"
+      },
+      {
+        "description": "Save the quiz with three questions and launch again",
+        "testData": "Three questions",
+        "expectedResult": "Launch succeeds with 200"
+      }
+    ]
+  }
+}

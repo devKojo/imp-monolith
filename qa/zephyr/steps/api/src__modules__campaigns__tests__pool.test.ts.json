@@ -1,0 +1,148 @@
+{
+  "poolShare > splits the pool evenly across the seats": {
+    "steps": [
+      {
+        "description": "Work out the share of a points pool",
+        "testData": "10,000 points across 100 participants",
+        "expectedResult": "Share 100, remainder 0"
+      },
+      {
+        "description": "Work out the share of a money pool",
+        "testData": "500,000 minor units (GHS) across 200 participants",
+        "expectedResult": "Share 2500, remainder 0"
+      }
+    ]
+  },
+  "poolShare > rounds each share down and reports what cannot be split": {
+    "steps": [
+      {
+        "description": "Split 1000 across 3 seats",
+        "testData": "amount 1000; maxParticipants 3",
+        "expectedResult": "Share 333, remainder 1"
+      },
+      {
+        "description": "Split 999,999 across 7 seats",
+        "testData": "amount 999999; maxParticipants 7",
+        "expectedResult": "Shares times 7 plus remainder equals 999999 and remainder is below 7"
+      }
+    ]
+  },
+  "poolProblem > accepts a points pool and a money pool": {
+    "steps": [
+      {
+        "description": "Validate a points pool",
+        "testData": "POINTS 10,000, 100 participants",
+        "expectedResult": "No problem reported"
+      },
+      {
+        "description": "Validate a money pool",
+        "testData": "MONEY 500,000 GHS, 200 participants",
+        "expectedResult": "No problem reported"
+      }
+    ]
+  },
+  "poolProblem > refuses what cannot work": {
+    "steps": [
+      {
+        "description": "Validate a pool with amount 0",
+        "testData": "amount: 0",
+        "expectedResult": "Message says amount must be more than zero"
+      },
+      {
+        "description": "Validate pools with 0 or 2.5 participants",
+        "testData": "maxParticipants: 0 and 2.5",
+        "expectedResult": "Messages ask how many participants"
+      },
+      {
+        "description": "Validate a money pool with no currency, and a points pool with a currency",
+        "testData": "currency null; currency GHS on points",
+        "expectedResult": "Messages mention currency required and no currency allowed"
+      },
+      {
+        "description": "Validate 50 points across 100 participants",
+        "testData": "amount 50; maxParticipants 100",
+        "expectedResult": "Message says the pool is too small"
+      }
+    ]
+  },
+  "formatting and reading > writes points and money the way people read them": {
+    "steps": [
+      {
+        "description": "Format a points amount",
+        "testData": "POINTS 10000",
+        "expectedResult": "10,000 points"
+      },
+      {
+        "description": "Format a USD money amount",
+        "testData": "MONEY 500000 USD",
+        "expectedResult": "$5,000.00"
+      },
+      {
+        "description": "Format UGX, a currency without minor units",
+        "testData": "MONEY 5000 UGX",
+        "expectedResult": "Shown whole, ending in 5,000"
+      }
+    ]
+  },
+  "formatting and reading > builds the view with each share worked out": {
+    "steps": [
+      {
+        "description": "Build the pool view for the GHS money pool",
+        "testData": "MONEY 500000 GHS; 200 participants",
+        "expectedResult": "View is built"
+      },
+      {
+        "description": "Check share",
+        "testData": "N/A",
+        "expectedResult": "Share is 2500 and share label contains 25.00"
+      }
+    ]
+  },
+  "formatting and reading > reads a stored pool defensively": {
+    "steps": [
+      {
+        "description": "Read a valid stored money pool",
+        "testData": "pool MONEY 500000 GHS",
+        "expectedResult": "Same pool returned"
+      },
+      {
+        "description": "Read a points pool that wrongly has currency USD",
+        "testData": "POINTS 5, 1 participant, currency USD",
+        "expectedResult": "Pool returned with currency null"
+      },
+      {
+        "description": "Read empty, null and an unknown kind",
+        "testData": "{}; null; kind CASH",
+        "expectedResult": "Each returns null"
+      }
+    ]
+  },
+  "launch checks with a pool > is satisfied by a complete pool in place of prize tiers": {
+    "steps": [
+      {
+        "description": "Run launch checks for a giveaway with no prizes but a complete points pool",
+        "testData": "Pool: POINTS 10,000, 100 participants",
+        "expectedResult": "Checks run"
+      },
+      {
+        "description": "Look at the prizes check",
+        "testData": "N/A",
+        "expectedResult": "Prizes check passes"
+      }
+    ]
+  },
+  "launch checks with a pool > fails when the pool is incomplete, and when a prize type has neither tiers nor a pool": {
+    "steps": [
+      {
+        "description": "Run launch checks with a pool whose amount is 0",
+        "testData": "amount: 0",
+        "expectedResult": "Prizes check fails"
+      },
+      {
+        "description": "Run launch checks with no pool and no prizes",
+        "testData": "pool: null; prizes: []",
+        "expectedResult": "Prizes check fails"
+      }
+    ]
+  }
+}

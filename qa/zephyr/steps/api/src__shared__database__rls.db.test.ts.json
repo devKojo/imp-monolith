@@ -1,0 +1,135 @@
+{
+  "RLS isolation (real PostgreSQL, real roles) > returns zero rows when no tenant is set (fails closed)": {
+    "steps": [
+      {
+        "description": "Create two businesses A and B, each with a user and a business-owner membership",
+        "testData": "Test database with real roles",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Count businesses and memberships with no tenant selected",
+        "testData": "Runtime role, no tenant",
+        "expectedResult": "Both counts are 0"
+      }
+    ]
+  },
+  "RLS isolation (real PostgreSQL, real roles) > shows a tenant only its own rows, and only its own users": {
+    "steps": [
+      {
+        "description": "Create two businesses A and B, each with a user and a business-owner membership",
+        "testData": "Test database with real roles",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read businesses, memberships and users as tenant A",
+        "testData": "Tenant A context",
+        "expectedResult": "Only business A is visible"
+      },
+      {
+        "description": "Check the memberships and users",
+        "testData": "Same",
+        "expectedResult": "Only A's membership and only user A"
+      }
+    ]
+  },
+  "RLS isolation (real PostgreSQL, real roles) > blocks tenant B from reading, updating or deleting tenant A rows": {
+    "steps": [
+      {
+        "description": "Create two businesses A and B, each with a user and a business-owner membership",
+        "testData": "Test database with real roles",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As tenant B, read, update to ANALYST and delete tenant A's memberships",
+        "testData": "Where tenantId = A",
+        "expectedResult": "Read returns nothing; update and delete affect 0 rows"
+      },
+      {
+        "description": "Check A's membership with the platform role",
+        "testData": "Platform lookup",
+        "expectedResult": "Role is still BUSINESS_OWNER"
+      }
+    ]
+  },
+  "RLS isolation (real PostgreSQL, real roles) > blocks tenant B from inserting rows for tenant A (WITH CHECK)": {
+    "steps": [
+      {
+        "description": "Create two businesses A and B, each with a user and a business-owner membership",
+        "testData": "Test database with real roles",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As tenant B, insert a membership for tenant A",
+        "testData": "tenantId A, user B, role ANALYST",
+        "expectedResult": "The insert is rejected with an error"
+      }
+    ]
+  },
+  "RLS isolation (real PostgreSQL, real roles) > does not leak between concurrent tenants on pooled connections": {
+    "steps": [
+      {
+        "description": "Create two businesses A and B, each with a user and a business-owner membership",
+        "testData": "Test database with real roles",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run 60 simultaneous reads alternating between tenant A and tenant B",
+        "testData": "60 jobs on pooled connections",
+        "expectedResult": "All complete"
+      },
+      {
+        "description": "Check each result",
+        "testData": "Each job's rows",
+        "expectedResult": "Every job sees exactly one membership, its own tenant's"
+      }
+    ]
+  },
+  "RLS isolation (real PostgreSQL, real roles) > lets the runtime role insert but never read outbox rows; the system role reads all": {
+    "steps": [
+      {
+        "description": "Create two businesses A and B, each with a user and a business-owner membership",
+        "testData": "Test database with real roles",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As tenant A, insert an outbox event",
+        "testData": "Event test.created.v1, aggregate Test, version 1",
+        "expectedResult": "Insert succeeds"
+      },
+      {
+        "description": "As the runtime role, select from the outbox",
+        "testData": "SELECT id FROM outbox_events",
+        "expectedResult": "Rejected with an error"
+      },
+      {
+        "description": "As the system role, read the event, then delete it",
+        "testData": "By event id",
+        "expectedResult": "One row is found"
+      }
+    ]
+  },
+  "RLS isolation (real PostgreSQL, real roles) > keeps audit_log append-only for the runtime role": {
+    "steps": [
+      {
+        "description": "Create two businesses A and B, each with a user and a business-owner membership",
+        "testData": "Test database with real roles",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As tenant A, insert an audit log row",
+        "testData": "action test",
+        "expectedResult": "Insert succeeds"
+      },
+      {
+        "description": "Try to update the row's action to x",
+        "testData": "UPDATE audit_log",
+        "expectedResult": "Rejected with an error"
+      },
+      {
+        "description": "Try to delete the row",
+        "testData": "DELETE audit_log",
+        "expectedResult": "Rejected with an error"
+      }
+    ]
+  }
+}

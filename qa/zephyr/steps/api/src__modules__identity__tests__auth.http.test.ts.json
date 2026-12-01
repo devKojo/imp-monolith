@@ -1,0 +1,770 @@
+{
+  "identity HTTP > CSRF (R-IAM-02) > another session's csrf token does not work": {
+    "steps": [
+      {
+        "description": "Register and verify a business account, then log in twice to get two sessions A and B",
+        "testData": "ada@example.com with valid password",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Compare the CSRF tokens of the two sessions",
+        "testData": "N/A",
+        "expectedResult": "The two tokens are different"
+      },
+      {
+        "description": "Call logout with session A cookie but session B's CSRF token",
+        "testData": "Origin https://app.example.test; cookie A; X-CSRF-Token of B",
+        "expectedResult": "Request is refused with 403"
+      }
+    ]
+  },
+  "identity HTTP > CSRF (R-IAM-02) > rejects a foreign Origin and cross-site Sec-Fetch-Site, even on login": {
+    "steps": [
+      {
+        "description": "Send a login request with a foreign Origin",
+        "testData": "Origin https://evil.example; email a@b.co; password x",
+        "expectedResult": "Request is refused with 403"
+      },
+      {
+        "description": "Send a login request marked as cross-site",
+        "testData": "Sec-Fetch-Site cross-site; email a@b.co",
+        "expectedResult": "Request is refused with 403"
+      }
+    ]
+  },
+  "identity HTTP > CSRF (R-IAM-02) > rejects state-changing requests without the session-bound token": {
+    "steps": [
+      {
+        "description": "Register, verify and log in a business account",
+        "testData": "ada@example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Call logout with the session cookie but no CSRF token",
+        "testData": "Origin https://app.example.test; no X-CSRF-Token",
+        "expectedResult": "Response is 403 with error code CSRF_FAILED"
+      },
+      {
+        "description": "Call logout with a forged CSRF token",
+        "testData": "X-CSRF-Token: forged",
+        "expectedResult": "Response is 403"
+      }
+    ]
+  },
+  "identity HTTP > login > gives the same response for wrong password and unknown email, and verifies both": {
+    "steps": [
+      {
+        "description": "Register and verify a business account",
+        "testData": "ada@example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Log in with the right email and a wrong password",
+        "testData": "ada@example.com / nope-nope-nope",
+        "expectedResult": "Response is 401"
+      },
+      {
+        "description": "Log in with an unknown email",
+        "testData": "who@example.com / nope-nope-nope",
+        "expectedResult": "Response is 401"
+      },
+      {
+        "description": "Compare the two responses and the password verification count",
+        "testData": "N/A",
+        "expectedResult": "Response bodies are identical and exactly 2 password verifications were performed, so unknown users cost the same"
+      }
+    ]
+  },
+  "identity HTTP > login > issues a hardened __Host-sid cookie, a csrf token and the memberships": {
+    "steps": [
+      {
+        "description": "Register, verify and log in the business account",
+        "testData": "ada@example.com with valid password",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the Set-Cookie header",
+        "testData": "N/A",
+        "expectedResult": "Cookie is named __Host-sid with a 43 character id and has HttpOnly, Secure, SameSite=Lax and Path=/; Cache-Control is no-store"
+      },
+      {
+        "description": "Inspect the response body",
+        "testData": "N/A",
+        "expectedResult": "A csrfToken is present, the first membership has businessName Acme and role BUSINESS_OWNER, and the password never appears in the body"
+      }
+    ]
+  },
+  "identity HTTP > login > locks the account after 5 failures, even for the right password, without revealing it": {
+    "steps": [
+      {
+        "description": "Register and verify a business account",
+        "testData": "ada@example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Fail login 5 times, advancing time 16 minutes between attempts so the IP limiter is not triggered",
+        "testData": "ada@example.com / bad-bad-bad-bad",
+        "expectedResult": "Each attempt returns 401"
+      },
+      {
+        "description": "Check that the account is locked",
+        "testData": "N/A",
+        "expectedResult": "The account is recorded as locked"
+      },
+      {
+        "description": "Log in with the correct password",
+        "testData": "ada@example.com / valid password",
+        "expectedResult": "Response is 401 with code INVALID_CREDENTIALS, so the lock is not revealed"
+      }
+    ]
+  },
+  "identity HTTP > login > rate limits by IP with 429 and Retry-After": {
+    "steps": [
+      {
+        "description": "Send 3 failed logins from the same IP",
+        "testData": "x@example.com / bad-bad-bad-bad",
+        "expectedResult": "Each returns 401"
+      },
+      {
+        "description": "Send a fourth login attempt",
+        "testData": "x@example.com / bad-bad-bad-bad",
+        "expectedResult": "Response is 429 with a Retry-After header greater than 0"
+      }
+    ]
+  },
+  "identity HTTP > login > requires a verified email": {
+    "steps": [
+      {
+        "description": "Register a business account but do not verify the email",
+        "testData": "Business registration: name Ada, email Ada@Example.com, valid password, business Acme, agreement accepted version 1.0",
+        "expectedResult": "Registration accepted with 202"
+      },
+      {
+        "description": "Try to log in",
+        "testData": "ada@example.com / valid password",
+        "expectedResult": "Response is 403 with code EMAIL_NOT_VERIFIED"
+      }
+    ]
+  },
+  "identity HTTP > participant accounts (ADR-P001) > can verify later: sends a link on request, which verifies the address": {
+    "steps": [
+      {
+        "description": "Register a participant and log in through the participant portal",
+        "testData": "Kofi@Example.com, portal participant",
+        "expectedResult": "Login succeeds with 200"
+      },
+      {
+        "description": "Request a verification link without a session, then with a forged CSRF token",
+        "testData": "No cookie; then X-CSRF-Token: forged",
+        "expectedResult": "401 without session and 403 with forged token"
+      },
+      {
+        "description": "Request a verification link with a valid session",
+        "testData": "Valid cookie and CSRF token",
+        "expectedResult": "202 with status sent; one mail sent to kofi@example.com; a second immediate request gets 429"
+      },
+      {
+        "description": "Verify using the emailed token, then check the session",
+        "testData": "Token from the mail",
+        "expectedResult": "Verify returns 204 and session shows emailVerified true"
+      },
+      {
+        "description": "Request a verification link again",
+        "testData": "Valid cookie and CSRF token",
+        "expectedResult": "Response 200 with status already_verified"
+      }
+    ]
+  },
+  "identity HTTP > participant accounts (ADR-P001) > does not reveal accounts: a wrong password is a generic 401 on either portal": {
+    "steps": [
+      {
+        "description": "Register a participant",
+        "testData": "kofi@example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Log in with a wrong password on the business portal",
+        "testData": "kofi@example.com / wrong-wrong-wrong, portal business",
+        "expectedResult": "Response is 401 with code INVALID_CREDENTIALS"
+      }
+    ]
+  },
+  "identity HTTP > participant accounts (ADR-P001) > refuses a participant on the business portal, and a business owner on the participant portal": {
+    "steps": [
+      {
+        "description": "Register a participant and log in on the business portal",
+        "testData": "kofi@example.com, portal business",
+        "expectedResult": "Response is 409 with code WRONG_PORTAL and no cookie is set"
+      },
+      {
+        "description": "Log in without specifying a portal",
+        "testData": "kofi@example.com",
+        "expectedResult": "Treated as business portal: error code WRONG_PORTAL"
+      },
+      {
+        "description": "With a fresh system, register and verify a business owner, then log in on the participant portal",
+        "testData": "ada@example.com, portal participant",
+        "expectedResult": "Response is 409 with code WRONG_PORTAL"
+      }
+    ]
+  },
+  "identity HTTP > participant accounts (ADR-P001) > registers without a business and signs in through the participant portal": {
+    "steps": [
+      {
+        "description": "Register a participant with no business",
+        "testData": "Kofi@Example.com, name Kofi, valid password, agreement accepted",
+        "expectedResult": "Registration accepted"
+      },
+      {
+        "description": "Log in through the participant portal",
+        "testData": "kofi@example.com, portal participant",
+        "expectedResult": "Account type is PARTICIPANT, memberships is empty and activeMembershipId is null"
+      },
+      {
+        "description": "Fetch the session with the returned cookie",
+        "testData": "N/A",
+        "expectedResult": "Session returns 200, user accountType PARTICIPANT and active is null"
+      }
+    ]
+  },
+  "identity HTTP > participant accounts (ADR-P001) > rejects weak passwords with 422": {
+    "steps": [
+      {
+        "description": "Precondition: the system is in a clean state for this scenario",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Register a participant with a too short password",
+        "testData": "password: short",
+        "expectedResult": "Response is 422"
+      }
+    ]
+  },
+  "identity HTTP > participant accounts (ADR-P001) > requires the agreement and rejects a business name (strict schema)": {
+    "steps": [
+      {
+        "description": "Register a participant without the agreement",
+        "testData": "agreement omitted",
+        "expectedResult": "Response is 400"
+      },
+      {
+        "description": "Register a participant that includes a business name",
+        "testData": "businessName: Acme",
+        "expectedResult": "Response is 400 because the schema is strict"
+      }
+    ]
+  },
+  "identity HTTP > participant accounts (ADR-P001) > signs in without verifying the email, and reports it as unverified": {
+    "steps": [
+      {
+        "description": "Register a participant and do not verify",
+        "testData": "Kofi@Example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Log in through the participant portal",
+        "testData": "kofi@example.com, portal participant",
+        "expectedResult": "Login succeeds with 200"
+      },
+      {
+        "description": "Fetch the session",
+        "testData": "N/A",
+        "expectedResult": "Session shows emailVerified false"
+      }
+    ]
+  },
+  "identity HTTP > participant accounts (ADR-P001) > still requires a business to verify before it can sign in": {
+    "steps": [
+      {
+        "description": "Register a business account without verifying",
+        "testData": "Business registration: name Ada, email Ada@Example.com, valid password, business Acme, agreement accepted version 1.0",
+        "expectedResult": "Accepted"
+      },
+      {
+        "description": "Log in",
+        "testData": "ada@example.com / valid password",
+        "expectedResult": "Error code is EMAIL_NOT_VERIFIED"
+      }
+    ]
+  },
+  "identity HTTP > password reset > allows one request per address per minute and three an hour, known or not": {
+    "steps": [
+      {
+        "description": "Request a reset for an unknown address",
+        "testData": "ghost@example.com",
+        "expectedResult": "Response is 202"
+      },
+      {
+        "description": "Request again immediately",
+        "testData": "ghost@example.com",
+        "expectedResult": "Response is 429 with Retry-After greater than 0"
+      },
+      {
+        "description": "Wait 61 seconds and request twice more, waiting between",
+        "testData": "ghost@example.com",
+        "expectedResult": "Both are accepted with 202"
+      },
+      {
+        "description": "Wait 61 seconds and request a fourth time",
+        "testData": "ghost@example.com",
+        "expectedResult": "Response is 429 because three per hour is the limit"
+      }
+    ]
+  },
+  "identity HTTP > password reset > lets an unverified business back in, because the link proves the address": {
+    "steps": [
+      {
+        "description": "Register a business and confirm login is blocked",
+        "testData": "Business registration: name Ada, email Ada@Example.com, valid password, business Acme, agreement accepted version 1.0",
+        "expectedResult": "Login returns 403"
+      },
+      {
+        "description": "Request a password reset and use the emailed token",
+        "testData": "ada@example.com; new password a brand new passphrase 42",
+        "expectedResult": "Reset returns 200 with accountType BUSINESS"
+      },
+      {
+        "description": "Log in with the new password",
+        "testData": "ada@example.com / new password",
+        "expectedResult": "Login succeeds with 200"
+      }
+    ]
+  },
+  "identity HTTP > password reset > mails a link only for an existing account, with the same answer for every address": {
+    "steps": [
+      {
+        "description": "Register a participant",
+        "testData": "Kofi@Example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Request a reset for the known address, then for an unknown one a minute later",
+        "testData": "KOFI@example.com then nobody@example.com",
+        "expectedResult": "Both return 202 with identical bodies"
+      },
+      {
+        "description": "Check the mails sent",
+        "testData": "N/A",
+        "expectedResult": "Exactly one reset mail was sent, to kofi@example.com"
+      }
+    ]
+  },
+  "identity HTTP > password reset > rejects a malformed address": {
+    "steps": [
+      {
+        "description": "Precondition: the system is in a clean state for this scenario",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Request a password reset with an invalid email",
+        "testData": "not-an-email",
+        "expectedResult": "Response is 400"
+      }
+    ]
+  },
+  "identity HTTP > password reset > rejects a weak password without using up the link": {
+    "steps": [
+      {
+        "description": "Register a participant and request a reset link",
+        "testData": "kofi@example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Submit the token with a weak password",
+        "testData": "password: short",
+        "expectedResult": "Response is 422"
+      },
+      {
+        "description": "Submit the same token with a strong password",
+        "testData": "a brand new passphrase 42",
+        "expectedResult": "Reset succeeds with 200"
+      }
+    ]
+  },
+  "identity HTTP > password reset > rejects unknown, malformed and expired tokens": {
+    "steps": [
+      {
+        "description": "Submit an unknown 43 character token",
+        "testData": "token of 43 x characters",
+        "expectedResult": "Response is 400 with code INVALID_TOKEN"
+      },
+      {
+        "description": "Submit a too short token, then a request with no password",
+        "testData": "token: short; token without password",
+        "expectedResult": "Both responses are 400"
+      },
+      {
+        "description": "Wait 61 minutes and use the real emailed token",
+        "testData": "Real token after expiry",
+        "expectedResult": "Error code is INVALID_TOKEN"
+      }
+    ]
+  },
+  "identity HTTP > password reset > sets the new password, signs everyone out, and the link works once": {
+    "steps": [
+      {
+        "description": "Register a participant, log in, and request a reset",
+        "testData": "Kofi@Example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Reset the password with the emailed token",
+        "testData": "new password a brand new passphrase 42",
+        "expectedResult": "Response 200 with accountType PARTICIPANT; a password-changed mail goes to kofi@example.com"
+      },
+      {
+        "description": "Try old password, new password and the old session",
+        "testData": "Old and new passwords; old cookie",
+        "expectedResult": "Old password gives 401, new password gives 200, old session gives 401"
+      },
+      {
+        "description": "Reuse the reset token",
+        "testData": "another passphrase 77",
+        "expectedResult": "Response is 400 with code INVALID_TOKEN"
+      }
+    ]
+  },
+  "identity HTTP > register and verify > creates the account, mails a token and normalises the email": {
+    "steps": [
+      {
+        "description": "Register a business account",
+        "testData": "Business registration: name Ada, email Ada@Example.com, valid password, business Acme, agreement accepted version 1.0",
+        "expectedResult": "Response is 202 with status verification_sent"
+      },
+      {
+        "description": "Check the stored account and mail",
+        "testData": "N/A",
+        "expectedResult": "One mail is sent to ada@example.com (lower case) and the user is stored under the lower-case email"
+      }
+    ]
+  },
+  "identity HTTP > register and verify > rejects a business signup for an existing email with 409, keeping the first account": {
+    "steps": [
+      {
+        "description": "Register a business account",
+        "testData": "Business registration: name Ada, email Ada@Example.com, valid password, business Acme, agreement accepted version 1.0",
+        "expectedResult": "Accepted with 202"
+      },
+      {
+        "description": "Register again with the same email in different case and another password",
+        "testData": "ADA@example.com, another long passphrase",
+        "expectedResult": "Response is 409 with code EMAIL_TAKEN"
+      },
+      {
+        "description": "Check mails and accounts",
+        "testData": "N/A",
+        "expectedResult": "Only one verification mail was sent and only one user exists"
+      }
+    ]
+  },
+  "identity HTTP > register and verify > rejects a participant signup for an existing email and does not change the password": {
+    "steps": [
+      {
+        "description": "Register a participant",
+        "testData": "Pat, pat@example.com, valid password",
+        "expectedResult": "Accepted with 202"
+      },
+      {
+        "description": "Register again with the same email and a different password",
+        "testData": "pat@example.com / a different long passphrase 7",
+        "expectedResult": "Response is 409 with code EMAIL_TAKEN"
+      },
+      {
+        "description": "Log in with the original and then the rejected password",
+        "testData": "participant portal",
+        "expectedResult": "Original password gives 200; the new password gives 401"
+      }
+    ]
+  },
+  "identity HTTP > register and verify > rejects unknown keys (strict schema)": {
+    "steps": [
+      {
+        "description": "Precondition: the system is in a clean state for this scenario",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Register with an extra role field",
+        "testData": "Business registration: name Ada, email Ada@Example.com, valid password, business Acme, agreement accepted version 1.0, role: admin",
+        "expectedResult": "Response is 400"
+      }
+    ]
+  },
+  "identity HTTP > register and verify > rejects weak and breached passwords with 422": {
+    "steps": [
+      {
+        "description": "Register with a too short password",
+        "testData": "password: short",
+        "expectedResult": "Response is 422"
+      },
+      {
+        "description": "Register with a known breached password",
+        "testData": "password1234567",
+        "expectedResult": "Response is 422"
+      },
+      {
+        "description": "Check accounts",
+        "testData": "N/A",
+        "expectedResult": "No account was created"
+      }
+    ]
+  },
+  "identity HTTP > register and verify > requires the agreement to be accepted (R-PRV-01)": {
+    "steps": [
+      {
+        "description": "Register without the agreement",
+        "testData": "agreement omitted",
+        "expectedResult": "Response is 400"
+      },
+      {
+        "description": "Register with agreement not accepted",
+        "testData": "accepted false, version 1.0",
+        "expectedResult": "Response is 400"
+      },
+      {
+        "description": "Register with agreement missing a version",
+        "testData": "accepted true, no version",
+        "expectedResult": "Response is 400; no accounts created"
+      }
+    ]
+  },
+  "identity HTTP > register and verify > verification tokens are single-use and expire": {
+    "steps": [
+      {
+        "description": "Register and verify with the mailed token",
+        "testData": "Token from mail",
+        "expectedResult": "Verification returns 204"
+      },
+      {
+        "description": "Reuse the same token",
+        "testData": "Same token",
+        "expectedResult": "Response is 400"
+      },
+      {
+        "description": "Register a second account and wait 25 hours",
+        "testData": "b@example.com",
+        "expectedResult": "Registered with 202"
+      },
+      {
+        "description": "Use the second token after expiry",
+        "testData": "Token from second mail",
+        "expectedResult": "Response is 400"
+      }
+    ]
+  },
+  "identity HTTP > resend verification > allows one resend per address per minute, with Retry-After": {
+    "steps": [
+      {
+        "description": "Register an unverified business",
+        "testData": "Business registration: name Ada, email Ada@Example.com, valid password, business Acme, agreement accepted version 1.0",
+        "expectedResult": "Accepted"
+      },
+      {
+        "description": "Request resend twice in a row",
+        "testData": "ada@example.com",
+        "expectedResult": "First is 202; second is 429 with Retry-After greater than 0"
+      },
+      {
+        "description": "Wait 61 seconds and request again",
+        "testData": "ada@example.com",
+        "expectedResult": "Response is 202"
+      }
+    ]
+  },
+  "identity HTTP > resend verification > answers the same and sends nothing for unknown and already verified addresses": {
+    "steps": [
+      {
+        "description": "Register and verify a business",
+        "testData": "Business registration: name Ada, email Ada@Example.com, valid password, business Acme, agreement accepted version 1.0",
+        "expectedResult": "Verified"
+      },
+      {
+        "description": "Request a resend for an unknown address, then for the verified one a minute later",
+        "testData": "nobody@example.com; ada@example.com",
+        "expectedResult": "Both return 202"
+      },
+      {
+        "description": "Compare responses and mails sent",
+        "testData": "N/A",
+        "expectedResult": "Bodies are identical and only the original registration mail was sent"
+      }
+    ]
+  },
+  "identity HTTP > resend verification > limits an address to three resends an hour, known or not": {
+    "steps": [
+      {
+        "description": "Request resends for an unknown address three times, waiting 61 seconds between",
+        "testData": "ghost@example.com",
+        "expectedResult": "Each is accepted with 202"
+      },
+      {
+        "description": "Request a fourth resend",
+        "testData": "ghost@example.com",
+        "expectedResult": "Response is 429"
+      }
+    ]
+  },
+  "identity HTTP > resend verification > rejects a malformed address": {
+    "steps": [
+      {
+        "description": "Precondition: the system is in a clean state for this scenario",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Request a resend with an invalid email",
+        "testData": "not-an-email",
+        "expectedResult": "Response is 400"
+      }
+    ]
+  },
+  "identity HTTP > resend verification > sends a fresh working link to an unverified address": {
+    "steps": [
+      {
+        "description": "Register an unverified business and wait 61 seconds",
+        "testData": "Business registration: name Ada, email Ada@Example.com, valid password, business Acme, agreement accepted version 1.0",
+        "expectedResult": "Accepted"
+      },
+      {
+        "description": "Request a resend with a differently cased email",
+        "testData": "ADA@example.com",
+        "expectedResult": "Response is 202"
+      },
+      {
+        "description": "Check the mails",
+        "testData": "N/A",
+        "expectedResult": "Two mails exist; the second goes to ada@example.com with a token different from the first"
+      },
+      {
+        "description": "Verify with the new token",
+        "testData": "New token",
+        "expectedResult": "Verification returns 204"
+      }
+    ]
+  },
+  "identity HTTP > sessions > GET /session needs a valid cookie": {
+    "steps": [
+      {
+        "description": "Request the session with no cookie",
+        "testData": "N/A",
+        "expectedResult": "Response is 401"
+      },
+      {
+        "description": "Request the session with a garbage cookie",
+        "testData": "__Host-sid=garbage",
+        "expectedResult": "Response is 401"
+      }
+    ]
+  },
+  "identity HTTP > sessions > logout revokes the session immediately": {
+    "steps": [
+      {
+        "description": "Register, verify and log in",
+        "testData": "ada@example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Log out with cookie and CSRF token",
+        "testData": "Valid cookie, valid CSRF token",
+        "expectedResult": "Response is 204"
+      },
+      {
+        "description": "Fetch the session with the old cookie",
+        "testData": "Same cookie",
+        "expectedResult": "Response is 401"
+      }
+    ]
+  },
+  "identity HTTP > sessions > returns the user, active tenant derived from the membership, and the csrf token": {
+    "steps": [
+      {
+        "description": "Register, verify and log in",
+        "testData": "ada@example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Fetch the session",
+        "testData": "Valid cookie",
+        "expectedResult": "Response 200 with user name Ada, email ada@example.com, emailVerified true, accountType BUSINESS; active role BUSINESS_OWNER and csrfToken equals the login token"
+      }
+    ]
+  },
+  "identity HTTP > sessions > expires after 30 minutes idle, but activity extends it": {
+    "steps": [
+      {
+        "description": "Log in",
+        "testData": "ada@example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Wait just under 30 minutes and fetch the session",
+        "testData": "Idle time 29 minutes",
+        "expectedResult": "Response is 200"
+      },
+      {
+        "description": "Wait just under 30 minutes again and fetch the session",
+        "testData": "Idle time 29 minutes since last touch",
+        "expectedResult": "Response is 200 because activity extended the session"
+      },
+      {
+        "description": "Wait over 30 minutes without activity and fetch the session",
+        "testData": "30 minutes and 1 second",
+        "expectedResult": "Response is 401"
+      }
+    ]
+  },
+  "identity HTTP > sessions > expires at the 12 hour absolute limit regardless of activity": {
+    "steps": [
+      {
+        "description": "Log in",
+        "testData": "ada@example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Keep using the session every 29 minutes until the 12 hour limit",
+        "testData": "Fetch session repeatedly",
+        "expectedResult": "Session works until the absolute limit"
+      },
+      {
+        "description": "Fetch the session after the limit",
+        "testData": "One more interval",
+        "expectedResult": "Response is 401 despite continuous activity"
+      }
+    ]
+  },
+  "identity HTTP > tenant switching (R-TEN-12) > refuses a membership the user does not hold": {
+    "steps": [
+      {
+        "description": "Register, verify and log in",
+        "testData": "ada@example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Switch tenant to a membership id the user does not own",
+        "testData": "membershipId 0197a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "expectedResult": "Response is 403"
+      }
+    ]
+  },
+  "identity HTTP > tenant switching (R-TEN-12) > rotates the cookie and csrf token and revokes the old session": {
+    "steps": [
+      {
+        "description": "Register, verify and log in; note the first membership id",
+        "testData": "ada@example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Switch tenant to that membership",
+        "testData": "Valid cookie and CSRF token",
+        "expectedResult": "Response 200; new cookie differs from the old and new CSRF token differs from the old"
+      },
+      {
+        "description": "Fetch the session with the old, then the new cookie",
+        "testData": "Old and new cookies",
+        "expectedResult": "Old cookie gives 401; new cookie gives 200"
+      }
+    ]
+  }
+}

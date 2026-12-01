@@ -1,0 +1,204 @@
+{
+  "mapping > names the kind of campaign the way visitors see it": {
+    "steps": [
+      {
+        "description": "Convert campaign rows with archetypes quiz, survey, giveaway, poll and vote to their public form",
+        "testData": "Archetypes: quiz, survey, giveaway, poll, vote",
+        "expectedResult": "The public type equals the archetype in each case"
+      },
+      {
+        "description": "Ask which archetypes a public type filter covers",
+        "testData": "Types giveaway, quiz, poll, vote",
+        "expectedResult": "Each type maps to a list containing only itself"
+      }
+    ]
+  },
+  "mapping > shows a prize value with its name, or the name alone, or nothing": {
+    "steps": [
+      {
+        "description": "Map a campaign whose prize has a name and a value",
+        "testData": "Grand prize, value GH₵ 5,000",
+        "expectedResult": "Prize shows label Grand prize and value GH₵ 5,000"
+      },
+      {
+        "description": "Map a prize with a name but empty value",
+        "testData": "Coffee hamper, empty value",
+        "expectedResult": "Prize shows label Prize and value Coffee hamper"
+      },
+      {
+        "description": "Map a prize with empty name and value, and a campaign without a prize",
+        "testData": "Empty strings; no prize",
+        "expectedResult": "No prize property is present"
+      }
+    ]
+  },
+  "mapping > adds every prize tier and the start to one campaign's page, and nothing else": {
+    "steps": [
+      {
+        "description": "Build the detail view for a campaign with one prize tier and a start date",
+        "testData": "Tier: Grand, 5,000, 1 winner, Cash; start 2026-11-01T00:00:00Z",
+        "expectedResult": "Prizes equal the tier and startsAt is 2026-11-01T00:00:00.000Z"
+      },
+      {
+        "description": "Build the detail view for a campaign with no prizes or start",
+        "testData": "Default row",
+        "expectedResult": "Prizes are empty and startsAt is null"
+      },
+      {
+        "description": "Compare the detail fields to the list fields",
+        "testData": "N/A",
+        "expectedResult": "Detail has exactly the list fields plus pool, prizes and startsAt"
+      }
+    ]
+  },
+  "mapping > shows a prize pool with each share and the seats left, and lists it as the prize": {
+    "steps": [
+      {
+        "description": "Map a campaign with a points pool and participants",
+        "testData": "Pool: POINTS, 10,000, max 100 participants; 40 joined",
+        "expectedResult": "Pool shows label 10,000 points, share 100 points, joined 40, spots left 60"
+      },
+      {
+        "description": "Check the list view prize",
+        "testData": "Same campaign",
+        "expectedResult": "Prize is label Prize pool, value 10,000 points"
+      },
+      {
+        "description": "Build the detail for a campaign without a pool",
+        "testData": "Default row",
+        "expectedResult": "Pool is null"
+      }
+    ]
+  },
+  "mapping > gives only public fields, with the end as an ISO instant": {
+    "steps": [
+      {
+        "description": "Convert a campaign row to the public list item",
+        "testData": "Campaign 2, ending 2 hours after 2026-11-14T12:00:00Z",
+        "expectedResult": "Fields are exactly businessName, endsAt, id, slug, summary, timeZone, title, type"
+      },
+      {
+        "description": "Check the end time",
+        "testData": "N/A",
+        "expectedResult": "endsAt is 2026-11-14T14:00:00.000Z"
+      }
+    ]
+  },
+  "cursor > round-trips and rejects anything else": {
+    "steps": [
+      {
+        "description": "Encode and decode a cursor",
+        "testData": "End 2026-11-14T12:00:00Z; id 00000000-0000-4000-8000-000000000001",
+        "expectedResult": "Decoded cursor equals the original"
+      },
+      {
+        "description": "Decode invalid cursors",
+        "testData": "Empty string; not-base64!; encoded empty object; encoded object with non-date values",
+        "expectedResult": "Each is rejected with a not valid error"
+      }
+    ]
+  },
+  "discovery service > returns one page and a cursor that continues exactly after it": {
+    "steps": [
+      {
+        "description": "Request the first page of a list with more campaigns than the page size",
+        "testData": "Page size plus 5 campaigns",
+        "expectedResult": "First page has page-size items and a next cursor"
+      },
+      {
+        "description": "Request the next page with that cursor",
+        "testData": "Cursor from first page",
+        "expectedResult": "Remaining 5 campaigns in order and no further cursor"
+      },
+      {
+        "description": "Check how many rows were asked from the repository",
+        "testData": "N/A",
+        "expectedResult": "Page size plus 1 requested"
+      }
+    ]
+  },
+  "discovery service > ends without a cursor when everything fits": {
+    "steps": [
+      {
+        "description": "List with only two campaigns",
+        "testData": "campaign-1 and campaign-2",
+        "expectedResult": "N/A"
+      },
+      {
+        "description": "Inspect the result",
+        "testData": "N/A",
+        "expectedResult": "Both items returned in order and nextCursor is null"
+      }
+    ]
+  },
+  "discovery service > passes the search and the kind to the repository, including polls and votes": {
+    "steps": [
+      {
+        "description": "List with a search and a type",
+        "testData": "q: coffee; type: giveaway",
+        "expectedResult": "Repository receives q coffee, archetypes giveaway and the current time"
+      },
+      {
+        "description": "List type poll and type vote",
+        "testData": "type: poll; type: vote",
+        "expectedResult": "Repository receives archetypes poll and vote respectively"
+      }
+    ]
+  },
+  "discovery service > answers 400 for a cursor it did not make": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: List with a garbage cursor",
+        "testData": "cursor: garbage",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "Request fails with status 400 and code INVALID_CURSOR"
+      }
+    ]
+  },
+  "public HTTP > needs no session and is cacheable, with no cookies set": {
+    "steps": [
+      {
+        "description": "Call GET public campaigns without logging in",
+        "testData": "One campaign with prize Prize value 100",
+        "expectedResult": "Status 200"
+      },
+      {
+        "description": "Inspect the headers and body",
+        "testData": "N/A",
+        "expectedResult": "Cache-Control is public, s-maxage=30, stale-while-revalidate=300; no Set-Cookie; body has nextCursor null and item campaign-1 with prize value 100"
+      }
+    ]
+  },
+  "public HTTP > validates the query and rejects unknown keys and bad values": {
+    "steps": [
+      {
+        "description": "Call the list with invalid queries",
+        "testData": "type=hologram; q of 101 characters; cursor of 301 characters; tenantId=abc; limit=5",
+        "expectedResult": "Each returns status 400"
+      },
+      {
+        "description": "Call with a garbage cursor",
+        "testData": "cursor=garbage",
+        "expectedResult": "Error code is INVALID_CURSOR"
+      }
+    ]
+  },
+  "public HTTP > is read-only": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: POST to the public campaigns endpoint",
+        "testData": "Empty body",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "Status 404"
+      }
+    ]
+  }
+}

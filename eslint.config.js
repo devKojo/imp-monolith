@@ -49,6 +49,11 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    // Repo-level CLI scripts (e.g. scripts/zephyr) run in Node.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     // R-STK-05: unsafe raw queries banned. R-TEN-03: platformDb/systemDb only where allowed.
     files: ['apps/api/**/*.ts'],
     rules: { 'no-restricted-syntax': ['error', ...unsafeRawQueryBans] },

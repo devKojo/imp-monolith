@@ -1,0 +1,30 @@
+{
+  "templates client > reads the list of built-in types with a plain GET": {
+    "steps": [
+      {
+        "description": "Call list on the templates client",
+        "testData": "Fetcher returns one item id t, slug quiz",
+        "expectedResult": "N/A"
+      },
+      {
+        "description": "Check result and request",
+        "testData": "N/A",
+        "expectedResult": "Items equal id t slug quiz; one call GET /api/v1/templates"
+      }
+    ]
+  },
+  "templates client > throws failures as ApiError": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Call list when the server answers 403 FORBIDDEN",
+        "testData": "Error message no",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "Call fails with an ApiError"
+      }
+    ]
+  }
+}

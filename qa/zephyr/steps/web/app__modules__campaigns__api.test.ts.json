@@ -1,0 +1,150 @@
+{
+  "client > lists without a CSRF header": {
+    "steps": [
+      {
+        "description": "Set up the campaigns client with a reply containing one campaign",
+        "testData": "items: [{ id: c1 }]",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "List the campaigns",
+        "testData": "N/A",
+        "expectedResult": "Result is [{ id: c1 }]"
+      },
+      {
+        "description": "Check the request",
+        "testData": "N/A",
+        "expectedResult": "It is GET /api/v1/campaigns with no headers"
+      }
+    ]
+  },
+  "client > sends the CSRF token and the version on every state-changing call": {
+    "steps": [
+      {
+        "description": "Set up the campaigns client",
+        "testData": "CSRF token: tok",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Create, update, launch (v4), pause (v5), resume (v6), end (v7), cancel, republish, return to draft (v7), archive (v8), unarchive (v9), duplicate and delete campaign c1",
+        "testData": "campaign id c1",
+        "expectedResult": "13 calls are made"
+      },
+      {
+        "description": "Check methods and addresses",
+        "testData": "N/A",
+        "expectedResult": "POST /api/v1/campaigns, PUT /c1, POST launch, pause, resume, end, cancel, republish, return-to-draft, archive, unarchive, duplicate, and DELETE /c1"
+      },
+      {
+        "description": "Check headers and bodies",
+        "testData": "N/A",
+        "expectedResult": "Every call has X-CSRF-Token tok; launch, pause, resume and end bodies carry expectedVersion 4, 5, 6 and 7"
+      }
+    ]
+  },
+  "client > turns a failed call into an ApiError with the API code": {
+    "steps": [
+      {
+        "description": "Set up a client whose server call fails",
+        "testData": "status 422, code PREFLIGHT_FAILED, message Not ready, details failed: title",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch campaign c1",
+        "testData": "version 1, token tok",
+        "expectedResult": "The call is rejected"
+      },
+      {
+        "description": "Check the error",
+        "testData": "N/A",
+        "expectedResult": "It is an ApiError with status 422 and code PREFLIGHT_FAILED"
+      }
+    ]
+  },
+  "messages and roles > has a specific line for each failure people can act on": {
+    "steps": [
+      {
+        "description": "Create an API error for each known code",
+        "testData": "VERSION_CONFLICT, CAMPAIGN_LOCKED, CAMPAIGN_STATE, CAMPAIGN_HAS_PARTICIPANTS, PREFLIGHT_FAILED, FORBIDDEN, NETWORK",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Look up the message for each",
+        "testData": "N/A",
+        "expectedResult": "Keys are cmp.error.conflict, locked, state, hasParticipants, checks, forbidden, offline"
+      },
+      {
+        "description": "Look up an unknown code",
+        "testData": "SOMETHING_ELSE",
+        "expectedResult": "Key is cmp.error.generic"
+      }
+    ]
+  },
+  "messages and roles > offers actions only to the roles the server allows": {
+    "steps": [
+      {
+        "description": "Check manage and operate permission for owner, administrator and campaign manager",
+        "testData": "BUSINESS_OWNER, BUSINESS_ADMINISTRATOR, CAMPAIGN_MANAGER",
+        "expectedResult": "Both true for all three"
+      },
+      {
+        "description": "Check a campaign operator",
+        "testData": "CAMPAIGN_OPERATOR",
+        "expectedResult": "Manage false, operate true"
+      },
+      {
+        "description": "Check analyst, moderator, empty and missing roles",
+        "testData": "ANALYST, MODERATOR, empty string, undefined",
+        "expectedResult": "Both false"
+      }
+    ]
+  },
+  "save body > sends fields without ids or machine names, and the quiz settings only when there are some": {
+    "steps": [
+      {
+        "description": "Prepare a campaign with one required email field",
+        "testData": "field: kind email, key email, label Email, required true",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Build the save body",
+        "testData": "N/A",
+        "expectedResult": "Field has kind, label, helper, required, options and correctIndex only (no id or key); settings are quiz null, ballot null, pool null"
+      },
+      {
+        "description": "Build with a points prize pool",
+        "testData": "POINTS, amount 1000, maxParticipants 10",
+        "expectedResult": "Prizes are empty and settings carry the pool"
+      },
+      {
+        "description": "Build with quiz settings",
+        "testData": "timeLimitMinutes 10, passPercent 80, maxAttempts 3",
+        "expectedResult": "Settings carry that quiz; ballot and pool null"
+      }
+    ]
+  },
+  "save body > sends the version that was read, the trimmed title, and prizes without client ids": {
+    "steps": [
+      {
+        "description": "Prepare a campaign",
+        "testData": "title: '  Black Friday ', version 4, templateId t1, endAt 2026-12-01T12:00:00.000Z, prize Grand 1,000 x2 winners",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Build the save body",
+        "testData": "N/A",
+        "expectedResult": "expectedVersion 4, title Black Friday, templateId t1, startAt null, endAt kept"
+      },
+      {
+        "description": "Check the prize",
+        "testData": "N/A",
+        "expectedResult": "No client id; keys are amountMinor, currency, description, kind, name, rankFrom, rankTo, selection, valueLabel, winners"
+      },
+      {
+        "description": "Check legacy prize reward",
+        "testData": "N/A",
+        "expectedResult": "Kind ITEM, amountMinor null, currency null"
+      }
+    ]
+  }
+}

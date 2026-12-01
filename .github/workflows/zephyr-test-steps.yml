@@ -1,0 +1,45 @@
+# Writes test steps, input data and expected results onto the existing Zephyr test cases.
+# Never creates test cases. Safe to re-run: steps are overwritten, not appended.
+#
+# Pull requests that touch the steps or the script run a DRY RUN (nothing is written).
+# To write, run this workflow manually from main with "write" ticked.
+name: Zephyr test steps
+
+on:
+  pull_request:
+    paths:
+      - qa/zephyr/steps/**
+      - scripts/zephyr/**
+      - .github/workflows/zephyr-test-steps.yml
+  workflow_dispatch:
+    inputs:
+      write:
+        description: Write the steps to Zephyr (leave off for a dry run)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zephyr-test-steps
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync test steps to Zephyr
+    # Secrets are not available to pull requests from forks.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sync steps
+        env:
+          ZEPHYR_TOKEN: ${{ secrets.ZYPHER_TEST_API }}
+          ZEPHYR_PROJECT_KEY: ${{ vars.ZEPHYR_PROJECT_KEY }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.write && 'false' || 'true' }}
+        run: node scripts/zephyr/sync-test-steps.mjs

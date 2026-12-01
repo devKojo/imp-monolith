@@ -1,0 +1,58 @@
+{
+  "scamScore > is zero with no reports": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Score an empty report list",
+        "testData": "No reports",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "0"
+      }
+    ]
+  },
+  "scamScore > starts from the worst reason": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Score two reports from the same reporter",
+        "testData": "Severity 50 and 80, reporter a",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "80"
+      }
+    ]
+  },
+  "scamScore > adds ten for each further person, and counts one person once": {
+    "steps": [
+      {
+        "description": "Score two reports from different people",
+        "testData": "Severity 50 from a and 50 from b",
+        "expectedResult": "60"
+      },
+      {
+        "description": "Score three reports from one person",
+        "testData": "Severity 50, reporter a three times",
+        "expectedResult": "50"
+      }
+    ]
+  },
+  "scamScore > caps at 100": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Score 20 reports from 20 people",
+        "testData": "Severity 80 each",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "100"
+      }
+    ]
+  }
+}

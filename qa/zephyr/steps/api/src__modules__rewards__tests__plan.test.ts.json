@@ -1,0 +1,170 @@
+{
+  "expandSlots > gives 1st, 2nd and 3rd to 4th from winner counts alone": {
+    "steps": [
+      {
+        "description": "Define three prizes by position with no explicit placings",
+        "testData": "first (1 winner), second (1 winner), rest (2 winners)",
+        "expectedResult": "Prizes are defined"
+      },
+      {
+        "description": "Expand them into individual places",
+        "testData": "Same prizes",
+        "expectedResult": "Places are first=1, second=2, rest=3 (slot 1) and rest=4 (slot 2)"
+      }
+    ]
+  },
+  "expandSlots > honours an explicit placing range": {
+    "steps": [
+      {
+        "description": "Define prizes with explicit placings",
+        "testData": "top places 1 to 1; next places 2 to 5",
+        "expectedResult": "Prizes are defined"
+      },
+      {
+        "description": "Expand them into places",
+        "testData": "Same prizes",
+        "expectedResult": "Ranks are 1, 2, 3, 4, 5 and the 'next' prize has 4 places"
+      }
+    ]
+  },
+  "rankEntrants > orders by score, then who finished first, then user id (never random)": {
+    "steps": [
+      {
+        "description": "List four entrants with score and finish time",
+        "testData": "c score 8 at 5s; b score 9 at 9s; a score 9 at 9s; d score 9 at 1s",
+        "expectedResult": "Entrants are ready"
+      },
+      {
+        "description": "Rank them",
+        "testData": "Same",
+        "expectedResult": "Order is d, a, b, c: highest score first, earlier finish next, then user id"
+      }
+    ]
+  },
+  "rankingPlan > awards the best people the places in order": {
+    "steps": [
+      {
+        "description": "Define a first and a second prize of 1000 minor units cash in GHS",
+        "testData": "Prizes first, second",
+        "expectedResult": "Prizes defined"
+      },
+      {
+        "description": "Build the ranking award plan for three entrants",
+        "testData": "x score 5, y score 9, z score 7",
+        "expectedResult": "y gets first (rank 1), z gets second (rank 2)"
+      },
+      {
+        "description": "Check the first award",
+        "testData": "First award",
+        "expectedResult": "Kind CASH, amount 1000, currency GHS, source RANKING"
+      }
+    ]
+  },
+  "rankingPlan > leaves a place empty when there are too few entrants": {
+    "steps": [
+      {
+        "description": "Build the plan with a single entrant for two prizes",
+        "testData": "only, score 3",
+        "expectedResult": "Only one award is made"
+      },
+      {
+        "description": "Build the plan with no entrants",
+        "testData": "Empty list",
+        "expectedResult": "No awards"
+      }
+    ]
+  },
+  "drawPlan > gives the drawn people the places in order, without ranks": {
+    "steps": [
+      {
+        "description": "Define one prize with 2 winners",
+        "testData": "Prize p, 2 winners",
+        "expectedResult": "Prize defined"
+      },
+      {
+        "description": "Build the draw plan from the drawn order",
+        "testData": "u3, u1, u2",
+        "expectedResult": "Awards are u3 in slot 1 and u1 in slot 2, with no rank; u2 receives nothing"
+      }
+    ]
+  },
+  "poolPlan > gives every participant the same whole share, once": {
+    "steps": [
+      {
+        "description": "Define a money pool",
+        "testData": "1000 GHS shared by a maximum of 3 participants",
+        "expectedResult": "Pool defined"
+      },
+      {
+        "description": "Build the plan for participants listed b, a, a, c",
+        "testData": "b, a, a, c",
+        "expectedResult": "One award each for a, b, c (duplicates ignored)"
+      },
+      {
+        "description": "Check each award",
+        "testData": "Awards",
+        "expectedResult": "Each is 333 minor units, kind CASH, with no prize id"
+      }
+    ]
+  },
+  "poolPlan > is a points award for a points pool": {
+    "steps": [
+      {
+        "description": "Define a points pool",
+        "testData": "100 points shared by a maximum of 4 participants",
+        "expectedResult": "Pool defined"
+      },
+      {
+        "description": "Build the plan for one participant",
+        "testData": "u",
+        "expectedResult": "Award is POINTS of 25 with no currency, source POOL"
+      }
+    ]
+  },
+  "selectionOf > defaults by campaign type": {
+    "steps": [
+      {
+        "description": "Ask how winners are chosen for a quiz with one prize",
+        "testData": "Archetype QUIZ, one cash prize, no pool",
+        "expectedResult": "Selection is RANKING"
+      },
+      {
+        "description": "Ask for a giveaway with one prize",
+        "testData": "Archetype GIVEAWAY",
+        "expectedResult": "Selection is DRAW"
+      }
+    ]
+  },
+  "selectionOf > shares a pool equally": {
+    "steps": [
+      {
+        "description": "Ask how winners are chosen for a survey with a points pool and no prizes",
+        "testData": "SURVEY, 10 points, max 2 participants",
+        "expectedResult": "Selection is POOL"
+      }
+    ]
+  },
+  "selectionOf > has nothing to settle when tiers go to the first to qualify": {
+    "steps": [
+      {
+        "description": "Ask for a quiz whose prize is selected by completion",
+        "testData": "QUIZ, prize with selection COMPLETION",
+        "expectedResult": "Result is not ok, with reason AS_QUALIFIED"
+      }
+    ]
+  },
+  "selectionOf > refuses what cannot be settled in one step": {
+    "steps": [
+      {
+        "description": "Ask for a quiz with no prizes and no pool",
+        "testData": "QUIZ, no prizes",
+        "expectedResult": "Not ok, reason NO_PRIZES"
+      },
+      {
+        "description": "Ask for a quiz where one prize is DRAW and another RANKING",
+        "testData": "Prize a DRAW, prize b RANKING",
+        "expectedResult": "Not ok, reason MIXED"
+      }
+    ]
+  }
+}

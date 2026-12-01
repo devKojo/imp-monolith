@@ -1,0 +1,26 @@
+{
+  "SmtpMailer > sends the verification link built from the public URL": {
+    "steps": [
+      {
+        "description": "Set up the mailer with a fake transport",
+        "testData": "host smtp.gmail.com, port 465, secure, from IMP <sender@gmail.test>, public URL https://imp.example.test/, valid app password",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Send a verification email",
+        "testData": "to pat@example.com, token tok/en+1",
+        "expectedResult": "One message is sent"
+      },
+      {
+        "description": "Check the message",
+        "testData": "N/A",
+        "expectedResult": "To is pat@example.com, from is IMP <sender@gmail.test>"
+      },
+      {
+        "description": "Check the body link",
+        "testData": "N/A",
+        "expectedResult": "Text contains https://imp.example.test/verify-email?token=tok%2Fen%2B1"
+      }
+    ]
+  }
+}

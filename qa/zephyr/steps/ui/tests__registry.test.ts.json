@@ -1,0 +1,91 @@
+{
+  "component workbench rule (UI-GOV-02) > every component file has a registry entry and every entry a file": {
+    "steps": [
+      {
+        "description": "List component files in the UI kit components folder",
+        "testData": "All .vue files",
+        "expectedResult": "Names collected"
+      },
+      {
+        "description": "Compare with the gallery registry entries",
+        "testData": "Registry names",
+        "expectedResult": "Sorted lists match exactly"
+      }
+    ]
+  },
+  "component workbench rule (UI-GOV-02) > every component has a gallery demo block": {
+    "steps": [
+      {
+        "description": "Read all gallery demo sources",
+        "testData": "Demo files",
+        "expectedResult": "Sources loaded"
+      },
+      {
+        "description": "Look for a GalleryBlock for each registry entry",
+        "testData": "Each component name",
+        "expectedResult": "No component is missing a demo block"
+      }
+    ]
+  },
+  "component workbench rule (UI-GOV-02) > every entry documents states, accessibility and spec references": {
+    "steps": [
+      {
+        "description": "For each registry entry check states",
+        "testData": "states list",
+        "expectedResult": "At least one state documented"
+      },
+      {
+        "description": "Check accessibility note and spec references",
+        "testData": "a11y text; specRefs",
+        "expectedResult": "Accessibility note longer than 10 characters and at least one spec reference"
+      },
+      {
+        "description": "Check category",
+        "testData": "category",
+        "expectedResult": "Category is one of the known categories"
+      }
+    ]
+  },
+  "component workbench rule (UI-GOV-02) > the generated catalogue and composition are up to date": {
+    "steps": [
+      {
+        "description": "Run the catalogue build script in check mode",
+        "testData": "build-catalogue --check",
+        "expectedResult": "Script runs"
+      },
+      {
+        "description": "Check outcome",
+        "testData": "N/A",
+        "expectedResult": "Script reports ok (catalogue and composition not stale)"
+      }
+    ]
+  },
+  "reuse over duplication > shared building blocks are actually reused": {
+    "steps": [
+      {
+        "description": "Count how many components use each shared block",
+        "testData": "UiFormField, UiButton, UiDialog, UiProgress, UiIcon",
+        "expectedResult": "Counts obtained"
+      },
+      {
+        "description": "Check minimum reuse",
+        "testData": "N/A",
+        "expectedResult": "UiFormField 3 or more, UiButton 10 or more, UiDialog 3 or more, UiProgress 3 or more, UiIcon 10 or more"
+      }
+    ]
+  },
+  "reuse over duplication > raw <button> and <input> live only in the components that own that pattern": {
+    "steps": [
+      {
+        "description": "Read each component template excluding styles",
+        "testData": "All component files",
+        "expectedResult": "Templates loaded"
+      },
+      {
+        "description": "Look for raw button and input elements",
+        "testData": "Allowed button owners such as UiButton, UiTabs; input owners such as UiTextInput, UiCheckbox",
+        "expectedResult": "No component outside the allowed owner lists uses a raw button or input"
+      }
+    ]
+  }
+}

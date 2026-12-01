@@ -1,0 +1,103 @@
+{
+  "survey API end to end (real guards, real PostgreSQL) > shows visitors the facts without any question": {
+    "steps": [
+      {
+        "description": "The business launches a survey with three questions, two required",
+        "testData": "Q1 choice: How did you hear about us? (Friend, Radio, Online), required; Q2 likert: The service was easy to use., required; Q3 long text: Anything else to tell us?, optional",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "A visitor with no session requests the public survey info",
+        "testData": "Title: Public facts",
+        "expectedResult": "Status 200, cache-control is public, s-maxage=30, stale-while-revalidate=300, and no cookie is set"
+      },
+      {
+        "description": "Inspect the info body",
+        "testData": "N/A",
+        "expectedResult": "Shows title, business name, questionCount 3, requiredCount 2, estimatedMinutes 2; the question text How did you hear is not present"
+      },
+      {
+        "description": "Request an unknown survey and the public campaign page",
+        "testData": "Slug no-such-survey-aaaaaa; the launched slug",
+        "expectedResult": "Unknown survey returns 404; the public campaign page reports type survey"
+      }
+    ]
+  },
+  "survey API end to end (real guards, real PostgreSQL) > lets a participant answer, change answers, clear an optional one, and submit": {
+    "steps": [
+      {
+        "description": "Ama starts a response to a launched survey, then starts again",
+        "testData": "Title: Take it",
+        "expectedResult": "Questions are listed in order, answers are empty and submittedAt is null; starting again returns the same response id"
+      },
+      {
+        "description": "Ama answers question 1 and then changes the answer",
+        "testData": "choiceIndex 1 then 2",
+        "expectedResult": "Both return 204"
+      },
+      {
+        "description": "Send invalid answers",
+        "testData": "choiceIndex 3 on Q1; text on a choice; choiceIndex 5 on a rating; choiceIndex 0 on text; unknown question id",
+        "expectedResult": "Each is rejected with 422"
+      },
+      {
+        "description": "Save an optional text answer, then try to submit with the required rating unanswered",
+        "testData": "text Great job (with spaces)",
+        "expectedResult": "Text saved (204); submit returns 422 ANSWERS_REQUIRED"
+      },
+      {
+        "description": "Answer the rating, clear the optional text with blanks, and read the response",
+        "testData": "rating choiceIndex 4; text three spaces",
+        "expectedResult": "Answers contain only Q1 choice 2 and Q2 choice 4"
+      },
+      {
+        "description": "Submit, then try to change an answer and submit again",
+        "testData": "choiceIndex 0 on Q1",
+        "expectedResult": "Submit returns 200 with submittedAt; change returns 409; resubmit keeps the same submittedAt"
+      }
+    ]
+  },
+  "survey API end to end (real guards, real PostgreSQL) > keeps each participant to their own response": {
+    "steps": [
+      {
+        "description": "Launch a survey; ama and kofi each start a response",
+        "testData": "Title: Two people",
+        "expectedResult": "They get different response ids"
+      },
+      {
+        "description": "Ama answers question 1",
+        "testData": "choiceIndex 0",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Kofi reads his response",
+        "testData": "N/A",
+        "expectedResult": "Kofi's answers are empty"
+      }
+    ]
+  },
+  "survey API end to end (real guards, real PostgreSQL) > is for participant accounts with a session, and only for running surveys": {
+    "steps": [
+      {
+        "description": "Launch a survey",
+        "testData": "Title: Who can enter",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "A business owner and an outsider business try to start a response",
+        "testData": "Business accounts",
+        "expectedResult": "Both return 403"
+      },
+      {
+        "description": "An anonymous user reads a response, and kofi reads before starting",
+        "testData": "No session; kofi with no response",
+        "expectedResult": "Anonymous gets 401; kofi gets error code NO_RESPONSE"
+      },
+      {
+        "description": "Kofi starts a response for a survey that does not exist",
+        "testData": "Slug not-a-real-survey-abc123",
+        "expectedResult": "Status 404"
+      }
+    ]
+  }
+}

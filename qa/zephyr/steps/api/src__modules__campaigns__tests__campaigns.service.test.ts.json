@@ -1,0 +1,899 @@
+{
+  "access > needs an active business": {
+    "steps": [
+      {
+        "description": "Request the campaign list without any active business",
+        "testData": "Actor: none (no active business)",
+        "expectedResult": "Request is processed"
+      },
+      {
+        "description": "Check the response",
+        "testData": "N/A",
+        "expectedResult": "Rejected with status 403 and code NO_ACTIVE_BUSINESS"
+      }
+    ]
+  },
+  "access > lets analysts read but not act, and operators pause and resume but not change": {
+    "steps": [
+      {
+        "description": "As owner, create and launch a campaign",
+        "testData": "Title: Black Friday; giveaway template; one prize Grand prize",
+        "expectedResult": "Campaign is LIVE"
+      },
+      {
+        "description": "As analyst, list and open the campaign",
+        "testData": "Role: ANALYST",
+        "expectedResult": "One campaign listed and the campaign is returned"
+      },
+      {
+        "description": "As analyst, try create, pause, resume, cancel, duplicate, delete",
+        "testData": "Role: ANALYST",
+        "expectedResult": "Every attempt rejected with 403 FORBIDDEN"
+      },
+      {
+        "description": "As operator, try launch, cancel, end and edit",
+        "testData": "Role: CAMPAIGN_OPERATOR",
+        "expectedResult": "Every attempt rejected with 403 FORBIDDEN"
+      },
+      {
+        "description": "As operator, pause then resume the campaign",
+        "testData": "Role: CAMPAIGN_OPERATOR",
+        "expectedResult": "Status becomes PAUSED and then LIVE again"
+      }
+    ]
+  },
+  "access > never reaches another business": {
+    "steps": [
+      {
+        "description": "Create a draft campaign as owner",
+        "testData": "Title: Black Friday",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As a user of a different business, open the campaign",
+        "testData": "Different tenant id",
+        "expectedResult": "Rejected with status 404"
+      },
+      {
+        "description": "As that user, list campaigns",
+        "testData": "Different tenant id",
+        "expectedResult": "Empty list"
+      }
+    ]
+  },
+  "drafting > creates a draft, with or without a template, and rejects one that is not available": {
+    "steps": [
+      {
+        "description": "Create a draft with only a title",
+        "testData": "Title: A",
+        "expectedResult": "Draft has no template"
+      },
+      {
+        "description": "Create a draft with the published Giveaway template",
+        "testData": "Title: B; templateId: Giveaway template",
+        "expectedResult": "Draft template is Giveaway"
+      },
+      {
+        "description": "Create a draft with an unknown template",
+        "testData": "Title: C; random template id",
+        "expectedResult": "Rejected with 422 CAMPAIGN_INVALID"
+      }
+    ]
+  },
+  "drafting > saves the content, trims it and returns the template": {
+    "steps": [
+      {
+        "description": "Create a draft titled Black Friday",
+        "testData": "Title: Black Friday",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Save content with padded summary, giveaway template, end in 48 hours, one prize",
+        "testData": "Summary: ' Win big '; endAt: now+48h; prize Grand prize 1,000 x1",
+        "expectedResult": "Save accepted"
+      },
+      {
+        "description": "Check the saved draft",
+        "testData": "N/A",
+        "expectedResult": "Title Black Friday, summary trimmed to Win big, version 2, status DRAFT, template giveaway, one prize"
+      }
+    ]
+  },
+  "drafting > rejects an end before the start and an unavailable template": {
+    "steps": [
+      {
+        "description": "Create a draft",
+        "testData": "Title: x",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Save with start in 10 hours and end in 5 hours",
+        "testData": "startAt: now+10h; endAt: now+5h",
+        "expectedResult": "Rejected with 422 CAMPAIGN_INVALID"
+      },
+      {
+        "description": "Save with a template id that does not exist",
+        "testData": "templateId: random UUID",
+        "expectedResult": "Rejected with status 422"
+      }
+    ]
+  },
+  "drafting > answers 412 for a stale save and 409 once launched": {
+    "steps": [
+      {
+        "description": "Create and save a draft (now version 2)",
+        "testData": "Title: Black Friday",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Save again using the old version 1",
+        "testData": "expectedVersion: 1",
+        "expectedResult": "Rejected with 412 VERSION_CONFLICT"
+      },
+      {
+        "description": "Launch the draft, then try to save it again",
+        "testData": "expectedVersion: launched version",
+        "expectedResult": "Rejected with 409 CAMPAIGN_LOCKED"
+      }
+    ]
+  },
+  "fields > starts a new campaign with what its type begins with": {
+    "steps": [
+      {
+        "description": "Create a campaign from the giveaway template",
+        "testData": "Title: G",
+        "expectedResult": "Fields are Email address (email, required) and consent 'I agree to the rules and the privacy notice' (required)"
+      },
+      {
+        "description": "Create a campaign from the quiz template",
+        "testData": "Title: Q",
+        "expectedResult": "Quiz settings: no time limit, pass 70 percent, 1 attempt"
+      },
+      {
+        "description": "Create a campaign without a template",
+        "testData": "Title: None",
+        "expectedResult": "Field list is empty"
+      }
+    ]
+  },
+  "fields > keeps only what the type allows, and no more of a kind than it allows": {
+    "steps": [
+      {
+        "description": "Create a giveaway draft",
+        "testData": "Title: x; giveaway template",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Save a quiz question on the giveaway",
+        "testData": "One quiz question field",
+        "expectedResult": "Rejected with 422 CAMPAIGN_INVALID"
+      },
+      {
+        "description": "Save two email fields, or an email field with no template",
+        "testData": "Two email fields; email with templateId null",
+        "expectedResult": "Both rejected with status 422"
+      },
+      {
+        "description": "Save a choice field using the survey template",
+        "testData": "Field kind: choice; survey template",
+        "expectedResult": "Saved with one field of kind choice"
+      }
+    ]
+  },
+  "fields > names fields, trims text, and keeps a correct answer only on a quiz question": {
+    "steps": [
+      {
+        "description": "Create a draft",
+        "testData": "Title: x",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Save quiz template with email field and two quiz questions",
+        "testData": "Email label ' Email ' with junk option and correctIndex 1; Q1 ' Q1 ' options ' A ', ' B ' correct 1 not required; Q2 correct index 7",
+        "expectedResult": "Save accepted"
+      },
+      {
+        "description": "Check field keys",
+        "testData": "N/A",
+        "expectedResult": "Keys are email, quiz_question, quiz_question_2"
+      },
+      {
+        "description": "Check email field and quiz questions",
+        "testData": "N/A",
+        "expectedResult": "Email label Email, no options, no correct answer; Q1 label Q1, options A and B, correct 1, required true; Q2 correct answer dropped (null)"
+      }
+    ]
+  },
+  "fields > keeps quiz settings only for a quiz": {
+    "steps": [
+      {
+        "description": "Save a giveaway with quiz settings",
+        "testData": "quizSettings supplied",
+        "expectedResult": "Settings are empty (quiz settings dropped)"
+      },
+      {
+        "description": "Save with the quiz template and settings",
+        "testData": "timeLimitMinutes 15; passPercent 80; maxAttempts 1",
+        "expectedResult": "Settings saved"
+      },
+      {
+        "description": "Check settings",
+        "testData": "N/A",
+        "expectedResult": "Quiz settings equal 15 minutes, 80 percent, 1 attempt"
+      }
+    ]
+  },
+  "fields > copies fields and settings when duplicating": {
+    "steps": [
+      {
+        "description": "Save a quiz campaign with details fields, one quiz question and quiz settings",
+        "testData": "Quiz template; no prizes",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Duplicate the campaign",
+        "testData": "N/A",
+        "expectedResult": "Copy is created"
+      },
+      {
+        "description": "Compare copy with the original",
+        "testData": "N/A",
+        "expectedResult": "Same field keys, different field ids, identical settings"
+      }
+    ]
+  },
+  "launching > goes live now and fixes the public address from the title": {
+    "steps": [
+      {
+        "description": "Save a complete draft titled Black Friday",
+        "testData": "Giveaway, end in 48 hours, one prize, details fields",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch it",
+        "testData": "Current version 2",
+        "expectedResult": "Status LIVE"
+      },
+      {
+        "description": "Check result",
+        "testData": "N/A",
+        "expectedResult": "Slug black-friday-s1, version 3, launch time set"
+      }
+    ]
+  },
+  "launching > waits for a start in the future": {
+    "steps": [
+      {
+        "description": "Save a complete draft with a start 5 hours ahead",
+        "testData": "startAt: now+5h",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch it",
+        "testData": "N/A",
+        "expectedResult": "Status is SCHEDULED"
+      }
+    ]
+  },
+  "launching > retries when the address is taken": {
+    "steps": [
+      {
+        "description": "Mark address black-friday-s1 as already taken",
+        "testData": "Taken slug: black-friday-s1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch a campaign titled Black Friday",
+        "testData": "N/A",
+        "expectedResult": "Launch succeeds"
+      },
+      {
+        "description": "Check the address",
+        "testData": "N/A",
+        "expectedResult": "Slug is black-friday-s2"
+      }
+    ]
+  },
+  "launching > refuses with the failed checks named, and changes nothing": {
+    "steps": [
+      {
+        "description": "Save an incomplete draft",
+        "testData": "Title x; no template; no end date; no prizes; no fields",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch it",
+        "testData": "N/A",
+        "expectedResult": "Rejected 422 PREFLIGHT_FAILED listing failed checks template, schedule, details"
+      },
+      {
+        "description": "Reload the campaign",
+        "testData": "N/A",
+        "expectedResult": "Still DRAFT with no slug"
+      }
+    ]
+  },
+  "launching > refuses prizes a giveaway needs, and details a participant must give": {
+    "steps": [
+      {
+        "description": "Launch a giveaway with no prizes",
+        "testData": "prizes: []",
+        "expectedResult": "Rejected, failed check: prizes"
+      },
+      {
+        "description": "Launch a giveaway with no participant fields",
+        "testData": "fields: []",
+        "expectedResult": "Rejected, failed check: details"
+      },
+      {
+        "description": "Launch with only a required Email field and no consent",
+        "testData": "Field: Email required",
+        "expectedResult": "Rejected, failed check: details"
+      }
+    ]
+  },
+  "launching > refuses a quiz with no questions, or a question that is not finished": {
+    "steps": [
+      {
+        "description": "Launch a quiz with no questions",
+        "testData": "Quiz template; details fields only",
+        "expectedResult": "Rejected, failed check: content"
+      },
+      {
+        "description": "Launch quizzes with a broken question one at a time",
+        "testData": "No correct answer; blank label; options Accra and accra (duplicates); single option Accra",
+        "expectedResult": "Each rejected, failed check: content"
+      },
+      {
+        "description": "Launch a quiz with one valid question",
+        "testData": "One complete quiz question",
+        "expectedResult": "Status LIVE"
+      }
+    ]
+  },
+  "launching > refuses an end that has already passed": {
+    "steps": [
+      {
+        "description": "Save a draft ending in 2 hours",
+        "testData": "endAt: now+2h",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Move the clock 3 hours forward and launch",
+        "testData": "Clock: now+3h",
+        "expectedResult": "Rejected, failed check: schedule"
+      }
+    ]
+  },
+  "launching > refuses a stale version and a second launch": {
+    "steps": [
+      {
+        "description": "Save a draft",
+        "testData": "Title: Black Friday",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch with stale version 1",
+        "testData": "expectedVersion: 1",
+        "expectedResult": "Rejected with status 412"
+      },
+      {
+        "description": "Launch with the correct version, then launch again",
+        "testData": "Current version, then live version",
+        "expectedResult": "Second launch rejected with 409 CAMPAIGN_STATE"
+      }
+    ]
+  },
+  "running > follows the schedule without anyone changing it": {
+    "steps": [
+      {
+        "description": "Launch with start in 5 hours and end in 10 hours",
+        "testData": "startAt: now+5h; endAt: now+10h",
+        "expectedResult": "Status SCHEDULED"
+      },
+      {
+        "description": "Move the clock to 6 hours ahead and open it",
+        "testData": "Clock: now+6h",
+        "expectedResult": "Status LIVE"
+      },
+      {
+        "description": "Move the clock to 11 hours ahead and open it",
+        "testData": "Clock: now+11h",
+        "expectedResult": "Status COMPLETED"
+      },
+      {
+        "description": "Filter the list by COMPLETED and by LIVE",
+        "testData": "status filters",
+        "expectedResult": "COMPLETED list has just this campaign; LIVE list is empty"
+      }
+    ]
+  },
+  "running > pauses and resumes, and resumes into a wait if the start is still ahead": {
+    "steps": [
+      {
+        "description": "Launch a campaign starting in 5 hours",
+        "testData": "startAt: now+5h",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Pause it",
+        "testData": "N/A",
+        "expectedResult": "Status PAUSED"
+      },
+      {
+        "description": "Pause it again",
+        "testData": "Paused version",
+        "expectedResult": "Rejected 409 CAMPAIGN_STATE"
+      },
+      {
+        "description": "Resume it",
+        "testData": "Paused version",
+        "expectedResult": "Status SCHEDULED because the start is still ahead"
+      }
+    ]
+  },
+  "running > refuses to pause, resume or cancel one that has ended": {
+    "steps": [
+      {
+        "description": "Launch a campaign ending in 2 hours and move the clock 3 hours ahead",
+        "testData": "endAt: now+2h; clock now+3h",
+        "expectedResult": "Campaign has ended"
+      },
+      {
+        "description": "Try to pause it",
+        "testData": "N/A",
+        "expectedResult": "Rejected with CAMPAIGN_STATE"
+      },
+      {
+        "description": "Try to resume it",
+        "testData": "N/A",
+        "expectedResult": "Rejected with CAMPAIGN_STATE"
+      },
+      {
+        "description": "Try to cancel it",
+        "testData": "N/A",
+        "expectedResult": "Rejected with CAMPAIGN_STATE"
+      }
+    ]
+  },
+  "running > ends a live or paused campaign now and records when, and refuses anything else": {
+    "steps": [
+      {
+        "description": "Launch and end a live campaign",
+        "testData": "endAt: now+48h",
+        "expectedResult": "Status COMPLETED and end time equals current time"
+      },
+      {
+        "description": "Try to end again or pause the ended campaign",
+        "testData": "Ended version",
+        "expectedResult": "Both rejected with CAMPAIGN_STATE"
+      },
+      {
+        "description": "Pause another live campaign and end it",
+        "testData": "N/A",
+        "expectedResult": "Status COMPLETED"
+      },
+      {
+        "description": "Try to end a scheduled campaign",
+        "testData": "startAt: now+5h",
+        "expectedResult": "Rejected with CAMPAIGN_STATE"
+      }
+    ]
+  },
+  "running > cancels a running campaign for good, and refuses a stale version": {
+    "steps": [
+      {
+        "description": "Launch a campaign",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Cancel with stale version 1",
+        "testData": "expectedVersion: 1",
+        "expectedResult": "Rejected with status 412"
+      },
+      {
+        "description": "Cancel with current version",
+        "testData": "Live version",
+        "expectedResult": "Status CANCELLED"
+      },
+      {
+        "description": "Try to resume it",
+        "testData": "Cancelled version",
+        "expectedResult": "Rejected with CAMPAIGN_STATE"
+      }
+    ]
+  },
+  "publishing a cancelled campaign again > puts it back live at the same address, keeping its version history moving": {
+    "steps": [
+      {
+        "description": "Launch then cancel a campaign",
+        "testData": "N/A",
+        "expectedResult": "Status CANCELLED"
+      },
+      {
+        "description": "Republish it",
+        "testData": "Cancelled version",
+        "expectedResult": "Republish accepted"
+      },
+      {
+        "description": "Check result",
+        "testData": "N/A",
+        "expectedResult": "Status LIVE, same slug as before, version is cancelled version plus 1"
+      }
+    ]
+  },
+  "publishing a cancelled campaign again > refuses one that is not cancelled, or whose end date has passed": {
+    "steps": [
+      {
+        "description": "Republish a live campaign",
+        "testData": "endAt: now+2h",
+        "expectedResult": "Rejected with CAMPAIGN_STATE"
+      },
+      {
+        "description": "Cancel it, then move the clock 3 hours past the end",
+        "testData": "Clock: now+3h",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Republish the cancelled campaign",
+        "testData": "Cancelled version",
+        "expectedResult": "Rejected with CAMPAIGN_STATE"
+      }
+    ]
+  },
+  "publishing a cancelled campaign again > is for managers only": {
+    "steps": [
+      {
+        "description": "Launch and cancel a campaign as owner",
+        "testData": "N/A",
+        "expectedResult": "Status CANCELLED"
+      },
+      {
+        "description": "As operator, republish it",
+        "testData": "Role: CAMPAIGN_OPERATOR",
+        "expectedResult": "Rejected with status 403"
+      }
+    ]
+  },
+  "taking a launched campaign back to draft > makes a live campaign editable again and releases its address": {
+    "steps": [
+      {
+        "description": "Launch a campaign",
+        "testData": "N/A",
+        "expectedResult": "LIVE"
+      },
+      {
+        "description": "Return it to draft",
+        "testData": "Live version",
+        "expectedResult": "Status DRAFT, slug null, version plus 1"
+      },
+      {
+        "description": "Edit the summary",
+        "testData": "summary: New description",
+        "expectedResult": "Edit accepted and summary is New description"
+      }
+    ]
+  },
+  "taking a launched campaign back to draft > works from scheduled, paused and cancelled too": {
+    "steps": [
+      {
+        "description": "Return a scheduled campaign to draft",
+        "testData": "startAt: now+5h",
+        "expectedResult": "Status DRAFT"
+      },
+      {
+        "description": "Pause a live campaign and return it to draft",
+        "testData": "N/A",
+        "expectedResult": "Status DRAFT"
+      },
+      {
+        "description": "Cancel a live campaign and return it to draft",
+        "testData": "N/A",
+        "expectedResult": "Status DRAFT"
+      }
+    ]
+  },
+  "taking a launched campaign back to draft > refuses once someone has taken part": {
+    "steps": [
+      {
+        "description": "Launch a campaign and add participants to it",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Return it to draft",
+        "testData": "Live version",
+        "expectedResult": "Rejected 409 CAMPAIGN_HAS_PARTICIPANTS"
+      }
+    ]
+  },
+  "taking a launched campaign back to draft > refuses a draft, an ended campaign and a stale version": {
+    "steps": [
+      {
+        "description": "Return a plain draft to draft",
+        "testData": "Title: Draft only",
+        "expectedResult": "Rejected with CAMPAIGN_STATE"
+      },
+      {
+        "description": "Return a live campaign with stale version 1",
+        "testData": "expectedVersion: 1",
+        "expectedResult": "Rejected with status 412"
+      },
+      {
+        "description": "Move the clock 3 hours past the end and return it",
+        "testData": "endAt: now+2h; clock now+3h",
+        "expectedResult": "Rejected with CAMPAIGN_STATE"
+      }
+    ]
+  },
+  "taking a launched campaign back to draft > is for managers only": {
+    "steps": [
+      {
+        "description": "Launch a campaign as owner",
+        "testData": "N/A",
+        "expectedResult": "LIVE"
+      },
+      {
+        "description": "As operator, return it to draft",
+        "testData": "Role: CAMPAIGN_OPERATOR",
+        "expectedResult": "Rejected with status 403"
+      }
+    ]
+  },
+  "prize pools > keeps a pool instead of prize tiers and works out each share": {
+    "steps": [
+      {
+        "description": "Save a draft that has both prize tiers and a pool",
+        "testData": "Pool: MONEY 500000, currency GHS, maxParticipants 200; one prize tier",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check prizes",
+        "testData": "N/A",
+        "expectedResult": "Prize tiers are empty"
+      },
+      {
+        "description": "Check pool",
+        "testData": "N/A",
+        "expectedResult": "Amount 500000, share 2500, remainder 0, label contains 5,000, share label contains 25.00"
+      }
+    ]
+  },
+  "prize pools > launches with a complete pool and no prize tiers": {
+    "steps": [
+      {
+        "description": "Save a draft with a complete pool and no prizes",
+        "testData": "Pool: MONEY 500000, currency GHS, maxParticipants 200",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch it",
+        "testData": "N/A",
+        "expectedResult": "Status LIVE and participant count 0"
+      }
+    ]
+  },
+  "prize pools > refuses to launch an unfinished pool, but lets a draft hold one": {
+    "steps": [
+      {
+        "description": "Save a draft with a pool of amount zero",
+        "testData": "Pool amount: 0",
+        "expectedResult": "Draft saved"
+      },
+      {
+        "description": "Launch it",
+        "testData": "N/A",
+        "expectedResult": "Rejected with PREFLIGHT_FAILED"
+      }
+    ]
+  },
+  "prize pools > can go back to prize tiers by dropping the pool": {
+    "steps": [
+      {
+        "description": "Save a draft with a pool",
+        "testData": "Pool: MONEY 500000, currency GHS, maxParticipants 200",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Save again with one prize tier and no pool",
+        "testData": "Prize: Grand prize 1,000",
+        "expectedResult": "Save accepted"
+      },
+      {
+        "description": "Check the campaign",
+        "testData": "N/A",
+        "expectedResult": "Pool is null and one prize tier exists"
+      }
+    ]
+  },
+  "prize pools > lists how many seats a pool campaign has": {
+    "steps": [
+      {
+        "description": "Save a pool draft",
+        "testData": "maxParticipants: 200",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "List campaigns",
+        "testData": "N/A",
+        "expectedResult": "First entry has maxParticipants 200 and participantCount 0"
+      }
+    ]
+  },
+  "archiving > puts a draft away, hides it from the default list and brings it back as it was": {
+    "steps": [
+      {
+        "description": "Archive a draft",
+        "testData": "N/A",
+        "expectedResult": "archivedAt set, status still DRAFT"
+      },
+      {
+        "description": "List campaigns by default and with archived=true",
+        "testData": "N/A",
+        "expectedResult": "Default list empty; archived list shows the draft"
+      },
+      {
+        "description": "Unarchive it",
+        "testData": "Archived version",
+        "expectedResult": "archivedAt null, status DRAFT"
+      },
+      {
+        "description": "List again",
+        "testData": "N/A",
+        "expectedResult": "Default list shows it; archived list empty"
+      }
+    ]
+  },
+  "archiving > archives a cancelled campaign and one that has ended": {
+    "steps": [
+      {
+        "description": "Launch, cancel and archive a campaign",
+        "testData": "N/A",
+        "expectedResult": "Archived and status remains CANCELLED"
+      },
+      {
+        "description": "Launch a campaign ending in 2 hours, move clock 3 hours ahead, archive it",
+        "testData": "clock now+3h",
+        "expectedResult": "Status COMPLETED and archivedAt set"
+      }
+    ]
+  },
+  "archiving > refuses to archive a running or paused campaign": {
+    "steps": [
+      {
+        "description": "Archive a live campaign",
+        "testData": "N/A",
+        "expectedResult": "Rejected 409 CAMPAIGN_STATE"
+      },
+      {
+        "description": "Pause it and archive again",
+        "testData": "Paused version",
+        "expectedResult": "Rejected with CAMPAIGN_STATE"
+      }
+    ]
+  },
+  "archiving > refuses a stale version, a repeat, and unarchiving one that is not archived": {
+    "steps": [
+      {
+        "description": "Archive a draft with stale version 1",
+        "testData": "expectedVersion: 1",
+        "expectedResult": "Rejected with status 412"
+      },
+      {
+        "description": "Unarchive a draft that is not archived",
+        "testData": "N/A",
+        "expectedResult": "Rejected with CAMPAIGN_STATE"
+      },
+      {
+        "description": "Archive it, then archive again",
+        "testData": "Archived version",
+        "expectedResult": "Second archive rejected with CAMPAIGN_STATE"
+      }
+    ]
+  },
+  "archiving > is for managers only": {
+    "steps": [
+      {
+        "description": "As operator and analyst, archive a draft",
+        "testData": "Roles: CAMPAIGN_OPERATOR, ANALYST",
+        "expectedResult": "Both rejected with 403"
+      },
+      {
+        "description": "As owner, archive it, then as operator unarchive",
+        "testData": "Role: CAMPAIGN_OPERATOR",
+        "expectedResult": "Unarchive rejected with 403"
+      }
+    ]
+  },
+  "archiving > keeps an archived draft from being edited, and its copy starts unarchived": {
+    "steps": [
+      {
+        "description": "Archive a draft",
+        "testData": "N/A",
+        "expectedResult": "Archived"
+      },
+      {
+        "description": "Try to edit it",
+        "testData": "Archived version",
+        "expectedResult": "Rejected with status 409"
+      },
+      {
+        "description": "Duplicate it",
+        "testData": "N/A",
+        "expectedResult": "Copy has archivedAt null"
+      }
+    ]
+  },
+  "duplicating and deleting > copies as a draft without schedule or address": {
+    "steps": [
+      {
+        "description": "Launch a campaign titled Black Friday",
+        "testData": "N/A",
+        "expectedResult": "LIVE"
+      },
+      {
+        "description": "Duplicate it",
+        "testData": "N/A",
+        "expectedResult": "Copy created"
+      },
+      {
+        "description": "Check the copy",
+        "testData": "N/A",
+        "expectedResult": "Title Black Friday (copy), DRAFT, slug null, end date null, version 1, one prize, same template"
+      }
+    ]
+  },
+  "duplicating and deleting > keeps a long copy title within the limit": {
+    "steps": [
+      {
+        "description": "Create a campaign with a 120-character title",
+        "testData": "Title: 120 x characters",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Duplicate it",
+        "testData": "N/A",
+        "expectedResult": "Copy title length is still 120"
+      }
+    ]
+  },
+  "duplicating and deleting > deletes drafts only": {
+    "steps": [
+      {
+        "description": "Delete a draft and open it",
+        "testData": "N/A",
+        "expectedResult": "Open fails with 404"
+      },
+      {
+        "description": "Delete a live campaign",
+        "testData": "N/A",
+        "expectedResult": "Rejected 409 CAMPAIGN_LOCKED"
+      },
+      {
+        "description": "Delete an unknown campaign id",
+        "testData": "Random UUID",
+        "expectedResult": "Rejected with 404"
+      }
+    ]
+  },
+  "duplicating and deleting > shows a deleted template as unavailable instead of failing": {
+    "steps": [
+      {
+        "description": "Save a draft, then use a lookup where the template no longer exists",
+        "testData": "Empty template lookup",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Open the campaign",
+        "testData": "N/A",
+        "expectedResult": "Opens with template null"
+      },
+      {
+        "description": "Launch it",
+        "testData": "N/A",
+        "expectedResult": "Rejected with details failed: template"
+      }
+    ]
+  }
+}

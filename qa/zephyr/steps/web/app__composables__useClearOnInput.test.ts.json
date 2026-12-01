@@ -1,0 +1,49 @@
+{
+  "useClearOnInput > clears only the edited field error, and leaves other errors alone": {
+    "steps": [
+      {
+        "description": "Show errors on email and password",
+        "testData": "Email: Enter an email address like name@company.com.; password: Meet all the password requirements below.",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Edit the password",
+        "testData": "password changes from x to xy",
+        "expectedResult": "Only the email error remains"
+      },
+      {
+        "description": "Edit the email",
+        "testData": "email changes to b@c.co",
+        "expectedResult": "Errors are empty"
+      }
+    ]
+  },
+  "useClearOnInput > replaces the errors object so dependants update": {
+    "steps": [
+      {
+        "description": "Show an error on name",
+        "testData": "Enter your full name.",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Type a name",
+        "testData": "Ada",
+        "expectedResult": "Errors is a new object and the old object still has the message"
+      }
+    ]
+  },
+  "useClearOnInput > does nothing when there is no error for the field": {
+    "steps": [
+      {
+        "description": "Start with no errors",
+        "testData": "Empty errors",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Type a name",
+        "testData": "Ada",
+        "expectedResult": "The errors object is unchanged (same instance)"
+      }
+    ]
+  }
+}

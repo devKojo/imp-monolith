@@ -1,0 +1,156 @@
+{
+  "completionPercent > is the share completed, rounded, and 0 when nothing started": {
+    "steps": [
+      {
+        "description": "Compute completion for no starts",
+        "testData": "started 0, completed 0",
+        "expectedResult": "0"
+      },
+      {
+        "description": "Compute for partial and full",
+        "testData": "3 started 1 completed; 4 and 4",
+        "expectedResult": "33 and 100"
+      }
+    ]
+  },
+  "campaignChoices > starts with \"all\" and then each campaign in the order given": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Build the campaign dropdown options from two campaigns",
+        "testData": "A (quiz) and B (survey); all label All campaigns",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "Options are empty value labelled All campaigns, then a (A), then b (B)"
+      }
+    ]
+  },
+  "canViewParticipants > is for the people who run the business and analysts": {
+    "steps": [
+      {
+        "description": "Check the permission for each role",
+        "testData": "BUSINESS_OWNER, ANALYST",
+        "expectedResult": "Allowed"
+      },
+      {
+        "description": "Check other roles and no role",
+        "testData": "MODERATOR, CAMPAIGN_OPERATOR, undefined",
+        "expectedResult": "Not allowed"
+      }
+    ]
+  },
+  "chart helpers > labels a UTC day the same on every device": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Format dates as day labels",
+        "testData": "2026-11-16 and 2026-01-02",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "16 Nov and 2 Jan"
+      }
+    ]
+  },
+  "chart helpers > builds the funnel, with a passed step only for a quiz": {
+    "steps": [
+      {
+        "description": "Build the funnel for a non-quiz campaign",
+        "testData": "started 4, completed 3, no quiz",
+        "expectedResult": "Values 4 and 3"
+      },
+      {
+        "description": "Build for a quiz",
+        "testData": "started 4, completed 3, passed 2, failed 1",
+        "expectedResult": "Steps Started 4, Completed 3, Passed 2"
+      }
+    ]
+  },
+  "chart helpers > builds a started and a completed series over the same days": {
+    "steps": [
+      {
+        "description": "Build the activity series from three days of data",
+        "testData": "2026-11-14 0/0, 11-15 3/1, 11-16 5/2",
+        "expectedResult": "Two series named Started and Completed"
+      },
+      {
+        "description": "Inspect values and labels",
+        "testData": "N/A",
+        "expectedResult": "Started values 0,3,5; labels 14 Nov, 15 Nov, 16 Nov"
+      }
+    ]
+  },
+  "chart helpers > finds the busiest day, or none when nothing happened": {
+    "steps": [
+      {
+        "description": "Find the busiest day",
+        "testData": "Daily data with 5 starts on 2026-11-16",
+        "expectedResult": "Date 2026-11-16 with 5 started"
+      },
+      {
+        "description": "Find it when nothing started",
+        "testData": "All started 0",
+        "expectedResult": "null"
+      }
+    ]
+  },
+  "chart helpers > measures minutes, at least one": {
+    "steps": [
+      {
+        "description": "Measure 20 seconds",
+        "testData": "10:00:00 to 10:00:20",
+        "expectedResult": "1 minute"
+      },
+      {
+        "description": "Measure 12 minutes",
+        "testData": "10:00:00 to 10:12:00",
+        "expectedResult": "12"
+      }
+    ]
+  },
+  "chart helpers > splits a length of time into the two units that read best": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Split durations",
+        "testData": "12, 135, 1440 and 3000 minutes",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "12 min; 2 hours 15; 1 day 0; 2 days 2"
+      }
+    ]
+  },
+  "outcomePoints > splits a quiz into passed, not passed and still in progress": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Compute outcomes for a quiz",
+        "testData": "started 5, completed 3, passed 2, failed 1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "Passed 2, Not passed 1, In progress 2"
+      }
+    ]
+  },
+  "outcomePoints > splits a survey into completed and still in progress": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Compute outcomes for a survey",
+        "testData": "started 4, completed 1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "Completed 1, In progress 3"
+      }
+    ]
+  }
+}

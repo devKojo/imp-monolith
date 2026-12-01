@@ -1,0 +1,63 @@
+{
+  "settleFactsFrom > counts other people on the same network and the same browser": {
+    "steps": [
+      {
+        "description": "Record signals for four people",
+        "testData": "a: ip1/ua1; b: ip1/ua1; c: ip1/ua2; d: ip2/ua1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Work out facts for winner a",
+        "testData": "winners: a",
+        "expectedResult": "Shared network 2, shared device 1, winners on network 0"
+      }
+    ]
+  },
+  "settleFactsFrom > ignores signals without a network, and counts a person once": {
+    "steps": [
+      {
+        "description": "Record signals including empty ones and a duplicate",
+        "testData": "a: none; b: none; c: ip1/ua1 twice; a: ip1/ua1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Work out facts for winner a",
+        "testData": "winners: a",
+        "expectedResult": "Shared network 1 and shared device 1 (c counted once, empty signals ignored)"
+      }
+    ]
+  },
+  "settleFactsFrom > reads account age and earlier rejections": {
+    "steps": [
+      {
+        "description": "Provide winners and history",
+        "testData": "winners a, b; a created 2026-06-02 10:00 UTC; b has 2 earlier rejections; now 2026-06-02 12:00",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Work out facts",
+        "testData": "N/A",
+        "expectedResult": "a account age is 2 hours; b account age is infinite (unknown); b prior rejections is 2"
+      }
+    ]
+  },
+  "settleFactsFrom > sees another winner on the same network from both sides": {
+    "steps": [
+      {
+        "description": "Record signals",
+        "testData": "a: ip1/ua1; b: ip1/ua2; c: ip9/ua3; winners a, b, c",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Work out facts",
+        "testData": "N/A",
+        "expectedResult": "a and b each see 1 winner on the network"
+      },
+      {
+        "description": "Check winner c",
+        "testData": "N/A",
+        "expectedResult": "Shared network 0 and winners on network 0"
+      }
+    ]
+  }
+}

@@ -1,0 +1,359 @@
+{
+  "compact > drops empty entries": {
+    "steps": [
+      {
+        "description": "Prepare a set of form values where some are blank",
+        "testData": "a = x, b = undefined, c = empty text",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Compact the values",
+        "testData": "N/A",
+        "expectedResult": "Only the entry with a value remains: a = x"
+      }
+    ]
+  },
+  "field validation > accepts normal emails and rejects malformed ones with a next step": {
+    "steps": [
+      {
+        "description": "Validate a normal email, also with surrounding spaces",
+        "testData": "kofi@company.com; '  kofi@company.com  '",
+        "expectedResult": "No problem is reported for either"
+      },
+      {
+        "description": "Validate an empty email",
+        "testData": "empty text",
+        "expectedResult": "Message tells the user to enter their email"
+      },
+      {
+        "description": "Validate malformed emails",
+        "testData": "kofi; a@b",
+        "expectedResult": "Message suggests a format like name@company.com"
+      },
+      {
+        "description": "Validate an email that is too long",
+        "testData": "250 letter 'a' characters followed by @x.co",
+        "expectedResult": "Message suggests a format like name@company.com"
+      }
+    ]
+  },
+  "field validation > requires a name and a business name within the server limits": {
+    "steps": [
+      {
+        "description": "Validate valid name and business name",
+        "testData": "Ada; Acme",
+        "expectedResult": "No problem is reported"
+      },
+      {
+        "description": "Validate a blank name",
+        "testData": "three spaces",
+        "expectedResult": "Message asks to enter the full name"
+      },
+      {
+        "description": "Validate a name over the limit",
+        "testData": "121 characters",
+        "expectedResult": "Message mentions the 120 character limit"
+      },
+      {
+        "description": "Validate an empty business name",
+        "testData": "empty text",
+        "expectedResult": "Message asks to enter the business name"
+      },
+      {
+        "description": "Validate a business name over the limit",
+        "testData": "161 characters",
+        "expectedResult": "Message mentions the 160 character limit"
+      }
+    ]
+  },
+  "field validation > sign-in only requires that a password was typed": {
+    "steps": [
+      {
+        "description": "Check sign-in password with nothing typed",
+        "testData": "empty text",
+        "expectedResult": "Message asks to enter the password"
+      },
+      {
+        "description": "Check sign-in password with a single character",
+        "testData": "x",
+        "expectedResult": "No problem is reported"
+      }
+    ]
+  },
+  "password rules mirror the server policy (12-128, not the email name, not repeated) > checks length at 12 and at most 128 characters": {
+    "steps": [
+      {
+        "description": "Evaluate a password of exactly 12 characters",
+        "testData": "11 x characters followed by y",
+        "expectedResult": "Length rule is met"
+      },
+      {
+        "description": "Evaluate an 11 character password",
+        "testData": "abcdefghijk",
+        "expectedResult": "Length rule is not met"
+      },
+      {
+        "description": "Evaluate a 130 character password",
+        "testData": "a1 repeated 65 times",
+        "expectedResult": "Length rule is not met"
+      }
+    ]
+  },
+  "password rules mirror the server policy (12-128, not the email name, not repeated) > labels each rule in plain language": {
+    "steps": [
+      {
+        "description": "List the rule labels",
+        "testData": "empty password and empty email",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the labels",
+        "testData": "N/A",
+        "expectedResult": "First label is 'At least 12 characters' and every label is longer than 10 characters"
+      }
+    ]
+  },
+  "password rules mirror the server policy (12-128, not the email name, not repeated) > passwordProblem is clear when everything is met and when something is not": {
+    "steps": [
+      {
+        "description": "Check a good passphrase",
+        "testData": "correct horse battery; ada@example.com",
+        "expectedResult": "No problem is reported"
+      },
+      {
+        "description": "Check a short password",
+        "testData": "short",
+        "expectedResult": "Message refers to the requirements"
+      },
+      {
+        "description": "Check a 129 character password",
+        "testData": "129 x characters; a@b.co",
+        "expectedResult": "Message mentions the 128 limit"
+      }
+    ]
+  },
+  "password rules mirror the server policy (12-128, not the email name, not repeated) > rejects a single repeated character": {
+    "steps": [
+      {
+        "description": "Evaluate a password of one repeated character",
+        "testData": "aaaaaaaaaaaaaaaa",
+        "expectedResult": "Variety rule is not met"
+      },
+      {
+        "description": "Evaluate a normal passphrase",
+        "testData": "correct horse battery",
+        "expectedResult": "Variety rule is met"
+      }
+    ]
+  },
+  "password rules mirror the server policy (12-128, not the email name, not repeated) > rejects passwords containing the email name when it is at least 4 characters": {
+    "steps": [
+      {
+        "description": "Evaluate a password containing the email name",
+        "testData": "my-ada-lovelace-pw1 with email ada.lovelace@b.co",
+        "expectedResult": "The email-name rule is reported as met (flagged as containing the name)"
+      },
+      {
+        "description": "Evaluate a password not containing the full email name",
+        "testData": "ada.lovelace-secret with email ada.lovelace@b.co",
+        "expectedResult": "The email-name rule is reported as not met"
+      },
+      {
+        "description": "Evaluate a short email name",
+        "testData": "xx-ada-xx-secret-1 with email ada@example.com",
+        "expectedResult": "Name shorter than 4 characters is ignored; rule is met"
+      }
+    ]
+  },
+  "password rules mirror the server policy (12-128, not the email name, not repeated) > starts with nothing met for an empty password": {
+    "steps": [
+      {
+        "description": "Evaluate password rules for an empty password",
+        "testData": "password empty; email ada@example.com",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read which rules are met",
+        "testData": "N/A",
+        "expectedResult": "Length, email-name and variety rules are all not met"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > allows same-site relative paths": {
+    "steps": [
+      {
+        "description": "Pass a same-site path to the redirect guard",
+        "testData": "/app",
+        "expectedResult": "Returned unchanged: /app"
+      },
+      {
+        "description": "Pass a path with query and fragment",
+        "testData": "/app/campaigns?tab=1#x",
+        "expectedResult": "Returned unchanged"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > falls back for \"\"": {
+    "steps": [
+      {
+        "description": "Pass an unsafe or invalid redirect value to the guard",
+        "testData": "Value: \"\"",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the returned redirect",
+        "testData": "N/A",
+        "expectedResult": "Falls back to the default /app"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > falls back for \"//evil.example\"": {
+    "steps": [
+      {
+        "description": "Pass an unsafe or invalid redirect value to the guard",
+        "testData": "Value: \"//evil.example\"",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the returned redirect",
+        "testData": "N/A",
+        "expectedResult": "Falls back to the default /app"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > falls back for \"/\\\\evil.example\"": {
+    "steps": [
+      {
+        "description": "Pass an unsafe or invalid redirect value to the guard",
+        "testData": "Value: \"/\\\\evil.example\"",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the returned redirect",
+        "testData": "N/A",
+        "expectedResult": "Falls back to the default /app"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > falls back for \"/app\"": {
+    "steps": [
+      {
+        "description": "Pass an unsafe or invalid redirect value to the guard",
+        "testData": "Value: \"/app\"",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the returned redirect",
+        "testData": "N/A",
+        "expectedResult": "Falls back to the default /app"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > falls back for \"/ok\\nLocation: https://evil.example\"": {
+    "steps": [
+      {
+        "description": "Pass an unsafe or invalid redirect value to the guard",
+        "testData": "Value: \"/ok\\nLocation: https://evil.example\"",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the returned redirect",
+        "testData": "N/A",
+        "expectedResult": "Falls back to the default /app"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > falls back for \"app\"": {
+    "steps": [
+      {
+        "description": "Pass an unsafe or invalid redirect value to the guard",
+        "testData": "Value: \"app\"",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the returned redirect",
+        "testData": "N/A",
+        "expectedResult": "Falls back to the default /app"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > falls back for \"https://evil.example\"": {
+    "steps": [
+      {
+        "description": "Pass an unsafe or invalid redirect value to the guard",
+        "testData": "Value: \"https://evil.example\"",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the returned redirect",
+        "testData": "N/A",
+        "expectedResult": "Falls back to the default /app"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > falls back for \"javascript:alert(1)\"": {
+    "steps": [
+      {
+        "description": "Pass an unsafe or invalid redirect value to the guard",
+        "testData": "Value: \"javascript:alert(1)\"",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the returned redirect",
+        "testData": "N/A",
+        "expectedResult": "Falls back to the default /app"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > falls back for 42": {
+    "steps": [
+      {
+        "description": "Pass an unsafe or invalid redirect value to the guard",
+        "testData": "Value: 42",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the returned redirect",
+        "testData": "N/A",
+        "expectedResult": "Falls back to the default /app"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > falls back for null": {
+    "steps": [
+      {
+        "description": "Pass an unsafe or invalid redirect value to the guard",
+        "testData": "Value: null",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the returned redirect",
+        "testData": "N/A",
+        "expectedResult": "Falls back to the default /app"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > falls back for undefined": {
+    "steps": [
+      {
+        "description": "Pass an unsafe or invalid redirect value to the guard",
+        "testData": "Value: undefined",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the returned redirect",
+        "testData": "N/A",
+        "expectedResult": "Falls back to the default /app"
+      }
+    ]
+  },
+  "safeRedirect (open-redirect protection) > uses a custom fallback": {
+    "steps": [
+      {
+        "description": "Pass an unsafe protocol-relative path with a custom fallback",
+        "testData": "//x with fallback /home",
+        "expectedResult": "Result is /home"
+      }
+    ]
+  }
+}

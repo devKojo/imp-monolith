@@ -1,0 +1,114 @@
+{
+  "scoring > counts correct answers; a question left unanswered scores nothing": {
+    "steps": [
+      {
+        "description": "Take a quiz of four questions with known correct answers",
+        "testData": "q1=0, q2=2, q3=1, q4=1",
+        "expectedResult": "Quiz defined"
+      },
+      {
+        "description": "Score an attempt answering q1=0, q2=2, q3=0 with a 70 percent pass mark",
+        "testData": "Answers q1=0, q2=2, q3=0",
+        "expectedResult": "Score 2 of 4, not passed, pass mark 70"
+      }
+    ]
+  },
+  "scoring > passes at exactly the pass mark, not below it": {
+    "steps": [
+      {
+        "description": "Score two correct answers out of four with a 50 percent pass mark",
+        "testData": "q1=0, q2=2",
+        "expectedResult": "Passed"
+      },
+      {
+        "description": "Score one correct answer with a 50 percent pass mark",
+        "testData": "q1=0",
+        "expectedResult": "Not passed"
+      },
+      {
+        "description": "Score all four correct with a 100 percent pass mark",
+        "testData": "q1=0, q2=2, q3=1, q4=1",
+        "expectedResult": "Passed"
+      }
+    ]
+  },
+  "scoring > ignores answers to questions that are not in the quiz": {
+    "steps": [
+      {
+        "description": "Score an answer to a question that does not exist",
+        "testData": "Answer for 'gone' = 0, pass mark 1",
+        "expectedResult": "Score is 0"
+      }
+    ]
+  },
+  "scoring > cannot pass a quiz with no questions": {
+    "steps": [
+      {
+        "description": "Score an attempt on a quiz with no questions",
+        "testData": "No questions, no answers, pass mark 1",
+        "expectedResult": "Not passed"
+      }
+    ]
+  },
+  "the clock > is the time limit from the moment the attempt started": {
+    "steps": [
+      {
+        "description": "Start an attempt at 10:00 with a 10 minute limit, in a campaign ending 10:30",
+        "testData": "Start 2026-11-14 10:00Z, limit 10 min",
+        "expectedResult": "Deadline is calculated"
+      },
+      {
+        "description": "Read the deadline",
+        "testData": "Same",
+        "expectedResult": "10:10"
+      }
+    ]
+  },
+  "the clock > never runs past the end of the campaign": {
+    "steps": [
+      {
+        "description": "Start an attempt at 10:00 with a 60 minute limit, in a campaign ending 10:30",
+        "testData": "Limit 60 min",
+        "expectedResult": "Deadline is calculated"
+      },
+      {
+        "description": "Read the deadline",
+        "testData": "Same",
+        "expectedResult": "10:30, the campaign end"
+      }
+    ]
+  },
+  "the clock > has no deadline of its own when untimed": {
+    "steps": [
+      {
+        "description": "Start an untimed attempt",
+        "testData": "No time limit",
+        "expectedResult": "Deadline is calculated"
+      },
+      {
+        "description": "Read the deadline",
+        "testData": "Same",
+        "expectedResult": "No deadline"
+      }
+    ]
+  },
+  "the clock > is expired at the deadline, not before": {
+    "steps": [
+      {
+        "description": "Check a 10:10 deadline at 10:09:59",
+        "testData": "Deadline 10:10:00",
+        "expectedResult": "Not expired"
+      },
+      {
+        "description": "Check at exactly the deadline",
+        "testData": "10:10:00",
+        "expectedResult": "Expired"
+      },
+      {
+        "description": "Check with no deadline",
+        "testData": "None",
+        "expectedResult": "Not expired"
+      }
+    ]
+  }
+}

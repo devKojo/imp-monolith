@@ -1,0 +1,309 @@
+{
+  "editing fields > adds answers up to the limit for the kind": {
+    "steps": [
+      {
+        "description": "Take a new quiz question and add answers ten times",
+        "testData": "quiz question, 10 add-answer actions",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the quiz answer count",
+        "testData": "N/A",
+        "expectedResult": "Answer count stops at the quiz maximum"
+      },
+      {
+        "description": "Take a choice question with answers A and B and add answers 30 times",
+        "testData": "choice question, options A, B",
+        "expectedResult": "Answer count stops at the general options maximum"
+      }
+    ]
+  },
+  "editing fields > adds, updates and removes without touching the input": {
+    "steps": [
+      {
+        "description": "Prepare a field list with email and consent",
+        "testData": "email, consent",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Add a phone field",
+        "testData": "phone",
+        "expectedResult": "List has 3 fields"
+      },
+      {
+        "description": "Update the first field label",
+        "testData": "label = New",
+        "expectedResult": "First field label is New"
+      },
+      {
+        "description": "Remove the first field",
+        "testData": "N/A",
+        "expectedResult": "Remaining kinds are consent; the original list is unchanged"
+      }
+    ]
+  },
+  "editing fields > edits one answer": {
+    "steps": [
+      {
+        "description": "Take a choice with answers a, b and set answer 2 to z",
+        "testData": "options a, b; index 1; value z",
+        "expectedResult": "Answers become a, z"
+      }
+    ]
+  },
+  "editing fields > moves a field within its own group, leaving the other group in place": {
+    "steps": [
+      {
+        "description": "Build a list: email, q1, consent, q2, q3",
+        "testData": "1 email, 1 consent, 3 quiz questions",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Move q2 up one",
+        "testData": "q2, direction -1",
+        "expectedResult": "Order becomes email, q2, consent, q1, q3"
+      },
+      {
+        "description": "Move the first question up or the last question down",
+        "testData": "q1 up; q3 down",
+        "expectedResult": "Order unchanged"
+      },
+      {
+        "description": "Move consent up; count content fields",
+        "testData": "consent up",
+        "expectedResult": "Order becomes consent, q1, email, q2, q3; 3 content fields"
+      }
+    ]
+  },
+  "editing fields > removes answers down to two, and the correct mark follows its answer": {
+    "steps": [
+      {
+        "description": "Prepare a quiz question with answers a, b, c, d and correct answer c",
+        "testData": "correctIndex 2",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Remove the first answer",
+        "testData": "index 0",
+        "expectedResult": "Answers b, c, d and correct mark moves to index 1"
+      },
+      {
+        "description": "Remove the last answer, then the correct answer",
+        "testData": "index 3; index 2",
+        "expectedResult": "Last: a, b, c with mark kept; correct answer removed: a, b, d and no correct mark"
+      },
+      {
+        "description": "Try removing from two answers; remove from a choice",
+        "testData": "quiz a,b index 0; choice a,b,c index 1",
+        "expectedResult": "Quiz keeps a, b; choice has no correct mark"
+      }
+    ]
+  },
+  "editing fields > says what is unfinished about a field, as the server will": {
+    "steps": [
+      {
+        "description": "Check complete fields",
+        "testData": "email 'Email'; choice Q with A, B; quiz Q with A, B and correct 1",
+        "expectedResult": "No problem reported for each"
+      },
+      {
+        "description": "Check a blank label",
+        "testData": "email with label of one space",
+        "expectedResult": "Problem: label"
+      },
+      {
+        "description": "Check bad answers",
+        "testData": "choice with A only; A and empty; A and ' a'",
+        "expectedResult": "Problems: answers; empty; different"
+      },
+      {
+        "description": "Check a quiz question without correct answer",
+        "testData": "quiz Q with A, B",
+        "expectedResult": "Problem: correct"
+      }
+    ]
+  },
+  "parseMaxAttempts > is a whole number from 1 to the limit, keeping the old value for text that is not a number": {
+    "steps": [
+      {
+        "description": "Parse valid attempt counts",
+        "testData": "3, 0, 99, 2.9 with old value 1",
+        "expectedResult": "3; 1; 5; 2"
+      },
+      {
+        "description": "Parse non-numbers",
+        "testData": "empty and abc with old value 4",
+        "expectedResult": "Old value 4 kept"
+      }
+    ]
+  },
+  "poll and image vote > accepts only a real https link without spaces": {
+    "steps": [
+      {
+        "description": "Check valid https links",
+        "testData": "https://img.example.com/a.png, also padded with spaces",
+        "expectedResult": "Accepted"
+      },
+      {
+        "description": "Check invalid links",
+        "testData": "https://localhost/a.png; link with a space; ftp link; empty",
+        "expectedResult": "All rejected"
+      }
+    ]
+  },
+  "poll and image vote > limits a poll to ten answers and leaves a survey question at twenty": {
+    "steps": [
+      {
+        "description": "Read the option maximum for choice",
+        "testData": "poll; survey",
+        "expectedResult": "Poll maximum is the poll limit (10); survey is the general limit (20)"
+      },
+      {
+        "description": "Add an answer to a choice that already has 10 answers",
+        "testData": "10 answers 'a'; poll then survey",
+        "expectedResult": "Poll stays at 10; survey grows to 11"
+      }
+    ]
+  },
+  "poll and image vote > needs a name and an https picture link before a candidate can launch": {
+    "steps": [
+      {
+        "description": "Check a candidate with name and https image",
+        "testData": "Aether Pod; https://img.example.com/a.png",
+        "expectedResult": "No problem"
+      },
+      {
+        "description": "Check a blank name",
+        "testData": "label of a space",
+        "expectedResult": "Problem: label"
+      },
+      {
+        "description": "Check bad pictures",
+        "testData": "empty; http://img.example.com/a.png; javascript:alert(1)",
+        "expectedResult": "Problem: image for each"
+      }
+    ]
+  },
+  "poll and image vote > starts a poll or image vote with standings shown after the vote": {
+    "steps": [
+      {
+        "description": "Get default settings for poll and vote",
+        "testData": "archetype poll; vote",
+        "expectedResult": "Ballot showResults is after_vote"
+      },
+      {
+        "description": "Read ballot settings",
+        "testData": "empty settings; showResults live",
+        "expectedResult": "after_vote by default; live when set"
+      }
+    ]
+  },
+  "poll and image vote > treats a candidate as content, without answers": {
+    "steps": [
+      {
+        "description": "Create a candidate field",
+        "testData": "kind candidate",
+        "expectedResult": "It belongs to the content group"
+      },
+      {
+        "description": "Inspect the new candidate",
+        "testData": "N/A",
+        "expectedResult": "No options and an empty image URL"
+      }
+    ]
+  },
+  "starting a campaign > begins with what the type says, labelled and required as the template says": {
+    "steps": [
+      {
+        "description": "Start a campaign from the quiz template",
+        "testData": "Email address (required), Phone (optional, 0 default), I agree (required)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the starting fields",
+        "testData": "N/A",
+        "expectedResult": "Email address (required) and I agree (required) only"
+      }
+    ]
+  },
+  "starting a campaign > has quiz settings only for a quiz": {
+    "steps": [
+      {
+        "description": "Get default settings for quiz, survey and no template",
+        "testData": "quiz; survey; none",
+        "expectedResult": "Quiz: no time limit, pass 70, 1 attempt; others empty"
+      },
+      {
+        "description": "Read quiz settings of empty and older campaign",
+        "testData": "empty; time 5, pass 60, no attempts",
+        "expectedResult": "Defaults; older one gets 1 attempt and keeps pass 60"
+      }
+    ]
+  },
+  "starting a campaign > keeps what a new type allows when the type changes, or starts over if nothing fits": {
+    "steps": [
+      {
+        "description": "Switch a quiz campaign with a question to survey",
+        "testData": "email, consent, quiz question",
+        "expectedResult": "Kept: email, consent"
+      },
+      {
+        "description": "Switch a campaign with only a quiz question",
+        "testData": "one quiz question",
+        "expectedResult": "Starts over with email, consent"
+      },
+      {
+        "description": "Switch to quiz with two emails",
+        "testData": "two email fields",
+        "expectedResult": "Only 1 email kept"
+      }
+    ]
+  },
+  "starting a campaign > only offers kinds the type allows and has room for": {
+    "steps": [
+      {
+        "description": "List addable details and content kinds for quiz",
+        "testData": "starting quiz fields",
+        "expectedResult": "Details: phone; content: quiz_question"
+      },
+      {
+        "description": "List with no template",
+        "testData": "no template",
+        "expectedResult": "Nothing addable"
+      },
+      {
+        "description": "List with content full",
+        "testData": "content limit of quiz questions",
+        "expectedResult": "Nothing addable"
+      }
+    ]
+  },
+  "starting a campaign > starts a choice or quiz question with two empty answers and no correct mark": {
+    "steps": [
+      {
+        "description": "Create a quiz question",
+        "testData": "quiz template",
+        "expectedResult": "Two empty answers, no correct mark, required"
+      },
+      {
+        "description": "Create a text field on survey",
+        "testData": "text",
+        "expectedResult": "No options, not required"
+      }
+    ]
+  },
+  "the number fields > reads empty as no limit, and keeps values in range": {
+    "steps": [
+      {
+        "description": "Parse time limits",
+        "testData": "empty; 0; 15; 999",
+        "expectedResult": "No limit; no limit; 15; capped at the time limit maximum"
+      },
+      {
+        "description": "Parse pass percentages with default 70",
+        "testData": "empty; 0; 150; 85",
+        "expectedResult": "70; 1; 100; 85"
+      }
+    ]
+  }
+}

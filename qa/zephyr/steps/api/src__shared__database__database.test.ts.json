@@ -1,0 +1,149 @@
+{
+  "createTenantContext > requires a UUID tenantId and actorId": {
+    "steps": [
+      {
+        "description": "Create a context with a tenant id that is not a UUID",
+        "testData": "tenantId \"not-a-uuid\"",
+        "expectedResult": "A TypeError is thrown"
+      },
+      {
+        "description": "Create a context with an invalid actor id",
+        "testData": "Valid tenant id, actorId \"x\"",
+        "expectedResult": "A TypeError is thrown"
+      },
+      {
+        "description": "Create a context with a valid tenant id",
+        "testData": "Tenant 0197a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "expectedResult": "Context holds that tenant id"
+      }
+    ]
+  },
+  "mapPrismaError > maps P2002, P2024 and P2034 to domain errors and passes others through": {
+    "steps": [
+      {
+        "description": "Map a P2002 error",
+        "testData": "Code P2002",
+        "expectedResult": "A conflict error"
+      },
+      {
+        "description": "Map P2024 and P2034",
+        "testData": "Codes P2024, P2034",
+        "expectedResult": "Database busy error; transaction conflict error"
+      },
+      {
+        "description": "Map an unknown error",
+        "testData": "Error \"boom\"",
+        "expectedResult": "The same error is returned unchanged"
+      }
+    ]
+  },
+  "uuid helpers > accepts uuids and rejects everything else": {
+    "steps": [
+      {
+        "description": "Check a valid UUID",
+        "testData": "0197a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "expectedResult": "Valid"
+      },
+      {
+        "description": "Check invalid values",
+        "testData": "\"123\"; undefined",
+        "expectedResult": "Both invalid"
+      }
+    ]
+  },
+  "withTenant > caps the timeout at 5 s": {
+    "steps": [
+      {
+        "description": "Run work for a tenant asking for a 60 second timeout",
+        "testData": "timeoutMs 60000",
+        "expectedResult": "Work completes"
+      },
+      {
+        "description": "Check the transaction options",
+        "testData": "Options passed to the database",
+        "expectedResult": "Timeout is the maximum allowed (5 seconds)"
+      }
+    ]
+  },
+  "withTenant > does not retry other errors": {
+    "steps": [
+      {
+        "description": "Prepare a database that fails with code P2002",
+        "testData": "P2002",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run work for the tenant",
+        "testData": "Tenant context",
+        "expectedResult": "Fails with a conflict error"
+      },
+      {
+        "description": "Count the transaction attempts",
+        "testData": "Attempts",
+        "expectedResult": "Only 1 attempt was made"
+      }
+    ]
+  },
+  "withTenant > retries P2034 up to 3 attempts, then maps it": {
+    "steps": [
+      {
+        "description": "Prepare a database that always fails with P2034",
+        "testData": "P2034 on every call",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run work for the tenant with no waiting between retries",
+        "testData": "Tenant context",
+        "expectedResult": "Fails with a transaction conflict error"
+      },
+      {
+        "description": "Count the transaction attempts",
+        "testData": "Attempts",
+        "expectedResult": "Attempts equal the maximum of 3"
+      }
+    ]
+  },
+  "withTenant > sets app.tenant_id inside the transaction with R-DAT-07 limits": {
+    "steps": [
+      {
+        "description": "Run work for tenant 0197a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+        "testData": "Work returns \"ok\"",
+        "expectedResult": "Result is ok"
+      },
+      {
+        "description": "Check the setting statements",
+        "testData": "Statements run in the transaction",
+        "expectedResult": "Exactly one, setting app.tenant_id"
+      },
+      {
+        "description": "Check how the tenant id was passed",
+        "testData": "Tenant id value",
+        "expectedResult": "Passed as a bound parameter, not interpolated into the SQL"
+      },
+      {
+        "description": "Check the transaction limits",
+        "testData": "Options",
+        "expectedResult": "maxWait and timeout equal the defined maximums"
+      }
+    ]
+  },
+  "withTenant > succeeds when a retry succeeds": {
+    "steps": [
+      {
+        "description": "Prepare a database that fails once with P2034 then works",
+        "testData": "Fail on first call",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run work for the tenant",
+        "testData": "Work returns \"done\"",
+        "expectedResult": "Result is done"
+      },
+      {
+        "description": "Count the transaction attempts",
+        "testData": "Attempts",
+        "expectedResult": "2 attempts"
+      }
+    ]
+  }
+}

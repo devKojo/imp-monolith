@@ -1,0 +1,147 @@
+{
+  "statusCounts > counts campaigns by group, treating finished and cancelled as ended": {
+    "steps": [
+      {
+        "description": "Prepare six campaigns with different statuses",
+        "testData": "LIVE, LIVE, DRAFT, COMPLETED, CANCELLED, PAUSED; Label function: uppercases the key",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Count campaigns by status group",
+        "testData": "N/A",
+        "expectedResult": "Result is LIVE 2, DRAFT 1, PAUSED 1, ENDED 2 in that order (completed and cancelled counted as ended)"
+      }
+    ]
+  },
+  "statusCounts > is empty when there are no campaigns": {
+    "steps": [
+      {
+        "description": "Count statuses for an empty campaign list",
+        "testData": "Empty list",
+        "expectedResult": "Result is an empty list"
+      }
+    ]
+  },
+  "campaignBars > makes started and completed series over the first campaigns": {
+    "steps": [
+      {
+        "description": "Prepare three quiz campaigns",
+        "testData": "A: started 10, completed 5; B: 9, 4; C: 8, 3",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Build bars limited to two campaigns",
+        "testData": "Series names Started and Completed; limit 2",
+        "expectedResult": "Series are named Started and Completed"
+      },
+      {
+        "description": "Inspect the points",
+        "testData": "N/A",
+        "expectedResult": "Started points are A 10 and B 9; completed values are 5 and 4"
+      }
+    ]
+  },
+  "participationByType > adds up each type, in a fixed order, leaving out the empty ones": {
+    "steps": [
+      {
+        "description": "Prepare campaigns with started counts",
+        "testData": "quiz 3, poll 5, poll 2, vote 0, giveaway 4; Label function: uppercases the key",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Total participation by type",
+        "testData": "N/A",
+        "expectedResult": "Result is QUIZ 3, POLL 7, GIVEAWAY 4; vote is omitted because it is zero"
+      }
+    ]
+  },
+  "barsOfKinds > keeps the chosen types, busiest first, and leaves out empty campaigns": {
+    "steps": [
+      {
+        "description": "Prepare five campaigns",
+        "testData": "A poll 2, B vote 9, C giveaway 5, D poll 0, E quiz 8",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Build bars for kinds poll and vote named Votes",
+        "testData": "Kinds: poll, vote; name: Votes",
+        "expectedResult": "One series named Votes"
+      },
+      {
+        "description": "Inspect the points",
+        "testData": "N/A",
+        "expectedResult": "Points are B 9 then A 2; D (zero), C and E are left out"
+      }
+    ]
+  },
+  "barsOfKinds > is empty when no campaign of those types has any": {
+    "steps": [
+      {
+        "description": "Build bars for kind giveaway from a list with only a quiz campaign",
+        "testData": "A quiz 4; kinds: giveaway; name: Entries",
+        "expectedResult": "Result is an empty list"
+      }
+    ]
+  },
+  "ballot standings > lists options by votes and names the leader": {
+    "steps": [
+      {
+        "description": "Prepare ballot results with two options",
+        "testData": "Total 10; Ama 3 votes (30 percent); Kofi 7 votes (70 percent)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Build standings bars named Votes",
+        "testData": "N/A",
+        "expectedResult": "Points are Kofi 7 then Ama 3"
+      },
+      {
+        "description": "Find the leading option",
+        "testData": "N/A",
+        "expectedResult": "Leader is Kofi with 7 votes"
+      }
+    ]
+  },
+  "ballot standings > has no leader before the first vote": {
+    "steps": [
+      {
+        "description": "Request the leader of results with total 0",
+        "testData": "Total 0; options Ama and Kofi",
+        "expectedResult": "Leader is null"
+      }
+    ]
+  },
+  "kindSeries > makes one line per type that had participation, in a fixed order": {
+    "steps": [
+      {
+        "description": "Prepare two daily dates and per-type counts",
+        "testData": "Dates 2026-11-19, 2026-11-20; quiz 0,0; poll 1,2; vote 0,3; giveaway 4,0; survey 0,0",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Build the series with uppercase names and short date labels",
+        "testData": "N/A",
+        "expectedResult": "Series names are POLL, VOTE, GIVEAWAY"
+      },
+      {
+        "description": "Inspect the poll and giveaway lines",
+        "testData": "N/A",
+        "expectedResult": "Poll labels 11-19 and 11-20 with values 1 and 2; giveaway values 4 and 0; each has 2 points"
+      }
+    ]
+  },
+  "kindSeries > is empty when nothing happened": {
+    "steps": [
+      {
+        "description": "Build the series with only zero counts",
+        "testData": "Dates 2026-11-19, 2026-11-20; quiz 0,0",
+        "expectedResult": "Result is an empty list"
+      },
+      {
+        "description": "Build the series with no counts at all",
+        "testData": "Empty counts object",
+        "expectedResult": "Result is an empty list"
+      }
+    ]
+  }
+}

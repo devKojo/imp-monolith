@@ -1,0 +1,200 @@
+{
+  "canManageRewards > is for the people who run the business": {
+    "steps": [
+      {
+        "description": "Check the business owner and campaign manager roles",
+        "testData": "BUSINESS_OWNER; CAMPAIGN_MANAGER",
+        "expectedResult": "Both can manage rewards"
+      },
+      {
+        "description": "Check an analyst and a missing role",
+        "testData": "ANALYST; no role",
+        "expectedResult": "Neither can manage rewards"
+      }
+    ]
+  },
+  "needsPayment > is a claimed cash or item award, never points": {
+    "steps": [
+      {
+        "description": "Check a claimed cash award and a claimed item award",
+        "testData": "CASH, CLAIMED, GHS 50.00 (5000 minor); ITEM, CLAIMED",
+        "expectedResult": "Both need payment"
+      },
+      {
+        "description": "Check a claimed points award",
+        "testData": "POINTS, CLAIMED",
+        "expectedResult": "No payment needed"
+      },
+      {
+        "description": "Check cash awards that are available or already fulfilled",
+        "testData": "Status AVAILABLE; status FULFILLED",
+        "expectedResult": "No payment needed"
+      }
+    ]
+  },
+  "countAwards > counts what is owed, paid, unclaimed and held": {
+    "steps": [
+      {
+        "description": "Prepare five awards",
+        "testData": "Claimed cash; fulfilled cash; available cash; pending review cash; fulfilled points",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Count the awards",
+        "testData": "Five awards",
+        "expectedResult": "Total 5, to pay 1, paid 2, unclaimed 1, held 1"
+      }
+    ]
+  },
+  "referenceProblem > needs 3 to 80 characters once trimmed": {
+    "steps": [
+      {
+        "description": "Check a payment reference that is too short once trimmed",
+        "testData": "\"  ab \"",
+        "expectedResult": "Problem reported: short"
+      },
+      {
+        "description": "Check a valid reference",
+        "testData": "MOMO-1",
+        "expectedResult": "No problem"
+      },
+      {
+        "description": "Check a reference of 81 characters",
+        "testData": "81 letters x",
+        "expectedResult": "Problem reported: long"
+      }
+    ]
+  },
+  "canSettle > needs an ended campaign with no awards yet": {
+    "steps": [
+      {
+        "description": "Set the current date to 2026-06-01",
+        "testData": "Now = 2026-06-01",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check a running campaign that ended 2026-05-01 with 0 awards, and one ending 2026-07-01",
+        "testData": "RUNNING, 0 awards",
+        "expectedResult": "First can be settled, second cannot"
+      },
+      {
+        "description": "Check a completed campaign ending 2026-07-01 with 0 awards",
+        "testData": "COMPLETED, 0 awards",
+        "expectedResult": "Can be settled"
+      },
+      {
+        "description": "Check a campaign that has 3 awards, a draft, and a cancelled one with no end",
+        "testData": "RUNNING with 3 awards; DRAFT; CANCELLED",
+        "expectedResult": "None can be settled"
+      }
+    ]
+  },
+  "risk review > waits for review while pending or held": {
+    "steps": [
+      {
+        "description": "Check awards in pending review and held status",
+        "testData": "PENDING_REVIEW; HELD",
+        "expectedResult": "Both wait for review"
+      },
+      {
+        "description": "Check an available award",
+        "testData": "AVAILABLE",
+        "expectedResult": "Does not wait for review"
+      }
+    ]
+  },
+  "risk review > leaves high-risk awards to the platform": {
+    "steps": [
+      {
+        "description": "Check a held award with risk score 70",
+        "testData": "HELD, score 70",
+        "expectedResult": "Needs the platform"
+      },
+      {
+        "description": "Check a held award with score 69",
+        "testData": "HELD, score 69",
+        "expectedResult": "Does not need the platform"
+      },
+      {
+        "description": "Check an available award with score 90",
+        "testData": "AVAILABLE, score 90",
+        "expectedResult": "Does not need the platform"
+      }
+    ]
+  },
+  "risk review > bands a score": {
+    "steps": [
+      {
+        "description": "Band the scores 0, 29, 30, 69 and 70",
+        "testData": "Scores 0, 29, 30, 69, 70",
+        "expectedResult": "Bands are none, none, REVIEW, REVIEW, FLAG"
+      }
+    ]
+  },
+  "canRecall > covers an award not yet paid: available to claim, or claimed": {
+    "steps": [
+      {
+        "description": "Check available and claimed awards",
+        "testData": "AVAILABLE; CLAIMED",
+        "expectedResult": "Both can be recalled"
+      },
+      {
+        "description": "Check fulfilled and revoked awards",
+        "testData": "FULFILLED; REVOKED",
+        "expectedResult": "Neither can be recalled"
+      }
+    ]
+  },
+  "matchCampaigns > returns everything for an empty search": {
+    "steps": [
+      {
+        "description": "Prepare three campaigns",
+        "testData": "Summer Quiz, Café Giveaway, Winter Survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Search with only spaces",
+        "testData": "Search \"  \"",
+        "expectedResult": "All three campaigns are returned"
+      }
+    ]
+  },
+  "matchCampaigns > matches every word, ignoring case and accents": {
+    "steps": [
+      {
+        "description": "Prepare three campaigns",
+        "testData": "Summer Quiz, Café Giveaway, Winter Survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Search for partial words without the accent",
+        "testData": "\"cafe give\"",
+        "expectedResult": "Only Café Giveaway matches"
+      },
+      {
+        "description": "Search in capitals",
+        "testData": "\"QUIZ\"",
+        "expectedResult": "Only Summer Quiz matches"
+      },
+      {
+        "description": "Search for words from two different campaigns",
+        "testData": "\"summer survey\"",
+        "expectedResult": "Nothing matches"
+      }
+    ]
+  },
+  "matchCampaigns > keeps the selected campaign in the list": {
+    "steps": [
+      {
+        "description": "Prepare three campaigns",
+        "testData": "Summer Quiz, Café Giveaway, Winter Survey",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Search for quiz while Winter Survey is selected",
+        "testData": "Search \"quiz\", selected c (Winter Survey)",
+        "expectedResult": "Summer Quiz and the selected Winter Survey are both listed"
+      }
+    ]
+  }
+}
