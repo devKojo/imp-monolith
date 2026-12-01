@@ -21,3 +21,5 @@ jobs:
             code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: $ZTOKEN" "https://$host.zephyrscale.smartbear.com/v2/projects?maxResults=1")
             echo "$host.zephyrscale.smartbear.com -> HTTP $code"
           done
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $ZTOKEN" "https://api.zephyrscale.smartbear.com/v2/projects?maxResults=1")
+          echo "with Bearer prefix added -> HTTP $code"
