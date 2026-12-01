@@ -1,9 +1,9 @@
-# Writes test steps, input data and expected results onto the existing Zephyr test cases.
-# Never creates test cases. Safe to re-run: steps are overwritten, not appended.
+# Keeps the Zephyr test cases in step with the repo. Never recreates or duplicates cases:
+# steps are overwritten, and creating cases only ever adds the ones that do not exist yet.
 #
-# Pull requests that touch the steps or the script run a DRY RUN (nothing is written).
-# To write, run this workflow manually from main with "write" ticked.
-name: Zephyr test steps
+# Pull requests that touch the steps or scripts run read-only/dry runs (nothing is written).
+# To write, run this workflow manually from main with "write" ticked and an action chosen.
+name: Zephyr test cases
 
 on:
   pull_request:
@@ -13,8 +13,17 @@ on:
       - .github/workflows/zephyr-test-steps.yml
   workflow_dispatch:
     inputs:
+      action:
+        description: What to do
+        type: choice
+        default: sync-steps
+        options:
+          - sync-steps
+          - audit
+          - approve-assign
+          - create-missing
       write:
-        description: Write the steps to Zephyr (leave off for a dry run)
+        description: Write to Zephyr (leave off for a dry run)
         type: boolean
         default: false
 
@@ -22,12 +31,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: zephyr-test-steps
+  group: zephyr-test-cases
   cancel-in-progress: false
 
+env:
+  ZEPHYR_TOKEN: ${{ secrets.ZYPHER_TEST_API }}
+  ZEPHYR_PROJECT_KEY: ${{ vars.ZEPHYR_PROJECT_KEY }}
+  # Every test case is assigned to the Jira account the token was issued to (Enoch Boison).
+  DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.write && 'false' || 'true' }}
+
 jobs:
-  sync:
-    name: Sync test steps to Zephyr
+  zephyr:
+    name: Zephyr test cases
     # Secrets are not available to pull requests from forks.
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -37,9 +52,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Pull request checks (all dry runs)
+        if: github.event_name == 'pull_request'
+        run: |
+          ACTION=audit node scripts/zephyr/manage-test-cases.mjs
+          ACTION=create-missing node scripts/zephyr/manage-test-cases.mjs
+          ACTION=approve-assign node scripts/zephyr/manage-test-cases.mjs
+          node scripts/zephyr/sync-test-steps.mjs
       - name: Sync steps
-        env:
-          ZEPHYR_TOKEN: ${{ secrets.ZYPHER_TEST_API }}
-          ZEPHYR_PROJECT_KEY: ${{ vars.ZEPHYR_PROJECT_KEY }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.write && 'false' || 'true' }}
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'sync-steps'
         run: node scripts/zephyr/sync-test-steps.mjs
+      - name: Manage test cases
+        if: github.event_name == 'workflow_dispatch' && inputs.action != 'sync-steps'
+        env:
+          ACTION: ${{ inputs.action }}
+        run: node scripts/zephyr/manage-test-cases.mjs
