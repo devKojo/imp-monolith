@@ -146,14 +146,19 @@
   "settling a campaign end to end (real guards, real PostgreSQL) > the points ledger > is private to its business": {
     "steps": [
       {
-        "description": "Prepare the scenario: As business B read the balance and ledger rows for a participant of business A",
-        "testData": "Participant ama",
+        "description": "Make sure a points balance was already credited to a participant in business A",
+        "testData": "Participant Ama in business A has points on the ledger",
         "expectedResult": "Precondition is in place"
       },
       {
-        "description": "Run it and check the outcome",
-        "testData": "Same data as the previous step",
-        "expectedResult": "Balance is 0 and no ledger rows are visible"
+        "description": "Look at that same participant's points balance while acting as a different business, business B",
+        "testData": "Business B, participant Ama",
+        "expectedResult": "The balance shown is 0"
+      },
+      {
+        "description": "Count every points ledger entry visible to business B",
+        "testData": "Business B",
+        "expectedResult": "No ledger entries are visible: the count is 0, so one business cannot see another business's points"
       }
     ]
   }

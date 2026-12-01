@@ -21,14 +21,14 @@
   "isPublicNow > is open for a live campaign with an address and a future close": {
     "steps": [
       {
-        "description": "Precondition: the system is in a clean state for this scenario",
-        "testData": "N/A",
+        "description": "Take a LIVE campaign with a page address and a close date in the future",
+        "testData": "Slug: quiz-1, status LIVE, closes 2026-12-01, current time 2026-11-16 12:00",
         "expectedResult": "Precondition is in place"
       },
       {
-        "description": "Evaluate a LIVE campaign",
-        "testData": "slug quiz-1, end 2026-12-01, now 2026-11-16 12:00 UTC",
-        "expectedResult": "The campaign is public now"
+        "description": "Check whether the campaign page is open to the public now",
+        "testData": "The campaign above",
+        "expectedResult": "The page is open (true)"
       }
     ]
   },
@@ -54,14 +54,9 @@
   "links > builds the shareable address from the site origin": {
     "steps": [
       {
-        "description": "Precondition: the system is in a clean state for this scenario",
-        "testData": "N/A",
-        "expectedResult": "Precondition is in place"
-      },
-      {
-        "description": "Build the page link",
-        "testData": "origin https://imp.example, slug quiz-1",
-        "expectedResult": "Link is https://imp.example/c/quiz-1"
+        "description": "Build the shareable link for a campaign page",
+        "testData": "Site: https://imp.example, campaign address: quiz-1",
+        "expectedResult": "The link is https://imp.example/c/quiz-1"
       }
     ]
   },
@@ -110,14 +105,14 @@
   "timeLeft > splits the time into days, hours, minutes and seconds": {
     "steps": [
       {
-        "description": "Precondition: the system is in a clean state for this scenario",
-        "testData": "N/A",
+        "description": "Pick a close time 13 days, 18 hours, 42 minutes and 19 seconds after the current time",
+        "testData": "Now: 2026-11-16 12:00 UTC",
         "expectedResult": "Precondition is in place"
       },
       {
-        "description": "Compute time left for an end 13 days 18 hours 42 minutes 19 seconds ahead",
-        "testData": "now 2026-11-16 12:00 UTC",
-        "expectedResult": "Result is 13 days, 18 hours, 42 minutes, 19 seconds"
+        "description": "Work out the time left",
+        "testData": "The close time above",
+        "expectedResult": "The result is 13 days, 18 hours, 42 minutes and 19 seconds"
       }
     ]
   }

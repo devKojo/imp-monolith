@@ -3,7 +3,7 @@
     "steps": [
       {
         "description": "Build the CSV for two awards",
-        "testData": "Ama CASH 5000 GHS CLAIMED MOBILE_MONEY \u2022\u2022\u2022\u20224567; second named =HYPERLINK(x) rank 2",
+        "testData": "Ama CASH 5000 GHS CLAIMED MOBILE_MONEY ••••4567; second named =HYPERLINK(x) rank 2",
         "expectedResult": "CSV is produced"
       },
       {
@@ -14,21 +14,21 @@
       {
         "description": "Check content",
         "testData": "N/A",
-        "expectedResult": "First line is 1,Ama,CASH,5000,GHS,CLAIMED,MOBILE_MONEY,\u2022\u2022\u2022\u20224567,, and the formula name is neutralised with a leading apostrophe and quoted"
+        "expectedResult": "First line is 1,Ama,CASH,5000,GHS,CLAIMED,MOBILE_MONEY,••••4567,, and the formula name is neutralised with a leading apostrophe and quoted"
       }
     ]
   },
   "csvCell > neutralises spreadsheet formulas": {
     "steps": [
       {
-        "description": "Precondition: the system is in a clean state for this scenario",
-        "testData": "N/A",
+        "description": "Prepare cell values that a spreadsheet would treat as formulas",
+        "testData": "=SUM(A1), +1, -2, @cmd, and a value starting with a tab",
         "expectedResult": "Precondition is in place"
       },
       {
-        "description": "Convert risky texts to cells",
-        "testData": "=SUM(A1), +1, -2, @cmd and a tab-led text",
-        "expectedResult": "Each cell starts with an apostrophe"
+        "description": "Convert each value into an export cell",
+        "testData": "Each of the five values above",
+        "expectedResult": "Every converted cell starts with an apostrophe, so a spreadsheet shows it as plain text and does not run it"
       }
     ]
   },

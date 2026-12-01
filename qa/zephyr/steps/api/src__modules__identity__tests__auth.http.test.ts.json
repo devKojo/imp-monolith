@@ -230,14 +230,9 @@
   "identity HTTP > participant accounts (ADR-P001) > rejects weak passwords with 422": {
     "steps": [
       {
-        "description": "Precondition: the system is in a clean state for this scenario",
-        "testData": "N/A",
-        "expectedResult": "Precondition is in place"
-      },
-      {
-        "description": "Register a participant with a too short password",
-        "testData": "password: short",
-        "expectedResult": "Response is 422"
+        "description": "Register a participant account with a very short password",
+        "testData": "Password: short",
+        "expectedResult": "The registration is rejected with status 422"
       }
     ]
   },
@@ -353,14 +348,9 @@
   "identity HTTP > password reset > rejects a malformed address": {
     "steps": [
       {
-        "description": "Precondition: the system is in a clean state for this scenario",
-        "testData": "N/A",
-        "expectedResult": "Precondition is in place"
-      },
-      {
-        "description": "Request a password reset with an invalid email",
-        "testData": "not-an-email",
-        "expectedResult": "Response is 400"
+        "description": "Ask for a password reset using something that is not an email address",
+        "testData": "Email: not-an-email",
+        "expectedResult": "The request is rejected with status 400"
       }
     ]
   },
@@ -481,14 +471,9 @@
   "identity HTTP > register and verify > rejects unknown keys (strict schema)": {
     "steps": [
       {
-        "description": "Precondition: the system is in a clean state for this scenario",
-        "testData": "N/A",
-        "expectedResult": "Precondition is in place"
-      },
-      {
-        "description": "Register with an extra role field",
-        "testData": "Business registration: name Ada, email Ada@Example.com, valid password, business Acme, agreement accepted version 1.0, role: admin",
-        "expectedResult": "Response is 400"
+        "description": "Register a business account with an extra field that is not allowed",
+        "testData": "Valid registration details plus role: admin",
+        "expectedResult": "The registration is rejected with status 400, so the extra field cannot be used to gain a role"
       }
     ]
   },
@@ -609,14 +594,9 @@
   "identity HTTP > resend verification > rejects a malformed address": {
     "steps": [
       {
-        "description": "Precondition: the system is in a clean state for this scenario",
-        "testData": "N/A",
-        "expectedResult": "Precondition is in place"
-      },
-      {
-        "description": "Request a resend with an invalid email",
-        "testData": "not-an-email",
-        "expectedResult": "Response is 400"
+        "description": "Ask to resend the verification email using something that is not an email address",
+        "testData": "Email: not-an-email",
+        "expectedResult": "The request is rejected with status 400"
       }
     ]
   },

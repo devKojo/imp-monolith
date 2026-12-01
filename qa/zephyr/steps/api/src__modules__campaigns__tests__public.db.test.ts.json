@@ -134,14 +134,14 @@
   "public discovery (real PostgreSQL, real roles) > reaches nothing else through the public scope": {
     "steps": [
       {
-        "description": "Precondition: the system is in a clean state for this scenario",
-        "testData": "N/A",
+        "description": "Prepare businesses with draft and paused campaigns, a suspended business, accounts, sessions and audit entries",
+        "testData": "Draft and paused campaigns, one suspended business, users, memberships, sessions, audit log",
         "expectedResult": "Precondition is in place"
       },
       {
-        "description": "In the public scope count drafts, paused campaigns, fields, memberships, users, sessions, audit rows, the suspended business and prizes of a hidden campaign",
-        "testData": "N/A",
-        "expectedResult": "Each count is 0, so the public scope exposes nothing else"
+        "description": "Count each of those records while using the public discovery scope",
+        "testData": "Public scope, all record types listed above",
+        "expectedResult": "Every count is 0: drafts, paused campaigns, campaign fields, memberships, users, sessions, audit entries, the suspended business and the prizes of a hidden campaign"
       }
     ]
   },
@@ -159,7 +159,7 @@
       },
       {
         "description": "Search a prize value and a missing phrase",
-        "testData": "gh\u20b5 5,000; no such thing xyz",
+        "testData": "gh₵ 5,000; no such thing xyz",
         "expectedResult": "live-a; empty list"
       }
     ]
@@ -178,7 +178,7 @@
       },
       {
         "description": "Check values and a campaign without prizes",
-        "testData": "title live-a, summary About live-a, business Alpha Ltd, type giveaway, timeZone UTC, prize Grand prize GH\u20b5 5,000",
+        "testData": "title live-a, summary About live-a, business Alpha Ltd, type giveaway, timeZone UTC, prize Grand prize GH₵ 5,000",
         "expectedResult": "Values match; the survey campaign has no prize entry"
       }
     ]
