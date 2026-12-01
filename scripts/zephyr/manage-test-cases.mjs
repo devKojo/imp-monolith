@@ -18,7 +18,8 @@ import {
 
 requireEnv();
 const action = process.env.ACTION || 'audit';
-const ownerId = process.env.OWNER_ACCOUNT_ID;
+// Default owner: the Jira account the token was issued to (your identity on this Zephyr site).
+const ownerId = process.env.OWNER_ACCOUNT_ID || tokenAccountId();
 const approvedName = process.env.TARGET_STATUS || 'Approved';
 const draftName = process.env.FROM_STATUS || 'Draft';
 
@@ -42,9 +43,9 @@ console.log(`Cases in ${projectKey}: ${cases.length}`);
 console.log('By status:', tally(cases.map((c) => statusName(c.status?.id))));
 
 if (action === 'audit') {
-  const mine = tokenAccountId();
+  console.log(`Assignee resolved from the token: ${ownerId}`);
   console.log(
-    `Token owner accountId matches OWNER_ACCOUNT_ID: ${mine !== null && mine === ownerId}`,
+    `Cases already owned by that account: ${cases.filter((c) => ownerOf(c) === ownerId).length}`,
   );
   console.log('Owners (count by accountId):', tally(cases.map((c) => ownerOf(c) || 'none')));
   const local = loadLocal();

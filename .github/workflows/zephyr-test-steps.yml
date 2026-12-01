@@ -37,8 +37,7 @@ concurrency:
 env:
   ZEPHYR_TOKEN: ${{ secrets.ZYPHER_TEST_API }}
   ZEPHYR_PROJECT_KEY: ${{ vars.ZEPHYR_PROJECT_KEY }}
-  # Jira account that should own every test case (Enoch Boison).
-  OWNER_ACCOUNT_ID: 626b60050f0cc0006f907071
+  # Every test case is assigned to the Jira account the token was issued to (Enoch Boison).
   DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.write && 'false' || 'true' }}
 
 jobs:
