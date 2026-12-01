@@ -23,7 +23,7 @@ useHead({ title: t('me.home.title') });
 
 const auth = useAuth();
 const session = auth.session;
-const open = useOpenCampaigns();
+const open = useOpenCampaigns({ hideCompleted: true });
 const mine = useMyParticipations();
 
 const firstName = computed(() => session.value?.user.name.trim().split(/\s+/)[0] ?? '');
