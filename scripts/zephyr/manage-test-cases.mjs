@@ -8,6 +8,7 @@
 import {
   api,
   dryRun,
+  lastExecutionByCase,
   loadCases,
   loadLocal,
   matcher,
@@ -65,25 +66,10 @@ if (action === 'audit') {
 }
 
 if (action === 'list-pending') {
-  const execStatuses = (
-    await api(
-      `/statuses?projectKey=${encodeURIComponent(projectKey)}&statusType=TEST_EXECUTION&maxResults=100`,
-    )
-  ).values;
-  const execName = (id) => execStatuses.find((s) => s.id === id)?.name || `#${id}`;
-  console.log(`Execution statuses: ${execStatuses.map((s) => `${s.name}(${s.id})`).join(', ')}`);
-  const execs = [];
-  for (let startAt = 0; ; startAt += 200) {
-    const page = await api(
-      `/testexecutions?projectKey=${encodeURIComponent(projectKey)}&onlyLastExecutions=true&maxResults=200&startAt=${startAt}`,
-    );
-    execs.push(...page.values);
-    if (page.isLast || page.values.length === 0) break;
-  }
-  const lastByCase = new Map(
-    execs.map((e) => [e.testCase?.id, execName(e.testExecutionStatus?.id)]),
-  );
-  console.log(`Last executions: ${execs.length}`);
+  const last = await lastExecutionByCase();
+  console.log(`Execution statuses: ${last.statuses.map((s) => `${s.name}(${s.id})`).join(', ')}`);
+  console.log(`Last executions: ${last.count}`);
+  const lastByCase = last.byCase;
   console.log('By last execution status:', tally([...lastByCase.values()]));
 
   const local = loadLocal();
