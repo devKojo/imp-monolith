@@ -3,7 +3,7 @@ import { SIGNIN } from '../auth/constants';
 import { toApiError } from '../auth/errors';
 import type { Fetcher } from '../auth/api';
 import { createPlatformApi } from './api';
-import type { Decision, ReportStatus } from './types';
+import type { Decision, FlagStatus, ReportStatus } from './types';
 
 /**
  * Platform review for signed-in platform staff. Client-side only. A 401 means the session ended, so the person
@@ -32,6 +32,10 @@ export function usePlatform() {
     reviews: (limit?: number, offset?: number) => run(() => api.reviews(limit, offset)),
     reports: (status: ReportStatus, limit?: number, offset?: number) =>
       run(() => api.reports(status, limit, offset)),
+    flags: (status: FlagStatus, limit?: number, offset?: number) =>
+      run(() => api.flags(status, limit, offset)),
+    resolveFlag: (flagId: string, input: { status: 'REVIEWED' | 'DISMISSED'; note: string }) =>
+      run(() => api.resolveFlag(flagId, input, csrf())),
     decide: (awardId: string, input: { decision: Decision; note: string; password: string }) =>
       run(() => api.decide(awardId, input, csrf())),
     resolve: (reportId: string, input: { status: 'REVIEWED' | 'DISMISSED'; note: string }) =>

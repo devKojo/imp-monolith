@@ -1,6 +1,6 @@
 import type { Fetcher } from '../auth/api';
 import { toApiError } from '../auth/errors';
-import type { Decision, ReportPage, ReportStatus, ReviewPage } from './types';
+import type { Decision, FlagPage, FlagStatus, ReportPage, ReportStatus, ReviewPage } from './types';
 
 type Method = 'GET' | 'POST';
 
@@ -32,6 +32,17 @@ export function createPlatformApi(fetcher: Fetcher, root = '/api/v1/platform') {
       call<ReviewPage>('GET', `/reviews?limit=${limit}&offset=${offset}`),
     reports: (status: ReportStatus, limit = 20, offset = 0) =>
       call<ReportPage>('GET', `/reports?status=${status}&limit=${limit}&offset=${offset}`),
+    flags: (status: FlagStatus, limit = 20, offset = 0) =>
+      call<FlagPage>('GET', `/flags?status=${status}&limit=${limit}&offset=${offset}`),
+    resolveFlag: (
+      flagId: string,
+      input: { status: 'REVIEWED' | 'DISMISSED'; note: string },
+      csrf: string,
+    ) =>
+      call<{ flagId: string; status: string }>('POST', `/flags/${flagId}/resolve`, {
+        body: input,
+        csrf,
+      }),
     decide: (
       awardId: string,
       input: { decision: Decision; note: string; password: string },
