@@ -20,6 +20,7 @@ on:
         options:
           - sync-steps
           - audit
+          - list-pending
           - approve-assign
           - create-missing
       write:

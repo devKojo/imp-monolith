@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Zephyr test case housekeeping. ACTION selects what to do:
 //   audit           read-only report: statuses, owners, naming format, token owner
+//   list-pending    read-only list of Draft cases and cases whose last execution is Blocked, with the local test each maps to
 //   approve-assign  Draft -> Approved and owner -> OWNER_ACCOUNT_ID for the project's cases
 //   create-missing  create a case for every local test that has none (never touches existing ones)
 // Everything is a dry run unless DRY_RUN=false.
@@ -60,6 +61,69 @@ if (action === 'audit') {
   const sample = pairs[0]?.f.case;
   if (sample) console.log('Sample case fields:', Object.keys(sample).join(', '));
   console.log('Folder of matched cases:', tally(pairs.map((x) => JSON.stringify(x.f.case.folder))));
+  process.exit(0);
+}
+
+if (action === 'list-pending') {
+  const execStatuses = (
+    await api(
+      `/statuses?projectKey=${encodeURIComponent(projectKey)}&statusType=TEST_EXECUTION&maxResults=100`,
+    )
+  ).values;
+  const execName = (id) => execStatuses.find((s) => s.id === id)?.name || `#${id}`;
+  console.log(`Execution statuses: ${execStatuses.map((s) => `${s.name}(${s.id})`).join(', ')}`);
+  const execs = [];
+  for (let startAt = 0; ; startAt += 200) {
+    const page = await api(
+      `/testexecutions?projectKey=${encodeURIComponent(projectKey)}&onlyLastExecutions=true&maxResults=200&startAt=${startAt}`,
+    );
+    execs.push(...page.values);
+    if (page.isLast || page.values.length === 0) break;
+  }
+  const lastByCase = new Map(
+    execs.map((e) => [e.testCase?.id, execName(e.testExecutionStatus?.id)]),
+  );
+  console.log(`Last executions: ${execs.length}`);
+  console.log('By last execution status:', tally([...lastByCase.values()]));
+
+  const local = loadLocal();
+  const find = matcher(cases);
+  const localOf = new Map();
+  for (const t of local) {
+    const f = find(t);
+    if (f.case) localOf.set(f.case.id, t);
+  }
+  const pending = cases
+    .map((c) => ({
+      c,
+      caseStatus: statusName(c.status?.id),
+      lastExecution: lastByCase.get(c.id) || 'Not executed',
+    }))
+    .filter((x) => x.caseStatus === draftName || x.lastExecution.toLowerCase() === 'blocked');
+  console.log(`\nPending (Draft, or last execution Blocked): ${pending.length}`);
+  console.log(
+    'Of these: Draft',
+    pending.filter((x) => x.caseStatus === draftName).length,
+    '| Blocked',
+    pending.filter((x) => x.lastExecution.toLowerCase() === 'blocked').length,
+    '| matched to a local test',
+    pending.filter((x) => localOf.has(x.c.id)).length,
+  );
+  for (const x of pending) {
+    const t = localOf.get(x.c.id);
+    console.log(
+      `${x.c.key} | ${x.caseStatus} | ${x.lastExecution} | ${x.c.name}${t ? `  <= ${t.pkg}/${t.file}` : '  <= (no local test)'}`,
+    );
+  }
+  const files = [
+    ...new Set(
+      pending.flatMap((x) =>
+        localOf.has(x.c.id) ? [`${localOf.get(x.c.id).pkg}/${localOf.get(x.c.id).file}`] : [],
+      ),
+    ),
+  ];
+  console.log(`\nLocal test files behind them (${files.length}):`);
+  for (const f of files) console.log(`  ${f}`);
   process.exit(0);
 }
 
