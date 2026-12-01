@@ -1,0 +1,262 @@
+{
+  "cookies > builds a hardened session cookie": {
+    "steps": [
+      {
+        "description": "Build a session cookie for a token valid one hour",
+        "testData": "Token tok, expiry in 3600 seconds",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the cookie name and value",
+        "testData": "Cookie text",
+        "expectedResult": "Contains __Host-sid=tok"
+      },
+      {
+        "description": "Check security attributes",
+        "testData": "Cookie text",
+        "expectedResult": "Contains HttpOnly, Secure, SameSite=Lax, Path=/ and Max-Age=3600"
+      },
+      {
+        "description": "Check there is no Domain attribute",
+        "testData": "Cookie text",
+        "expectedResult": "No Domain attribute, as the __Host- prefix requires"
+      }
+    ]
+  },
+  "cookies > parses cookie headers": {
+    "steps": [
+      {
+        "description": "Parse a header with several cookies",
+        "testData": "a=1; __Host-sid=tok; b=2",
+        "expectedResult": "Cookie __Host-sid is tok and a is 1"
+      },
+      {
+        "description": "Parse a missing header",
+        "testData": "Header undefined",
+        "expectedResult": "An empty set of cookies is returned"
+      }
+    ]
+  },
+  "email normalisation > trims, lower-cases and punycodes the domain": {
+    "steps": [
+      {
+        "description": "Normalise an email with spaces and capitals",
+        "testData": "\"  Ada@Example.COM \"",
+        "expectedResult": "Result is ada@example.com"
+      },
+      {
+        "description": "Normalise an email with an accented domain",
+        "testData": "ada@bücher.example",
+        "expectedResult": "Result is ada@xn--bcher-kva.example"
+      }
+    ]
+  },
+  "login throttle > locks only from the 5th failure with progressive, capped duration": {
+    "steps": [
+      {
+        "description": "Check the lock after 4 failures",
+        "testData": "4 failures",
+        "expectedResult": "No lock"
+      },
+      {
+        "description": "Check the lock after 5 and 6 failures",
+        "testData": "5 and 6 failures",
+        "expectedResult": "Locked for 15 minutes, then 30 minutes"
+      },
+      {
+        "description": "Check the lock after 8 and 50 failures",
+        "testData": "8 and 50 failures",
+        "expectedResult": "Locked for 120 minutes both times (capped)"
+      }
+    ]
+  },
+  "login throttle > reports lock state by time": {
+    "steps": [
+      {
+        "description": "Check a lock that ends one second from now",
+        "testData": "Lock until now + 1 s",
+        "expectedResult": "Account is locked"
+      },
+      {
+        "description": "Check a lock that ends exactly now, and no lock",
+        "testData": "Lock until now; no lock",
+        "expectedResult": "Account is not locked in both cases"
+      }
+    ]
+  },
+  "password policy > requires 12-128 characters and rejects the email name": {
+    "steps": [
+      {
+        "description": "Check too-short and too-long passwords",
+        "testData": "\"short\"; 129 characters",
+        "expectedResult": "Problems are reported for both"
+      },
+      {
+        "description": "Check acceptable passwords",
+        "testData": "\"correct horse battery\" for ada@b.co; \"my-ada-lovelace-pw1\" for ada.lovelace@b.co",
+        "expectedResult": "No problems reported"
+      },
+      {
+        "description": "Check a password containing the email name",
+        "testData": "\"ada.lovelace-secret\" for ada.lovelace@b.co",
+        "expectedResult": "A problem is reported"
+      },
+      {
+        "description": "Check a password of one repeated character",
+        "testData": "16 repeated letters a",
+        "expectedResult": "A problem is reported"
+      }
+    ]
+  },
+  "session policy (idle 30 min, absolute 12 h) > expires at the absolute limit even if recently seen": {
+    "steps": [
+      {
+        "description": "Take a session last seen one second before its 12 hour limit",
+        "testData": "Last seen = limit minus 1 s",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check if it is active at the 12 hour limit",
+        "testData": "Time = absolute limit",
+        "expectedResult": "Session is not active"
+      }
+    ]
+  },
+  "session policy (idle 30 min, absolute 12 h) > expires when idle for 30 minutes": {
+    "steps": [
+      {
+        "description": "Take a fresh session, last seen at start",
+        "testData": "Last seen = start, not revoked",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check if it is active after exactly 30 minutes idle",
+        "testData": "Time = start + 30 min",
+        "expectedResult": "Session is not active"
+      }
+    ]
+  },
+  "session policy (idle 30 min, absolute 12 h) > is active inside both windows": {
+    "steps": [
+      {
+        "description": "Take a fresh session, last seen at start",
+        "testData": "Last seen = start, expiry 12 h, not revoked",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check if it is active one millisecond before the idle limit",
+        "testData": "Time = start + 30 min - 1 ms",
+        "expectedResult": "Session is active"
+      }
+    ]
+  },
+  "session policy (idle 30 min, absolute 12 h) > is never active once revoked": {
+    "steps": [
+      {
+        "description": "Take a session that has been revoked",
+        "testData": "Revoked at the start time",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check if it is active",
+        "testData": "Time = start",
+        "expectedResult": "Session is not active"
+      }
+    ]
+  },
+  "session policy (idle 30 min, absolute 12 h) > throttles last-seen writes to once a minute": {
+    "steps": [
+      {
+        "description": "Check whether last-seen should be updated after 30 seconds",
+        "testData": "30 seconds since last write",
+        "expectedResult": "No update needed"
+      },
+      {
+        "description": "Check after 60 seconds",
+        "testData": "60 seconds since last write",
+        "expectedResult": "Update is needed"
+      }
+    ]
+  },
+  "tokens > compares in constant time and handles length mismatch": {
+    "steps": [
+      {
+        "description": "Compare equal strings",
+        "testData": "abc and abc",
+        "expectedResult": "Equal"
+      },
+      {
+        "description": "Compare different strings of equal length",
+        "testData": "abc and abd",
+        "expectedResult": "Not equal"
+      },
+      {
+        "description": "Compare strings of different length",
+        "testData": "abc and abcd",
+        "expectedResult": "Not equal, without error"
+      }
+    ]
+  },
+  "tokens > derives a CSRF token bound to the session and secret": {
+    "steps": [
+      {
+        "description": "Hash a session token",
+        "testData": "Session token s1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Derive the CSRF token twice with the same secret and session",
+        "testData": "Secret of 32 k characters",
+        "expectedResult": "Both CSRF tokens are identical"
+      },
+      {
+        "description": "Derive it for a different session",
+        "testData": "Session token s2",
+        "expectedResult": "CSRF token differs"
+      },
+      {
+        "description": "Derive it with a different secret",
+        "testData": "Secret of 32 j characters",
+        "expectedResult": "CSRF token differs"
+      }
+    ]
+  },
+  "tokens > generates distinct 256-bit tokens and hashes them deterministically": {
+    "steps": [
+      {
+        "description": "Generate a token",
+        "testData": "New random token",
+        "expectedResult": "Token decodes to 32 bytes (256 bits)"
+      },
+      {
+        "description": "Generate a second token",
+        "testData": "Another random token",
+        "expectedResult": "Tokens are different"
+      },
+      {
+        "description": "Hash the same token twice",
+        "testData": "Same token",
+        "expectedResult": "Both hashes are identical, 64 lowercase hex characters"
+      }
+    ]
+  },
+  "uuidv7 > is a valid v7 uuid and time-ordered": {
+    "steps": [
+      {
+        "description": "Generate two ids one second apart",
+        "testData": "Timestamps 1700000000000 and 1700000001000",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Validate the first id",
+        "testData": "First id",
+        "expectedResult": "Valid UUID, version digit 7, variant digit one of 8, 9, a, b"
+      },
+      {
+        "description": "Compare the two ids",
+        "testData": "Earlier vs later id",
+        "expectedResult": "Earlier id sorts before the later one"
+      }
+    ]
+  }
+}

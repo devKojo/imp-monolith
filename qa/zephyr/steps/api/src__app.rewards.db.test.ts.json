@@ -1,0 +1,160 @@
+{
+  "settling a campaign end to end (real guards, real PostgreSQL) > a draw > is sealed first, drawn once, and anyone can verify it": {
+    "steps": [
+      {
+        "description": "Owner launches a giveaway with a prize and three participants enter",
+        "testData": "Prize: Grant, 2 winners, value $100; participants ama, kofi, yaw",
+        "expectedResult": "Campaign live with 3 entries"
+      },
+      {
+        "description": "Try to award too early, seal as an outsider business, and seal as a participant",
+        "testData": "Owner award; outsider seal; participant seal",
+        "expectedResult": "409, 404 and 403 respectively"
+      },
+      {
+        "description": "Owner seals the draw, then seals again",
+        "testData": "N/A",
+        "expectedResult": "200 without a nonce; second seal returns the same rules hash; public draw not yet visible (404)"
+      },
+      {
+        "description": "Close the campaign and award; award again",
+        "testData": "N/A",
+        "expectedResult": "First returns 201 with selection DRAW and 2 awarded; second 409"
+      },
+      {
+        "description": "List awards as owner and outsider",
+        "testData": "N/A",
+        "expectedResult": "Owner sees 2 AVAILABLE awards and awarded events; outsider gets 404"
+      },
+      {
+        "description": "Fetch the public draw and verify it",
+        "testData": "Public draw id",
+        "expectedResult": "200, 3 entrants, no participant user id exposed, verification passes and fails if an entrant is removed"
+      }
+    ]
+  },
+  "settling a campaign end to end (real guards, real PostgreSQL) > a draw > cannot be drawn if it was not sealed before the campaign closed": {
+    "steps": [
+      {
+        "description": "Launch a giveaway, one participant enters, close it without sealing",
+        "testData": "Participant ama",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Owner tries to award",
+        "testData": "N/A",
+        "expectedResult": "409 with code DRAW_NOT_SEALED"
+      },
+      {
+        "description": "Owner tries to seal after close",
+        "testData": "N/A",
+        "expectedResult": "409"
+      }
+    ]
+  },
+  "settling a campaign end to end (real guards, real PostgreSQL) > a draw > settles only once when two settlements race": {
+    "steps": [
+      {
+        "description": "Launch giveaway, three entries, seal, close",
+        "testData": "Prize Grant 2 winners",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Send two award requests at the same time",
+        "testData": "N/A",
+        "expectedResult": "Statuses are one 201 and one 409"
+      },
+      {
+        "description": "Count awards in the database",
+        "testData": "N/A",
+        "expectedResult": "Exactly 2 awards"
+      }
+    ]
+  },
+  "settling a campaign end to end (real guards, real PostgreSQL) > a prize pool > gives every participant the same share once the pool is full": {
+    "steps": [
+      {
+        "description": "Launch a giveaway with a points pool of 100 for at most 3 participants",
+        "testData": "Pool POINTS 100, max 3",
+        "expectedResult": "Campaign live"
+      },
+      {
+        "description": "Three participants enter, filling the pool",
+        "testData": "ama, kofi, yaw",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Owner awards without waiting for the end date",
+        "testData": "N/A",
+        "expectedResult": "201, selection POOL, 3 awarded, no draw"
+      },
+      {
+        "description": "List awards and award again",
+        "testData": "N/A",
+        "expectedResult": "Three POINTS awards of 33 each; second award attempt 409"
+      }
+    ]
+  },
+  "settling a campaign end to end (real guards, real PostgreSQL) > a ranking > awards the best finished attempts the places in order": {
+    "steps": [
+      {
+        "description": "Launch a campaign made into a quiz with two prizes",
+        "testData": "Prizes First and Second",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Record quiz attempts and close",
+        "testData": "ama 6 then 9 of 10 (retake); kofi 9 earlier; yaw 10 but failed",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Owner awards",
+        "testData": "N/A",
+        "expectedResult": "201, selection RANKING, 2 awarded"
+      },
+      {
+        "description": "List awards",
+        "testData": "N/A",
+        "expectedResult": "Rank 1 is kofi and rank 2 is ama; yaw not eligible"
+      }
+    ]
+  },
+  "settling a campaign end to end (real guards, real PostgreSQL) > the points ledger > credits an award once, however many times it is retried": {
+    "steps": [
+      {
+        "description": "Append a 40-point award credit twice with the same idempotency key",
+        "testData": "delta 40, reason award",
+        "expectedResult": "First true, retry false"
+      },
+      {
+        "description": "Append a spend of 15 points",
+        "testData": "delta -15, reason spent",
+        "expectedResult": "Recorded"
+      },
+      {
+        "description": "Read the balance",
+        "testData": "N/A",
+        "expectedResult": "25"
+      },
+      {
+        "description": "Append a zero-point entry",
+        "testData": "delta 0",
+        "expectedResult": "Fails with RangeError"
+      }
+    ]
+  },
+  "settling a campaign end to end (real guards, real PostgreSQL) > the points ledger > is private to its business": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: As business B read the balance and ledger rows for a participant of business A",
+        "testData": "Participant ama",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "Balance is 0 and no ledger rows are visible"
+      }
+    ]
+  }
+}

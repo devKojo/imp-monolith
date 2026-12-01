@@ -1,0 +1,169 @@
+{
+  "bandOf > allows below 30, reviews 30 to 69, flags from 70": {
+    "steps": [
+      {
+        "description": "Ask for the risk band of several scores",
+        "testData": "Scores: 0, 29, 30, 69, 70, 100",
+        "expectedResult": "Bands are returned for each score"
+      },
+      {
+        "description": "Compare with the thresholds",
+        "testData": "N/A",
+        "expectedResult": "0 and 29 are ALLOW; 30 and 69 are REVIEW; 70 and 100 are FLAG"
+      }
+    ]
+  },
+  "assessSettlement > is clean with no facts": {
+    "steps": [
+      {
+        "description": "Assess a settlement with no risk facts",
+        "testData": "All fact counts zero",
+        "expectedResult": "Assessment is produced"
+      },
+      {
+        "description": "Check the result",
+        "testData": "N/A",
+        "expectedResult": "Score 0, band ALLOW, no reasons, current rules version"
+      }
+    ]
+  },
+  "assessSettlement > lets a shared network alone through, but not with a shared device": {
+    "steps": [
+      {
+        "description": "Assess a settlement with one shared network only",
+        "testData": "sharedNetwork: 1",
+        "expectedResult": "Band is ALLOW"
+      },
+      {
+        "description": "Assess one with a shared network and a shared device",
+        "testData": "sharedNetwork: 1; sharedDevice: 1",
+        "expectedResult": "Score 45 and band REVIEW"
+      }
+    ]
+  },
+  "assessSettlement > weighs a crowd on one network more": {
+    "steps": [
+      {
+        "description": "Assess a settlement with three people on one network",
+        "testData": "sharedNetwork: 3",
+        "expectedResult": "Score is 40"
+      }
+    ]
+  },
+  "assessSettlement > holds another winner on the same network and a person rejected before": {
+    "steps": [
+      {
+        "description": "Assess a settlement where another winner is on the same network",
+        "testData": "winnersOnNetwork: 1",
+        "expectedResult": "Band is REVIEW"
+      },
+      {
+        "description": "Assess a settlement for a person rejected before",
+        "testData": "priorRejections: 1",
+        "expectedResult": "Band is REVIEW"
+      }
+    ]
+  },
+  "assessSettlement > treats a new account as a small signal": {
+    "steps": [
+      {
+        "description": "Assess a settlement for an account 2 hours old",
+        "testData": "accountAgeHours: 2",
+        "expectedResult": "Assessment is produced"
+      },
+      {
+        "description": "Check score and reason",
+        "testData": "N/A",
+        "expectedResult": "Score 15, band ALLOW, first reason NEW_ACCOUNT with evidence hours 2"
+      }
+    ]
+  },
+  "assessSettlement > caps the score at 100 and flags a pile of signals": {
+    "steps": [
+      {
+        "description": "Assess a settlement with many risk signals",
+        "testData": "sharedNetwork 5; sharedDevice 2; winnersOnNetwork 2; accountAgeHours 1; priorRejections 2",
+        "expectedResult": "Assessment is produced"
+      },
+      {
+        "description": "Check score and band",
+        "testData": "N/A",
+        "expectedResult": "Score capped at 100 and band FLAG"
+      }
+    ]
+  },
+  "assessSettlement > is deterministic and carries counts, never identities": {
+    "steps": [
+      {
+        "description": "Assess the same facts twice",
+        "testData": "sharedNetwork 2; sharedDevice 1",
+        "expectedResult": "Both assessments are identical"
+      },
+      {
+        "description": "Inspect the evidence of every reason",
+        "testData": "N/A",
+        "expectedResult": "All evidence values are numbers (counts), no identities"
+      }
+    ]
+  },
+  "assessClaim > is clean with no facts": {
+    "steps": [
+      {
+        "description": "Assess a claim with no risk facts",
+        "testData": "All facts empty",
+        "expectedResult": "Score is 0"
+      }
+    ]
+  },
+  "assessClaim > holds a destination another person used": {
+    "steps": [
+      {
+        "description": "Assess a claim whose payout destination was used by one other person",
+        "testData": "destinationUsers: 1",
+        "expectedResult": "Score 60 and band REVIEW"
+      }
+    ]
+  },
+  "assessClaim > flags a reused destination from a busy network": {
+    "steps": [
+      {
+        "description": "Assess a claim with destination used by 2 people and 3 users on the claim network",
+        "testData": "destinationUsers: 2; claimNetworkUsers: 3",
+        "expectedResult": "Score 85 and band FLAG"
+      }
+    ]
+  },
+  "assessClaim > treats a changed network, or many recent claims, as small signals": {
+    "steps": [
+      {
+        "description": "Assess a claim where the network changed",
+        "testData": "networkChanged: true",
+        "expectedResult": "Score 10"
+      },
+      {
+        "description": "Assess a claim with two recent claims",
+        "testData": "recentClaims: 2",
+        "expectedResult": "Score 20"
+      },
+      {
+        "description": "Assess a claim with both signals",
+        "testData": "recentClaims: 2; networkChanged: true",
+        "expectedResult": "Band REVIEW"
+      }
+    ]
+  },
+  "businessMayRelease > stops at the flag line": {
+    "steps": [
+      {
+        "description": "Ask if a business may release a reward at score 69",
+        "testData": "Score: 69",
+        "expectedResult": "Release allowed (true)"
+      },
+      {
+        "description": "Ask at score 70",
+        "testData": "Score: 70",
+        "expectedResult": "Release not allowed (false)"
+      }
+    ]
+  }
+}

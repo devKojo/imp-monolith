@@ -1,0 +1,278 @@
+{
+  "identity repository (real PostgreSQL, RLS) > a business owner cannot use the participant portal": {
+    "steps": [
+      {
+        "description": "Register and verify a business owner",
+        "testData": "Name wrongportal, business wrongportal Co, agreement 1.0",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Log in through the participant portal",
+        "testData": "Correct password, portal participant",
+        "expectedResult": "Login is refused with code WRONG_PORTAL"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > a duplicate email rolls everything back and reports exists": {
+    "steps": [
+      {
+        "description": "Register and verify an existing business owner",
+        "testData": "Name dup",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Attempt to register another owner directly with the same email and a new business",
+        "testData": "Business name Ghost Co plus unique tag",
+        "expectedResult": "Result is exists"
+      },
+      {
+        "description": "Count businesses with that name",
+        "testData": "N/A",
+        "expectedResult": "No business named Ghost Co exists, so the failed registration rolled back fully"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > a successful login clears the failure counter": {
+    "steps": [
+      {
+        "description": "Register and verify a business owner",
+        "testData": "Name reset",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Record 3 login failures for the account",
+        "testData": "3 failures",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Log in with the correct password",
+        "testData": "valid password",
+        "expectedResult": "Login succeeds"
+      },
+      {
+        "description": "Read the user record",
+        "testData": "N/A",
+        "expectedResult": "failedLoginCount is 0 and lockedUntil is empty"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > a user cannot revoke or rotate another user's session": {
+    "steps": [
+      {
+        "description": "Register, verify and log in two business owners A and B",
+        "testData": "own-a and own-b",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As user B, try to revoke user A's session",
+        "testData": "B's user id, A's session id",
+        "expectedResult": "A's session is still valid"
+      },
+      {
+        "description": "Try to switch A's session to B's membership",
+        "testData": "A's token, B's membership id",
+        "expectedResult": "The attempt is rejected with an error mentioning membership"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > concurrent failures are counted atomically and lock the account": {
+    "steps": [
+      {
+        "description": "Register and verify a business owner",
+        "testData": "Name fail",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Record 8 login failures at the same time",
+        "testData": "8 parallel failures",
+        "expectedResult": "Operations complete"
+      },
+      {
+        "description": "Read the user record",
+        "testData": "N/A",
+        "expectedResult": "failedLoginCount is exactly 8 and lockedUntil is in the future"
+      },
+      {
+        "description": "Log in with the correct password",
+        "testData": "valid password",
+        "expectedResult": "Refused with the generic INVALID_CREDENTIALS error because the account is locked"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > email verification is redeemable exactly once under concurrency": {
+    "steps": [
+      {
+        "description": "Register a business and take the emailed token",
+        "testData": "Name r, business Race Co",
+        "expectedResult": "Verification mail sent"
+      },
+      {
+        "description": "Redeem the token 6 times in parallel",
+        "testData": "6 simultaneous redemptions",
+        "expectedResult": "Exactly one redemption succeeds"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > identity data is invisible without a scope, and to tenant scope": {
+    "steps": [
+      {
+        "description": "Register, verify and log in a business owner",
+        "testData": "Name scope",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Count users and sessions with the runtime database role and no scope",
+        "testData": "N/A",
+        "expectedResult": "Both counts are 0"
+      },
+      {
+        "description": "Count sessions inside the tenant scope of the owner's business",
+        "testData": "N/A",
+        "expectedResult": "Count is 0; identity data is hidden from tenant scope; the login still returned a session token"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > login -> authenticate -> logout lifecycle, storing only token hashes": {
+    "steps": [
+      {
+        "description": "Register, verify and log in a business owner",
+        "testData": "Name life, IP 2.2.2.2",
+        "expectedResult": "One membership returned"
+      },
+      {
+        "description": "Inspect stored sessions",
+        "testData": "N/A",
+        "expectedResult": "One session row holds the hash of the token and the raw token appears nowhere"
+      },
+      {
+        "description": "Authenticate with the token, then with an invalid token",
+        "testData": "token; not-a-token",
+        "expectedResult": "Valid token gives role BUSINESS_OWNER and the membership tenant; invalid token gives no context"
+      },
+      {
+        "description": "Log out and authenticate again",
+        "testData": "N/A",
+        "expectedResult": "The token no longer authenticates"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > registering an existing email (any case) fails with EMAIL_TAKEN and keeps the first password": {
+    "steps": [
+      {
+        "description": "Register a participant",
+        "testData": "Name T, email taken-tag@test.local, valid password",
+        "expectedResult": "Registered"
+      },
+      {
+        "description": "Register again with the upper-case email and a different password",
+        "testData": "Upper-case email, a brand new passphrase 42",
+        "expectedResult": "Fails with EMAIL_TAKEN and status 409"
+      },
+      {
+        "description": "Count users and log in with the original password",
+        "testData": "N/A",
+        "expectedResult": "One user exists and the original password still logs in"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > registers a participant with no business or membership, and signs in on its own portal": {
+    "steps": [
+      {
+        "description": "Register a participant",
+        "testData": "Name Part, valid password, agreement 1.0",
+        "expectedResult": "Registered"
+      },
+      {
+        "description": "Inspect the stored user, memberships and audit row",
+        "testData": "N/A",
+        "expectedResult": "accountType PARTICIPANT, email not verified, zero memberships, audit has no tenant and records agreementVersion 1.0"
+      },
+      {
+        "description": "Log in through the business portal",
+        "testData": "portal business",
+        "expectedResult": "Refused with WRONG_PORTAL"
+      },
+      {
+        "description": "Log in through the participant portal and authenticate",
+        "testData": "portal participant",
+        "expectedResult": "accountType PARTICIPANT, no memberships and no active tenant"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > registers business, owner, membership and verification atomically, with an audit row": {
+    "steps": [
+      {
+        "description": "Register a business owner and verify the email",
+        "testData": "Name reg, business reg Co, agreement 1.0",
+        "expectedResult": "Registered and verified"
+      },
+      {
+        "description": "Inspect the stored user and membership",
+        "testData": "N/A",
+        "expectedResult": "Password hash is argon2id, email is verified, membership role is BUSINESS_OWNER"
+      },
+      {
+        "description": "Read the audit log for the user",
+        "testData": "N/A",
+        "expectedResult": "Actions are auth.registered then auth.email_verified; the registration metadata records agreementVersion 1.0"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > rejects emails that are not normalised (database constraint)": {
+    "steps": [
+      {
+        "description": "Precondition: the system is in a clean state for this scenario",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Insert a user directly with an upper-case email",
+        "testData": "UPPER-tag@test.local, name x",
+        "expectedResult": "The database rejects the insert"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > resets a password through real RLS: new password works, old fails, sessions revoked, link single use": {
+    "steps": [
+      {
+        "description": "Register a participant, log in and confirm the session works",
+        "testData": "Name Rst, portal participant",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Request a password reset and check the database",
+        "testData": "IP 9.9.9.9",
+        "expectedResult": "The raw token is not stored; only its hash is"
+      },
+      {
+        "description": "Reset the password with the token",
+        "testData": "a brand new passphrase 42",
+        "expectedResult": "Old password login fails with INVALID_CREDENTIALS, new password works, old session is revoked and the email is marked verified"
+      },
+      {
+        "description": "Use the same reset token again",
+        "testData": "Same token",
+        "expectedResult": "Rejected with INVALID_TOKEN"
+      }
+    ]
+  },
+  "identity repository (real PostgreSQL, RLS) > switching tenant rotates the session and keeps the absolute expiry": {
+    "steps": [
+      {
+        "description": "Register, verify and log in a business owner",
+        "testData": "Name rot, IP 4.4.4.4",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Switch tenant to the owner's membership",
+        "testData": "N/A",
+        "expectedResult": "New session token and csrf token differ from the old ones"
+      },
+      {
+        "description": "Compare expiry and test both tokens",
+        "testData": "N/A",
+        "expectedResult": "Expiry time is unchanged; old token no longer authenticates; new token does"
+      }
+    ]
+  }
+}

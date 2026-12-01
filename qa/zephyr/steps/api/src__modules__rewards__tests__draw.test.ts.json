@@ -1,0 +1,152 @@
+{
+  "a sealed draw > binds the rules and the nonce, without revealing the nonce": {
+    "steps": [
+      {
+        "description": "Seal rules for a giveaway campaign with a 64 character nonce",
+        "testData": "campaign c1, GIVEAWAY, one prize with 2 winners",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the rules hash",
+        "testData": "N/A",
+        "expectedResult": "64 hex characters and does not contain the nonce"
+      },
+      {
+        "description": "Change the campaign id or the nonce",
+        "testData": "campaignId other; different nonce",
+        "expectedResult": "Hash differs in each case"
+      }
+    ]
+  },
+  "a sealed draw > can be re-run by anyone from the published facts": {
+    "steps": [
+      {
+        "description": "Run a draw for 50 entrants and publish it",
+        "testData": "user-000 to user-049, draw d1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Verify the published draw",
+        "testData": "N/A",
+        "expectedResult": "Verification succeeds (true)"
+      }
+    ]
+  },
+  "a sealed draw > changes when the entrants change, so the list cannot be edited afterwards": {
+    "steps": [
+      {
+        "description": "Run a draw with all 50 entrants",
+        "testData": "user-000 to user-049",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run again without the first entrant",
+        "testData": "49 entrants",
+        "expectedResult": "Entrants hash differs and seed differs"
+      }
+    ]
+  },
+  "a sealed draw > does not depend on the key order of the stored rules (jsonb reorders keys)": {
+    "steps": [
+      {
+        "description": "Hash the rules",
+        "testData": "rules with nonce",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Reorder keys in the rules and hash again",
+        "testData": "prizes, archetype, campaignId in a different order",
+        "expectedResult": "Same hash"
+      }
+    ]
+  },
+  "a sealed draw > does not depend on the order entrants arrive in": {
+    "steps": [
+      {
+        "description": "Run a draw with entrants in order",
+        "testData": "50 users",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run again with the entrants reversed",
+        "testData": "reversed list",
+        "expectedResult": "Same winning order and same seed"
+      }
+    ]
+  },
+  "a sealed draw > is rejected if anything was tampered with": {
+    "steps": [
+      {
+        "description": "Publish a valid draw",
+        "testData": "50 entrants",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Tamper with nonce, rules or entrants",
+        "testData": "nonce y x64; campaignId other; first entrant removed",
+        "expectedResult": "Verification fails each time"
+      },
+      {
+        "description": "Tamper with the seed or swap a winner",
+        "testData": "different seed; winner replaced by a non-winning entrant",
+        "expectedResult": "Verification fails"
+      }
+    ]
+  },
+  "a sealed draw > names nobody: references are one-way and tied to the draw": {
+    "steps": [
+      {
+        "description": "Create a reference for user-000 in draw d1",
+        "testData": "d1, user-000",
+        "expectedResult": "16 hex characters without the text user"
+      },
+      {
+        "description": "Create it for draw d2",
+        "testData": "d2, user-000",
+        "expectedResult": "Different reference"
+      },
+      {
+        "description": "Hash a single reference list",
+        "testData": "one ref",
+        "expectedResult": "64 hex characters"
+      }
+    ]
+  },
+  "shuffle > differs for another seed": {
+    "steps": [
+      {
+        "description": "Shuffle the 50 users with two seeds",
+        "testData": "seed-1; seed-2",
+        "expectedResult": "The two orders differ"
+      }
+    ]
+  },
+  "shuffle > is roughly fair: every entrant can come first": {
+    "steps": [
+      {
+        "description": "Shuffle a, b, c, d with 400 different seeds",
+        "testData": "s0 to s399",
+        "expectedResult": "Each shuffle is recorded"
+      },
+      {
+        "description": "Count different first entrants",
+        "testData": "N/A",
+        "expectedResult": "All 4 entrants come first at least once"
+      }
+    ]
+  },
+  "shuffle > is the same for the same seed, and a permutation of the input": {
+    "steps": [
+      {
+        "description": "Shuffle the 50 users twice with the same seed",
+        "testData": "seed-1",
+        "expectedResult": "Same order both times"
+      },
+      {
+        "description": "Sort the result",
+        "testData": "N/A",
+        "expectedResult": "Equals the original users (nothing lost or added)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "instant rewards end to end (real guards, real PostgreSQL) > awarding on a pass > gives the first to pass the first tier, the next the next, and nothing once they are gone": {
+    "steps": [
+      {
+        "description": "Launch a quiz with three tiers all awarded on completion",
+        "testData": "1st CASH 5000; 2nd CASH 3000; 3rd POINTS 40",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Five participants answer the quiz (four correct, yaw wrong) without submitting",
+        "testData": "ama, kofi, zed, ugo right; yaw wrong; risk signals cleared",
+        "expectedResult": "Answers saved"
+      },
+      {
+        "description": "Ama submits first",
+        "testData": "N/A",
+        "expectedResult": "Ama passes and has an AVAILABLE award, rank 1, CASH 5000, source COMPLETION"
+      },
+      {
+        "description": "Kofi and zed submit at the same moment",
+        "testData": "N/A",
+        "expectedResult": "Both succeed and their ranks are 2 and 3, never the same place"
+      },
+      {
+        "description": "Yaw (failing) and ugo (passing after tiers are gone) submit",
+        "testData": "N/A",
+        "expectedResult": "Yaw fails and gets no award; ugo passes but gets no award; exactly 3 awards and 3 awarded events exist"
+      }
+    ]
+  },
+  "instant rewards end to end (real guards, real PostgreSQL) > awarding on a pass > lets the winner claim in one step, and the business pay it": {
+    "steps": [
+      {
+        "description": "Launch a quiz with one CASH 5000 tier awarded on completion; ama answers correctly and submits",
+        "testData": "Passing answers",
+        "expectedResult": "Ama has an AVAILABLE award"
+      },
+      {
+        "description": "Ama claims with mobile money details",
+        "testData": "Method MOBILE_MONEY; destination +233 20 555 0201; account name Ama Mensah; valid password placeholder",
+        "expectedResult": "Status 200 and claim status CLAIMED"
+      },
+      {
+        "description": "The business lists awards for the campaign",
+        "testData": "N/A",
+        "expectedResult": "One award with status CLAIMED, masked payout hint ending 0201 and source COMPLETION"
+      },
+      {
+        "description": "The business marks it paid",
+        "testData": "reference MOMO-5001",
+        "expectedResult": "Status 200 and ama's award becomes FULFILLED"
+      }
+    ]
+  },
+  "instant rewards end to end (real guards, real PostgreSQL) > awarding on a pass > holds a winner the risk rules cannot clear, and tells them only that it is being checked": {
+    "steps": [
+      {
+        "description": "Launch a quiz with one tier; ama, kofi and zed all answer correctly from the same network and browser",
+        "testData": "Signals set to shared ip and user agent hashes",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ama submits and passes",
+        "testData": "N/A",
+        "expectedResult": "Ama's award status is PENDING_REVIEW"
+      },
+      {
+        "description": "Ama views the award detail",
+        "testData": "N/A",
+        "expectedResult": "Detail contains REVIEW_REQUIRED and does not reveal SHARED_NETWORK"
+      },
+      {
+        "description": "The business views the award row",
+        "testData": "N/A",
+        "expectedResult": "Risk score is at least 30 and risk reasons include SHARED_NETWORK"
+      },
+      {
+        "description": "Ama tries to claim the held award",
+        "testData": "Mobile money details",
+        "expectedResult": "Status 409"
+      }
+    ]
+  },
+  "instant rewards end to end (real guards, real PostgreSQL) > awarding on a pass > leaves a campaign that is settled at the end alone": {
+    "steps": [
+      {
+        "description": "Launch a quiz whose tier has no completion selection (settled at the end)",
+        "testData": "1st CASH 5000, selection null",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ama answers correctly and submits",
+        "testData": "N/A",
+        "expectedResult": "No award is created for the campaign (count 0)"
+      }
+    ]
+  },
+  "instant rewards end to end (real guards, real PostgreSQL) > awarding on a pass > has nothing to settle at the end when tiers go to the first to pass": {
+    "steps": [
+      {
+        "description": "Launch a quiz with a completion tier and let its end date pass",
+        "testData": "1st CASH 5000, COMPLETION; end date one minute ago",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "The business tries to settle awards at the end",
+        "testData": "N/A",
+        "expectedResult": "Status 422 with a message mentioning as people qualify"
+      }
+    ]
+  },
+  "instant rewards end to end (real guards, real PostgreSQL) > recalling an award > lets the business recall an unpaid award, and never a paid one": {
+    "steps": [
+      {
+        "description": "Launch a quiz with two tiers; ama and kofi pass and get awards",
+        "testData": "1st CASH 5000; 2nd CASH 3000",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "The business revokes without a reason, and a participant tries to revoke",
+        "testData": "decision revoke with no reason; ama with reason OTHER",
+        "expectedResult": "Missing reason gives 400; participant gets 403"
+      },
+      {
+        "description": "The business revokes kofi's available award",
+        "testData": "reason SUSPECTED_ABUSE",
+        "expectedResult": "Status 200, award REVOKED, kofi's later claim returns 409, revoked event records the owner, AVAILABLE to REVOKED and the reason"
+      },
+      {
+        "description": "Ama claims, then the business revokes the claimed award",
+        "testData": "destination +233 20 555 0202; reason SUSPECTED_ABUSE",
+        "expectedResult": "Claim is CLAIMED, then revoke gives REVOKED and paying it returns 409"
+      },
+      {
+        "description": "Try to revoke the already recalled award again",
+        "testData": "reason OTHER",
+        "expectedResult": "Status 409, a final state"
+      }
+    ]
+  },
+  "instant rewards end to end (real guards, real PostgreSQL) > recalling an award > cannot recall an award that has been paid": {
+    "steps": [
+      {
+        "description": "A clean participant passes a quiz and claims the award",
+        "testData": "destination +233 20 555 0203; mobile money; valid password placeholder",
+        "expectedResult": "Claim status is CLAIMED"
+      },
+      {
+        "description": "The business pays the award",
+        "testData": "reference MOMO-9",
+        "expectedResult": "Status 200"
+      },
+      {
+        "description": "The business tries to revoke the paid award",
+        "testData": "decision revoke; reason OTHER",
+        "expectedResult": "Status 409 and the award stays FULFILLED"
+      }
+    ]
+  },
+  "instant rewards end to end (real guards, real PostgreSQL) > setting it up > allows first-to-pass prizes only in a quiz or a survey, and only when every prize agrees": {
+    "steps": [
+      {
+        "description": "Save a giveaway draft with a prize awarded on completion",
+        "testData": "1st CASH 100 selection COMPLETION",
+        "expectedResult": "Rejected with 422 and a message about a quiz or a survey"
+      },
+      {
+        "description": "Save a quiz draft mixing a completion tier with a settled-at-end tier",
+        "testData": "1st CASH 100 COMPLETION; 2nd CASH 50 no selection; pass 60 percent",
+        "expectedResult": "Rejected with 422 and a message saying prizes must work the same way"
+      }
+    ]
+  }
+}

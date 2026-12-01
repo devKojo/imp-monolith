@@ -1,0 +1,174 @@
+{
+  "reward risk controls end to end (real guards, real PostgreSQL) > at claim > holds a payout destination another person already used, until it is reviewed": {
+    "steps": [
+      {
+        "description": "Settle a giveaway with a cash prize so ama and kofi both win",
+        "testData": "Cash 5000 minor, GHS",
+        "expectedResult": "Awards are available"
+      },
+      {
+        "description": "Ama claims with a mobile money destination, then kofi claims with the same destination",
+        "testData": "Destination +233 20 555 0003; names Ama Mensah and Kofi Mensah; password: valid password",
+        "expectedResult": "Ama CLAIMED; Kofi HELD; claiming again returns HELD with alreadyClaimed and no new claim row"
+      },
+      {
+        "description": "Winner and business view the held award",
+        "testData": "N/A",
+        "expectedResult": "Winner sees REVIEW_REQUIRED without DESTINATION_REUSE; business sees HELD with reason DESTINATION_REUSE"
+      },
+      {
+        "description": "Business tries to pay while held",
+        "testData": "Reference MOMO-77",
+        "expectedResult": "409 AWARD_NOT_PAYABLE"
+      },
+      {
+        "description": "Release and pay",
+        "testData": "Decision release; reference MOMO-77",
+        "expectedResult": "Becomes CLAIMED, payment 200; events are awarded, claimed, fulfilled, held, released"
+      }
+    ]
+  },
+  "reward risk controls end to end (real guards, real PostgreSQL) > at settlement > lets a medium risk be released by the business, and starts the claim clock then": {
+    "steps": [
+      {
+        "description": "Settle where ama and kofi share a network and yaw is alone",
+        "testData": "ip-shared with browsers ua-a and ua-b; yaw ip-alone",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Business views awards",
+        "testData": "N/A",
+        "expectedResult": "rama is PENDING_REVIEW with score from 30 to under 70; ryaw is AVAILABLE; ama has no claim deadline"
+      },
+      {
+        "description": "Business releases ama and ama claims",
+        "testData": "Decision release; destination +233 20 555 0002",
+        "expectedResult": "Award AVAILABLE with a claim deadline over 13 days away; claim returns CLAIMED"
+      },
+      {
+        "description": "Reject kofi, try review as participant, review an unknown award",
+        "testData": "reject with NOT_ELIGIBLE; random id",
+        "expectedResult": "Reject 200; participant 403; unknown 404"
+      }
+    ]
+  },
+  "reward risk controls end to end (real guards, real PostgreSQL) > at settlement > holds winners who all joined from one network and browser, and flags them for the platform": {
+    "steps": [
+      {
+        "description": "Settle where all three winners joined from one address and browser",
+        "testData": "ip-crowd, ua-crowd",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Business views awards",
+        "testData": "N/A",
+        "expectedResult": "3 awards PENDING_REVIEW, score at least 70, reasons SHARED_NETWORK, SHARED_DEVICE, WINNERS_SAME_NETWORK"
+      },
+      {
+        "description": "Winner views and tries to claim",
+        "testData": "Mobile money destination",
+        "expectedResult": "Sees held with REVIEW_REQUIRED and no rule names or score; claim 409 AWARD_NOT_CLAIMABLE"
+      },
+      {
+        "description": "Business tries to release, reject without reason, reject with reason",
+        "testData": "release; reject; reject SUSPECTED_ABUSE",
+        "expectedResult": "403 PLATFORM_REVIEW_REQUIRED; 400; 200 REJECTED"
+      },
+      {
+        "description": "Check events and reject again",
+        "testData": "reason OTHER",
+        "expectedResult": "Events awarded then rejected by owner with reason SUSPECTED_ABUSE PENDING_REVIEW to REJECTED; second reject 409"
+      }
+    ]
+  },
+  "reward risk controls end to end (real guards, real PostgreSQL) > history > remembers a rejected award when the same person wins again": {
+    "steps": [
+      {
+        "description": "Settle a new giveaway where ama, previously rejected, wins again",
+        "testData": "Cash 5000 minor",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Business views awards",
+        "testData": "N/A",
+        "expectedResult": "rama is PENDING_REVIEW with reason PRIOR_REJECTION; ryaw is AVAILABLE"
+      }
+    ]
+  },
+  "reward risk controls end to end (real guards, real PostgreSQL) > rate limits > hold across instances, because the count is in the database": {
+    "steps": [
+      {
+        "description": "Two limiter instances hit the same key under a limit of 2",
+        "testData": "limit 2 per 60 seconds",
+        "expectedResult": "Both hits allowed"
+      },
+      {
+        "description": "Hit again from each instance",
+        "testData": "Same key",
+        "expectedResult": "Each fails with 429 RATE_LIMITED"
+      },
+      {
+        "description": "Hit another key",
+        "testData": "Key plus -other",
+        "expectedResult": "Allowed"
+      }
+    ]
+  },
+  "reward risk controls end to end (real guards, real PostgreSQL) > rate limits > stop a person from hammering claims": {
+    "steps": [
+      {
+        "description": "Settle a giveaway; yaw has no verified email",
+        "testData": "Cash 5000 minor",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Yaw submits 16 claims",
+        "testData": "Mobile money destination +233 24 123 4567",
+        "expectedResult": "First 15 return 403 and the 16th returns 429"
+      }
+    ]
+  },
+  "reward risk controls end to end (real guards, real PostgreSQL) > scam reports > are recorded once, ranked by reason, and never readable by the business": {
+    "steps": [
+      {
+        "description": "Report with an invalid reason",
+        "testData": "NOPE",
+        "expectedResult": "400"
+      },
+      {
+        "description": "Report ASKED_TO_PAY with details, then again",
+        "testData": "Details: They asked for a fee",
+        "expectedResult": "201 with reported true both times; one stored report with severity 80, status OPEN, trimmed details"
+      },
+      {
+        "description": "Report another reason",
+        "testData": "NOT_RECEIVED",
+        "expectedResult": "Two reports stored"
+      },
+      {
+        "description": "Business scope reads reports",
+        "testData": "N/A",
+        "expectedResult": "Empty"
+      },
+      {
+        "description": "Other users report on ama award",
+        "testData": "kofi; owner",
+        "expectedResult": "kofi 404; owner 403"
+      }
+    ]
+  },
+  "reward risk controls end to end (real guards, real PostgreSQL) > scam reports > are limited per person per day": {
+    "steps": [
+      {
+        "description": "Kofi sends six reports on his own award",
+        "testData": "Reason OTHER",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the last response",
+        "testData": "N/A",
+        "expectedResult": "429"
+      }
+    ]
+  }
+}

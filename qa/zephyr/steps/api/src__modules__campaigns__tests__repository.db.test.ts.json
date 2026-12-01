@@ -1,0 +1,588 @@
+{
+  "PostgreSQL: campaign repository contract > creates an empty draft at version 1, with or without a template": {
+    "steps": [
+      {
+        "description": "Create a campaign draft for business A with no template and no fields",
+        "testData": "Title: First",
+        "expectedResult": "Draft is created"
+      },
+      {
+        "description": "Inspect the new draft",
+        "testData": "N/A",
+        "expectedResult": "Title is First, status DRAFT, version 1, no page address (slug null) and no prizes"
+      },
+      {
+        "description": "Create another draft using a template with the standard details fields (email and consent)",
+        "testData": "Title: T; template: seeded giveaway template of business A",
+        "expectedResult": "Draft is created"
+      },
+      {
+        "description": "Inspect the fields and template of the second draft",
+        "testData": "N/A",
+        "expectedResult": "Fields are email then consent, and the template id matches the template used"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > replaces the content and the prizes in order, and bumps the version": {
+    "steps": [
+      {
+        "description": "Create an empty draft",
+        "testData": "Auto-generated title",
+        "expectedResult": "Draft exists at version 1"
+      },
+      {
+        "description": "Save the draft at version 1 with a new title, template, a start date tomorrow and two prizes",
+        "testData": "Title: Renamed; prizes: One (1 winner), Two (value 50, 3 winners, Runners up)",
+        "expectedResult": "Save succeeds"
+      },
+      {
+        "description": "Inspect the saved campaign",
+        "testData": "N/A",
+        "expectedResult": "Title Renamed, version 2, template set, start date present, prizes listed in order One(1) then Two(3)"
+      },
+      {
+        "description": "Save again at version 2 with a single prize",
+        "testData": "Prize: Only, 2 winners",
+        "expectedResult": "Prizes are replaced and only Only remains"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > refuses a stale version and writes nothing": {
+    "steps": [
+      {
+        "description": "Create a draft and save it once at version 1",
+        "testData": "Title: Stale",
+        "expectedResult": "Draft is now at version 2"
+      },
+      {
+        "description": "Try to save again using the old version 1 with different content",
+        "testData": "Title: Overwrite; prizes: none",
+        "expectedResult": "Save is refused as a conflict"
+      },
+      {
+        "description": "Read the campaign back",
+        "testData": "N/A",
+        "expectedResult": "Title is still Stale, version 2, and its one prize is still there"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > launches a draft, fixes its address, and then refuses edits": {
+    "steps": [
+      {
+        "description": "Create a draft and save it with content",
+        "testData": "Default content with one prize",
+        "expectedResult": "Draft at version 2"
+      },
+      {
+        "description": "Launch the draft at version 2 with a unique page address",
+        "testData": "Status LIVE; slug: generated launch-xxxxxxxx",
+        "expectedResult": "Campaign becomes LIVE with that slug, version 3, and a launch time is recorded"
+      },
+      {
+        "description": "Try to save the live campaign again",
+        "testData": "Version 3",
+        "expectedResult": "Refused as wrong state"
+      },
+      {
+        "description": "Try to launch it again and to delete it",
+        "testData": "Version 3; new slug",
+        "expectedResult": "Launch refused as wrong state; delete reports locked"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > refuses to launch at a stale version": {
+    "steps": [
+      {
+        "description": "Create a draft and save it (version becomes 2)",
+        "testData": "Default content",
+        "expectedResult": "Draft at version 2"
+      },
+      {
+        "description": "Try to launch using version 1",
+        "testData": "Status LIVE; unique slug",
+        "expectedResult": "Launch is refused as a conflict"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > keeps page addresses unique across businesses": {
+    "steps": [
+      {
+        "description": "Create two drafts and save content to both",
+        "testData": "Default content",
+        "expectedResult": "Both drafts at version 2"
+      },
+      {
+        "description": "Launch the first with a page address",
+        "testData": "Status LIVE; one shared slug",
+        "expectedResult": "First launches"
+      },
+      {
+        "description": "Launch the second with the same page address",
+        "testData": "Same slug",
+        "expectedResult": "Launch is rejected with a conflict error"
+      },
+      {
+        "description": "Read the second campaign",
+        "testData": "N/A",
+        "expectedResult": "It is still a DRAFT"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > moves between states only from the states allowed, at the right version": {
+    "steps": [
+      {
+        "description": "Create, save and launch a campaign",
+        "testData": "Status LIVE, version 3",
+        "expectedResult": "Campaign is LIVE"
+      },
+      {
+        "description": "Pause it using a wrong version",
+        "testData": "Version 99; from LIVE to PAUSED",
+        "expectedResult": "Refused as conflict"
+      },
+      {
+        "description": "Pause it at version 3 allowing SCHEDULED or LIVE",
+        "testData": "Version 3",
+        "expectedResult": "Status PAUSED, version 4"
+      },
+      {
+        "description": "Try to pause again requiring LIVE",
+        "testData": "Version 4; from LIVE",
+        "expectedResult": "Refused as wrong state"
+      },
+      {
+        "description": "Resume then cancel",
+        "testData": "Version 4 PAUSED to LIVE; then version 5 to CANCELLED",
+        "expectedResult": "Resumes to LIVE, then ends CANCELLED"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > takes a launched campaign back to draft, releases its address and lets it launch again": {
+    "steps": [
+      {
+        "description": "Create, save and launch a campaign",
+        "testData": "Version 3 LIVE",
+        "expectedResult": "Campaign is LIVE"
+      },
+      {
+        "description": "Return to draft with a wrong version",
+        "testData": "Version 99",
+        "expectedResult": "Refused as conflict"
+      },
+      {
+        "description": "Return to draft at version 3",
+        "testData": "Version 3",
+        "expectedResult": "Status DRAFT, slug cleared, version 4"
+      },
+      {
+        "description": "Return to draft again",
+        "testData": "Version 4",
+        "expectedResult": "Refused as wrong state"
+      },
+      {
+        "description": "Launch again with a new address",
+        "testData": "Version 4; new slug",
+        "expectedResult": "Campaign is LIVE again"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > stores fields in order, with their options and correct answer, and replaces them as a set": {
+    "steps": [
+      {
+        "description": "Create a draft and prepare fields: email, consent and two quiz questions",
+        "testData": "First? options A,B,C correct index 2; Second? options X,Y correct index 0; quiz settings 12 minutes, 80 percent pass, 1 attempt",
+        "expectedResult": "Draft ready"
+      },
+      {
+        "description": "Save the fields and settings at version 1",
+        "testData": "As above",
+        "expectedResult": "Save succeeds"
+      },
+      {
+        "description": "Inspect saved fields",
+        "testData": "N/A",
+        "expectedResult": "Order and keys: email, consent, quiz_question (First?), quiz_question_2 (Second?); quiz options and correct index kept; non-quiz fields have no options; every field has an id; settings equal the quiz settings"
+      },
+      {
+        "description": "Save again at version 2 with one email field and no settings",
+        "testData": "Label: Only; required",
+        "expectedResult": "Only the one field Only remains and settings are empty"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > does not show one business the fields of another": {
+    "steps": [
+      {
+        "description": "In business A create a draft and save standard detail fields",
+        "testData": "Email and consent fields",
+        "expectedResult": "Saved"
+      },
+      {
+        "description": "Read the campaign as business B",
+        "testData": "Campaign id of A",
+        "expectedResult": "Nothing is returned (null)"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > duplicates as a draft with its own ids, without schedule or address": {
+    "steps": [
+      {
+        "description": "Create, save and schedule a campaign with template, start date, prize and fields",
+        "testData": "Title: Original; status SCHEDULED",
+        "expectedResult": "Campaign scheduled"
+      },
+      {
+        "description": "Duplicate it with a new title",
+        "testData": "Title: Original (copy)",
+        "expectedResult": "Copy created"
+      },
+      {
+        "description": "Inspect the copy",
+        "testData": "N/A",
+        "expectedResult": "DRAFT, version 1, no slug, no start or end date, same template, prize Grand prize, fields email and consent"
+      },
+      {
+        "description": "Compare with the original",
+        "testData": "N/A",
+        "expectedResult": "Original remains SCHEDULED and prize and field ids differ from the copy"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > soft-deletes a draft so it disappears from reads and lists": {
+    "steps": [
+      {
+        "description": "Create a draft",
+        "testData": "Title: Gone",
+        "expectedResult": "Draft exists"
+      },
+      {
+        "description": "Soft-delete it",
+        "testData": "N/A",
+        "expectedResult": "Result ok"
+      },
+      {
+        "description": "Read it and list campaigns",
+        "testData": "N/A",
+        "expectedResult": "Not readable and not in the list"
+      },
+      {
+        "description": "Delete it again",
+        "testData": "N/A",
+        "expectedResult": "Result not_found"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > archives and unarchives at the right version, and says when it already is": {
+    "steps": [
+      {
+        "description": "Create a draft and archive it at its version",
+        "testData": "Title: Put away",
+        "expectedResult": "Archived; archivedAt set and version increased by 1; list shows archivedAt"
+      },
+      {
+        "description": "Archive again",
+        "testData": "Current version",
+        "expectedResult": "Refused as wrong state"
+      },
+      {
+        "description": "Unarchive with a stale version",
+        "testData": "Version 1",
+        "expectedResult": "Refused as conflict"
+      },
+      {
+        "description": "Unarchive at the right version",
+        "testData": "Current version",
+        "expectedResult": "archivedAt is null and status DRAFT"
+      },
+      {
+        "description": "Archive an unknown campaign",
+        "testData": "Random id",
+        "expectedResult": "Result not_found"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > does not let an archived draft be edited or launched until it is unarchived": {
+    "steps": [
+      {
+        "description": "Create, save and archive a draft",
+        "testData": "Title: Frozen",
+        "expectedResult": "Draft archived"
+      },
+      {
+        "description": "Try to save new content",
+        "testData": "Title: Nope",
+        "expectedResult": "Refused as wrong state"
+      },
+      {
+        "description": "Try to launch",
+        "testData": "Status LIVE; unique slug",
+        "expectedResult": "Refused as wrong state"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > does not archive across businesses": {
+    "steps": [
+      {
+        "description": "In business A create a draft",
+        "testData": "Title: Mine",
+        "expectedResult": "Draft exists"
+      },
+      {
+        "description": "Try to archive it as business B",
+        "testData": "Version of draft",
+        "expectedResult": "Result not_found"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > lists newest first with a prize count": {
+    "steps": [
+      {
+        "description": "Create a draft and save content with one prize",
+        "testData": "Default content",
+        "expectedResult": "Version 2"
+      },
+      {
+        "description": "List campaigns for the business",
+        "testData": "N/A",
+        "expectedResult": "The campaign row shows prizeCount 1, status DRAFT, version 2"
+      }
+    ]
+  },
+  "PostgreSQL: campaign repository contract > keeps one business out of another's campaigns": {
+    "steps": [
+      {
+        "description": "In business A create a draft",
+        "testData": "Title: Private",
+        "expectedResult": "Draft exists"
+      },
+      {
+        "description": "As business B read and list",
+        "testData": "Campaign id of A",
+        "expectedResult": "Not found in read nor list"
+      },
+      {
+        "description": "As business B try to save, launch, transition, duplicate and delete it",
+        "testData": "Version 1; LIVE/CANCELLED requests",
+        "expectedResult": "Each returns not_found (duplicate returns null)"
+      },
+      {
+        "description": "Read the campaign as business A",
+        "testData": "N/A",
+        "expectedResult": "Still titled Private at version 1"
+      }
+    ]
+  },
+  "campaigns at the database level > returning a campaign to draft > is refused once someone has joined (seat counted), and nothing changes": {
+    "steps": [
+      {
+        "description": "Create a LIVE campaign with a slug and end date",
+        "testData": "Title: Was live",
+        "expectedResult": "Campaign is live"
+      },
+      {
+        "description": "Mark one participant as counted",
+        "testData": "participantCount 1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Try to return the campaign to draft",
+        "testData": "Its current version",
+        "expectedResult": "Result is has_participants"
+      },
+      {
+        "description": "Read the campaign directly",
+        "testData": "N/A",
+        "expectedResult": "Still LIVE with its original slug"
+      }
+    ]
+  },
+  "campaigns at the database level > returning a campaign to draft > is refused when a response exists even if the seat count was never bumped": {
+    "steps": [
+      {
+        "description": "Create a LIVE campaign",
+        "testData": "Title: Was live",
+        "expectedResult": "Campaign is live"
+      },
+      {
+        "description": "Record a survey response for a user without raising the participant count",
+        "testData": "Test user email resp-xxxx@test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Try to return to draft",
+        "testData": "Its current version",
+        "expectedResult": "Result is has_participants"
+      }
+    ]
+  },
+  "campaigns at the database level > returning a campaign to draft > works when nobody has taken part, and clears the address": {
+    "steps": [
+      {
+        "description": "Create a LIVE campaign with no participants",
+        "testData": "Title: Was live",
+        "expectedResult": "Campaign is live"
+      },
+      {
+        "description": "Return it to draft",
+        "testData": "Its current version",
+        "expectedResult": "Result ok with status DRAFT and slug null"
+      }
+    ]
+  },
+  "campaigns at the database level > shows nothing when no tenant is set (fails closed)": {
+    "steps": [
+      {
+        "description": "Query campaigns and prizes without setting a business scope",
+        "testData": "N/A",
+        "expectedResult": "Count of campaigns is 0"
+      },
+      {
+        "description": "Check prize count",
+        "testData": "N/A",
+        "expectedResult": "Count of prizes is 0"
+      }
+    ]
+  },
+  "campaigns at the database level > hides a campaign and its prizes from another business, even by id": {
+    "steps": [
+      {
+        "description": "Business A owns a campaign with a prize",
+        "testData": "Title: Secret; prize: Prize, 1 winner",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As business B list campaigns, find by id, and list prizes by campaign id",
+        "testData": "Campaign id of A",
+        "expectedResult": "Campaigns empty, lookup by id null, prizes empty"
+      }
+    ]
+  },
+  "campaigns at the database level > blocks writing rows into another business, and hijacking one": {
+    "steps": [
+      {
+        "description": "As business B try to create a campaign for business A",
+        "testData": "Title: Planted; tenant A",
+        "expectedResult": "Creation is rejected"
+      },
+      {
+        "description": "As business B try to rename business A's campaign",
+        "testData": "Title: Hijacked",
+        "expectedResult": "Zero rows are changed"
+      }
+    ]
+  },
+  "campaigns at the database level > does not let the runtime role hard-delete a campaign": {
+    "steps": [
+      {
+        "description": "As business A with the runtime role, try to delete a campaign row",
+        "testData": "Campaign id",
+        "expectedResult": "The delete is rejected"
+      },
+      {
+        "description": "Read the campaign afterwards",
+        "testData": "N/A",
+        "expectedResult": "The campaign still exists"
+      }
+    ]
+  },
+  "campaigns at the database level > only lets a campaign use a built-in type that exists, and children stay in their business": {
+    "steps": [
+      {
+        "description": "Create a campaign pointing at a nonexistent template",
+        "testData": "Random template id",
+        "expectedResult": "Rejected"
+      },
+      {
+        "description": "Create a campaign with the seeded quiz template",
+        "testData": "Seeded quiz template",
+        "expectedResult": "Succeeds"
+      },
+      {
+        "description": "Create a prize and a field in business B pointing at business A's campaign",
+        "testData": "Prize x; email field",
+        "expectedResult": "Both are rejected"
+      }
+    ]
+  },
+  "campaigns at the database level > enforces the constraints the application also checks": {
+    "steps": [
+      {
+        "description": "Try creating campaigns with an empty title, an end date before the start date, and an invalid slug",
+        "testData": "Title empty; start 2027-02-01 end 2027-01-01; slug Not A Slug",
+        "expectedResult": "Each is rejected"
+      },
+      {
+        "description": "Try creating a LIVE campaign without an address or end",
+        "testData": "Status LIVE",
+        "expectedResult": "Rejected"
+      },
+      {
+        "description": "Try creating a prize with zero winners",
+        "testData": "winners 0",
+        "expectedResult": "Rejected"
+      }
+    ]
+  },
+  "campaigns at the database level > hides campaign fields from another business and from an unscoped query": {
+    "steps": [
+      {
+        "description": "Business A adds an email field to its campaign",
+        "testData": "Label: Email",
+        "expectedResult": "Field is saved"
+      },
+      {
+        "description": "Count fields with no business scope",
+        "testData": "N/A",
+        "expectedResult": "0"
+      },
+      {
+        "description": "As business B list fields and try to plant a phone field into A's campaign",
+        "testData": "Phone field, tenant A",
+        "expectedResult": "B sees none and the planting is rejected"
+      }
+    ]
+  },
+  "campaigns at the database level > enforces the field rules in the database too": {
+    "steps": [
+      {
+        "description": "Create a quiz question with two options and a valid correct index",
+        "testData": "options A,B; correctIndex 1",
+        "expectedResult": "Succeeds"
+      },
+      {
+        "description": "Try correct index past the options or negative",
+        "testData": "2 and -1",
+        "expectedResult": "Both rejected"
+      },
+      {
+        "description": "Try a correct index on a non-quiz kind or a non-snake-case key",
+        "testData": "kind CHOICE with correctIndex 0; key Not Snake",
+        "expectedResult": "Both rejected"
+      },
+      {
+        "description": "Try 21 options and a duplicate key within the campaign",
+        "testData": "21 options; key email",
+        "expectedResult": "Both rejected"
+      }
+    ]
+  },
+  "campaigns at the database level > seeds the six built-in types exactly as the test fixtures say, and keeps them read-only": {
+    "steps": [
+      {
+        "description": "Read the built-in templates with their fields in order",
+        "testData": "N/A",
+        "expectedResult": "Templates are returned"
+      },
+      {
+        "description": "Compare quiz, survey, giveaway, poll and vote against the fixtures",
+        "testData": "Slug, minimum content fields, prize requirement, field kind/max/default count/required",
+        "expectedResult": "Each matches its fixture and the slugs are exactly giveaway, poll, quiz, survey, vote"
+      },
+      {
+        "description": "Try to create a template and rename all templates with the runtime role",
+        "testData": "Slug mine; name Hijacked",
+        "expectedResult": "Both rejected"
+      }
+    ]
+  }
+}

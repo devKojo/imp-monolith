@@ -1,0 +1,111 @@
+{
+  "buildSteps > asks ratings that follow one another together, and everything else one at a time": {
+    "steps": [
+      {
+        "description": "Prepare five questions",
+        "testData": "c1 choice; r1 likert; r2 likert; t1 text; r3 likert",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Build the screens",
+        "testData": "Five questions",
+        "expectedResult": "Four screens: single c1; matrix r1 and r2; single t1; matrix r3"
+      }
+    ]
+  },
+  "buildSteps > has no steps for no questions": {
+    "steps": [
+      {
+        "description": "Build the screens for a survey with no questions",
+        "testData": "Empty list",
+        "expectedResult": "No screens"
+      }
+    ]
+  },
+  "progress through the steps > finds the screen of a question, and counts answers": {
+    "steps": [
+      {
+        "description": "Prepare four questions and build screens",
+        "testData": "c1 choice required; r1 likert required; r2 likert; t text",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Find the screen of r2 and of an unknown question",
+        "testData": "r2; nope",
+        "expectedResult": "Screen index 1; -1"
+      },
+      {
+        "description": "Count answers when c1 and t are answered",
+        "testData": "c1 choice 0; t text x",
+        "expectedResult": "2 answered"
+      }
+    ]
+  },
+  "progress through the steps > lists the required questions still open on a screen": {
+    "steps": [
+      {
+        "description": "Prepare four questions and build screens",
+        "testData": "c1 choice required; r1 likert required; r2 likert; t text",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "List missing required questions on the ratings screen with no answers",
+        "testData": "No answers",
+        "expectedResult": "r1 is missing"
+      },
+      {
+        "description": "List them again after r1 is answered",
+        "testData": "r1 choice 0",
+        "expectedResult": "Nothing is missing"
+      }
+    ]
+  },
+  "progress through the steps > reports progress as the share of screens passed": {
+    "steps": [
+      {
+        "description": "Check progress at the start",
+        "testData": "0 of 4 screens",
+        "expectedResult": "0 percent"
+      },
+      {
+        "description": "Check progress halfway",
+        "testData": "2 of 4 screens",
+        "expectedResult": "50 percent"
+      },
+      {
+        "description": "Check progress with no screens",
+        "testData": "0 of 0",
+        "expectedResult": "0 percent"
+      }
+    ]
+  },
+  "progress through the steps > resumes at the first required question left open, else the first unanswered, else the start": {
+    "steps": [
+      {
+        "description": "Prepare four questions and build screens",
+        "testData": "c1 choice required; r1 likert required; r2 likert; t text",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Resume with no answers",
+        "testData": "None",
+        "expectedResult": "Screen 0"
+      },
+      {
+        "description": "Resume with c1 answered; then also r1",
+        "testData": "c1; c1 and r1",
+        "expectedResult": "Screen 1 both times"
+      },
+      {
+        "description": "Resume with c1, r1 and r2 answered",
+        "testData": "Plus r2 choice 1",
+        "expectedResult": "Screen 2 (the first unanswered)"
+      },
+      {
+        "description": "Resume with everything answered",
+        "testData": "Plus t text x",
+        "expectedResult": "Back to screen 0"
+      }
+    ]
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "computeEligibility > cannot tell a signed-out visitor yet, and says so": {
+    "steps": [
+      {
+        "description": "Take the open campaign",
+        "testData": "Open signed-in participant on an open campaign: enterable, ends 2026-12-01, now 2026-11-16 12:00 UTC, no start, unlimited places",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check eligibility for a signed-out visitor",
+        "testData": "standing: signedOut",
+        "expectedResult": "Reason is signIn, eligible false, unknown true"
+      }
+    ]
+  },
+  "computeEligibility > is closed once the end time has passed, for everyone": {
+    "steps": [
+      {
+        "description": "Take a campaign whose end time equals now",
+        "testData": "endsAt: 2026-11-16T12:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check each standing",
+        "testData": "signedOut, none, done, business",
+        "expectedResult": "Reason is closed for every standing"
+      }
+    ]
+  },
+  "computeEligibility > is eligible for a signed-in participant on an open campaign": {
+    "steps": [
+      {
+        "description": "Take the open campaign",
+        "testData": "Open signed-in participant on an open campaign: enterable, ends 2026-12-01, now 2026-11-16 12:00 UTC, no start, unlimited places",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check eligibility for a participant with no entry",
+        "testData": "standing: none",
+        "expectedResult": "Result is reason eligible, eligible true, unknown false"
+      }
+    ]
+  },
+  "computeEligibility > is full when no places are left, but people already in keep theirs": {
+    "steps": [
+      {
+        "description": "Take the open campaign with no places left",
+        "testData": "spotsLeft: 0",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check a new participant and a signed-out visitor",
+        "testData": "standing none; standing signedOut",
+        "expectedResult": "Reason is full for both"
+      },
+      {
+        "description": "Check someone with an entry in progress",
+        "testData": "standing: inProgress, spotsLeft 0",
+        "expectedResult": "Still eligible"
+      },
+      {
+        "description": "Check a finished entry and a campaign with 3 places left",
+        "testData": "standing done, spotsLeft 0; spotsLeft 3",
+        "expectedResult": "Done gives reason taken; 3 places left gives eligible"
+      }
+    ]
+  },
+  "computeEligibility > is not for a business account": {
+    "steps": [
+      {
+        "description": "Take the open campaign",
+        "testData": "Open signed-in participant on an open campaign: enterable, ends 2026-12-01, now 2026-11-16 12:00 UTC, no start, unlimited places",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check eligibility for a business account",
+        "testData": "standing: business",
+        "expectedResult": "Reason is business"
+      }
+    ]
+  },
+  "computeEligibility > is not open before the start": {
+    "steps": [
+      {
+        "description": "Take a campaign starting in the future",
+        "testData": "startsAt: 2026-11-20T00:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check eligibility",
+        "testData": "now 2026-11-16",
+        "expectedResult": "Reason is notStarted"
+      },
+      {
+        "description": "Check a campaign that started earlier",
+        "testData": "startsAt: 2026-11-10T00:00:00Z",
+        "expectedResult": "Reason is eligible"
+      }
+    ]
+  },
+  "computeEligibility > is unavailable when there is nothing to enter": {
+    "steps": [
+      {
+        "description": "Take a campaign with nothing to enter",
+        "testData": "enterable: false",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check eligibility",
+        "testData": "N/A",
+        "expectedResult": "Reason is unavailable"
+      }
+    ]
+  },
+  "computeEligibility > tells a finished entry from one in progress": {
+    "steps": [
+      {
+        "description": "Check a participant who finished their entry",
+        "testData": "standing: done",
+        "expectedResult": "Reason is taken"
+      },
+      {
+        "description": "Check a participant partway through",
+        "testData": "standing: inProgress",
+        "expectedResult": "Reason is inProgress"
+      }
+    ]
+  }
+}

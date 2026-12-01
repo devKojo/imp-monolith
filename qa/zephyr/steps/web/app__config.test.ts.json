@@ -1,0 +1,255 @@
+{
+  "route classes (R-WEB-02, R-WEB-05) > marketing root redirects to the discovery page": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Look at the rule for the root path",
+        "testData": "Path /",
+        "expectedResult": "A redirect is configured"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > the public discovery page is edge-cacheable with the spec headers": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Read the cache-control header for the discovery page",
+        "testData": "Path /discover",
+        "expectedResult": "public, s-maxage=30, stale-while-revalidate=300, stale-if-error=600"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > /signin is never cached or shared": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Read the cache-control header for the page",
+        "testData": "Path /signin",
+        "expectedResult": "cache-control is no-store"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > /signup is never cached or shared": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Read the cache-control header for the page",
+        "testData": "Path /signup",
+        "expectedResult": "cache-control is no-store"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > /check-email is never cached or shared": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Read the cache-control header for the page",
+        "testData": "Path /check-email",
+        "expectedResult": "cache-control is no-store"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > /business is never cached or shared": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Read the cache-control header for the page",
+        "testData": "Path /business",
+        "expectedResult": "cache-control is no-store"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > /business/signin is never cached or shared": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Read the cache-control header for the page",
+        "testData": "Path /business/signin",
+        "expectedResult": "cache-control is no-store"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > /business/register is never cached or shared": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Read the cache-control header for the page",
+        "testData": "Path /business/register",
+        "expectedResult": "cache-control is no-store"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > /verify-email is never cached or shared": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Read the cache-control header for the page",
+        "testData": "Path /verify-email",
+        "expectedResult": "cache-control is no-store"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > /forgot-password is never cached or shared": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Read the cache-control header for the page",
+        "testData": "Path /forgot-password",
+        "expectedResult": "cache-control is no-store"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > /reset-password is never cached or shared": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Read the cache-control header for the page",
+        "testData": "Path /reset-password",
+        "expectedResult": "cache-control is no-store"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > the reset link page never leaks its one-time token in a Referer header": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Read the referrer-policy header of the reset page",
+        "testData": "Path /reset-password",
+        "expectedResult": "referrer-policy is no-referrer"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > the dashboard is client-rendered (no SSR) and no-store": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Check rendering and caching for the dashboard area",
+        "testData": "Path /app/**",
+        "expectedResult": "Server rendering is off and cache-control is no-store"
+      }
+    ]
+  },
+  "route classes (R-WEB-02, R-WEB-05) > no private route is publicly cacheable": {
+    "steps": [
+      {
+        "description": "Load the site routing configuration",
+        "testData": "Nuxt config route rules",
+        "expectedResult": "Configuration loads"
+      },
+      {
+        "description": "Go through every route rule except the discovery page",
+        "testData": "All routes other than /discover",
+        "expectedResult": "None has a public cache-control directive"
+      }
+    ]
+  },
+  "app string catalogue > every key used with t() exists": {
+    "steps": [
+      {
+        "description": "Collect every web source file (vue and ts, excluding tests and the i18n folder)",
+        "testData": "apps/web/app source files",
+        "expectedResult": "Files are listed"
+      },
+      {
+        "description": "Find each text key used with t(), including template keys",
+        "testData": "Literal keys and expansions such as type.*.one",
+        "expectedResult": "Keys are collected"
+      },
+      {
+        "description": "Compare with the English catalogue",
+        "testData": "staticSiteText catalogue",
+        "expectedResult": "No key is missing"
+      }
+    ]
+  },
+  "app string catalogue > follows the copy rules: no \"Tenant\", no bare \"OK\"/\"Submit\" buttons, no unsupported claims": {
+    "steps": [
+      {
+        "description": "Join all English catalogue strings",
+        "testData": "staticSiteText values",
+        "expectedResult": "Text is ready to check"
+      },
+      {
+        "description": "Search for the word Tenant",
+        "testData": "Pattern tenant, any case",
+        "expectedResult": "Not found"
+      },
+      {
+        "description": "Check for bare OK or Submit labels",
+        "testData": "Exact strings OK and Submit",
+        "expectedResult": "Neither is present"
+      },
+      {
+        "description": "Search for unsupported marketing claims",
+        "testData": "uptime, ISO 27001, SOC 2, Y Combinator, escrow, cryptographic, dollar amounts",
+        "expectedResult": "None found"
+      }
+    ]
+  },
+  "app string catalogue > does not tell users whether an account exists (UI-CPY-03)": {
+    "steps": [
+      {
+        "description": "Read the sign-in failure message",
+        "testData": "Key signin.invalid",
+        "expectedResult": "Does not mention no account, not found, does not exist or already registered"
+      },
+      {
+        "description": "Read the forgot-password confirmation",
+        "testData": "Key forgot.sent",
+        "expectedResult": "Contains the wording 'If {email}' so it does not reveal whether the account exists"
+      }
+    ]
+  }
+}

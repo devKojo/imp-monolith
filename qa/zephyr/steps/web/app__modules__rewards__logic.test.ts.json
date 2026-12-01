@@ -1,0 +1,133 @@
+{
+  "awardAmount > reads money in major units and points as a count": {
+    "steps": [
+      {
+        "description": "Format a cash award",
+        "testData": "CASH 5000 minor units GHS",
+        "expectedResult": "Text contains 50.00"
+      },
+      {
+        "description": "Format a points award",
+        "testData": "POINTS 1200",
+        "expectedResult": "1,200 points"
+      }
+    ]
+  },
+  "awardAmount > has no minor units for a currency without them": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Format a cash award in a currency without minor units",
+        "testData": "CASH 5000 UGX",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "Shows 5,000 and no .00"
+      }
+    ]
+  },
+  "awardAmount > is null while the prize is only described in text": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Format an item award and a cash award with no amount",
+        "testData": "ITEM no amount; CASH null GHS",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "Both return null"
+      }
+    ]
+  },
+  "claiming > is possible only while available": {
+    "steps": [
+      {
+        "description": "Check claim for AVAILABLE",
+        "testData": "status AVAILABLE",
+        "expectedResult": "Can claim"
+      },
+      {
+        "description": "Check other statuses",
+        "testData": "CLAIMED, FULFILLED, HELD, EXPIRED, REVOKED, PENDING_REVIEW",
+        "expectedResult": "Cannot claim"
+      }
+    ]
+  },
+  "claiming > puts what can be claimed above the history": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Check section for available and expired rewards",
+        "testData": "AVAILABLE; EXPIRED",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "available section; history section"
+      }
+    ]
+  },
+  "claiming > shows review and rejection with the shared status words": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Map statuses to chip statuses",
+        "testData": "PENDING_REVIEW, REJECTED, CLAIMED",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "HELD, FORFEITED, CLAIMED"
+      }
+    ]
+  },
+  "daysLeft > rounds up to whole days": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Compute days left from 2026-06-01T12:00:00Z",
+        "testData": "Deadline 2026-06-02T11:00:00Z; 2026-06-15T12:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "1 and 14"
+      }
+    ]
+  },
+  "daysLeft > is null with no deadline or after it": {
+    "steps": [
+      {
+        "description": "Prepare the scenario: Compute days left with no deadline or a past one",
+        "testData": "null; 2026-05-31T00:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run it and check the outcome",
+        "testData": "Same data as the previous step",
+        "expectedResult": "null in both cases"
+      }
+    ]
+  },
+  "rewardPrompt > offers a claim when ready, a wait when under a check, and a look otherwise": {
+    "steps": [
+      {
+        "description": "Get prompt for AVAILABLE",
+        "testData": "AVAILABLE",
+        "expectedResult": "claim"
+      },
+      {
+        "description": "Get prompt for PENDING_REVIEW and HELD",
+        "testData": "PENDING_REVIEW, HELD",
+        "expectedResult": "checking"
+      },
+      {
+        "description": "Get prompt for CLAIMED and FULFILLED",
+        "testData": "CLAIMED, FULFILLED",
+        "expectedResult": "view"
+      }
+    ]
+  }
+}

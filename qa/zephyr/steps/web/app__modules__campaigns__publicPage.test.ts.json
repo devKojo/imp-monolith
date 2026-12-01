@@ -1,0 +1,124 @@
+{
+  "isPublicNow > is closed without an address, after the close, or while a draft, paused or ended": {
+    "steps": [
+      {
+        "description": "Evaluate a live campaign with no address",
+        "testData": "slug null, now 2026-11-16",
+        "expectedResult": "Not public"
+      },
+      {
+        "description": "Evaluate with end in the past or no end",
+        "testData": "end 2026-11-01; end null",
+        "expectedResult": "Not public"
+      },
+      {
+        "description": "Evaluate each non-running status",
+        "testData": "DRAFT, PAUSED, COMPLETED, CANCELLED",
+        "expectedResult": "Not public in every case"
+      }
+    ]
+  },
+  "isPublicNow > is open for a live campaign with an address and a future close": {
+    "steps": [
+      {
+        "description": "Precondition: the system is in a clean state for this scenario",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Evaluate a LIVE campaign",
+        "testData": "slug quiz-1, end 2026-12-01, now 2026-11-16 12:00 UTC",
+        "expectedResult": "The campaign is public now"
+      }
+    ]
+  },
+  "isPublicNow > opens a scheduled campaign only once it has started": {
+    "steps": [
+      {
+        "description": "Evaluate a scheduled campaign starting in the future",
+        "testData": "start 2026-11-20",
+        "expectedResult": "Not public"
+      },
+      {
+        "description": "Evaluate a scheduled campaign that started",
+        "testData": "start 2026-11-10",
+        "expectedResult": "Public"
+      },
+      {
+        "description": "Evaluate a scheduled campaign without start date",
+        "testData": "start null",
+        "expectedResult": "Not public"
+      }
+    ]
+  },
+  "links > builds the shareable address from the site origin": {
+    "steps": [
+      {
+        "description": "Precondition: the system is in a clean state for this scenario",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Build the page link",
+        "testData": "origin https://imp.example, slug quiz-1",
+        "expectedResult": "Link is https://imp.example/c/quiz-1"
+      }
+    ]
+  },
+  "prizes and entry > adds up winners across tiers": {
+    "steps": [
+      {
+        "description": "Total winners of three tiers",
+        "testData": "1, 3 and 50",
+        "expectedResult": "Total is 54"
+      },
+      {
+        "description": "Total winners of no tiers",
+        "testData": "empty list",
+        "expectedResult": "Total is 0"
+      }
+    ]
+  },
+  "prizes and entry > lets visitors enter every kind of campaign they can take part in": {
+    "steps": [
+      {
+        "description": "Check entry for each campaign type",
+        "testData": "quiz, survey, poll, vote, giveaway",
+        "expectedResult": "Entry is allowed for all"
+      },
+      {
+        "description": "Check an unknown type",
+        "testData": "unknown",
+        "expectedResult": "Entry is not allowed"
+      }
+    ]
+  },
+  "timeLeft > is null once the time has passed or the date is not valid": {
+    "steps": [
+      {
+        "description": "Compute time left for an end equal to now",
+        "testData": "2026-11-16T12:00:00Z",
+        "expectedResult": "No time left (null)"
+      },
+      {
+        "description": "Compute time left for an invalid date",
+        "testData": "not a date",
+        "expectedResult": "null"
+      }
+    ]
+  },
+  "timeLeft > splits the time into days, hours, minutes and seconds": {
+    "steps": [
+      {
+        "description": "Precondition: the system is in a clean state for this scenario",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Compute time left for an end 13 days 18 hours 42 minutes 19 seconds ahead",
+        "testData": "now 2026-11-16 12:00 UTC",
+        "expectedResult": "Result is 13 days, 18 hours, 42 minutes, 19 seconds"
+      }
+    ]
+  }
+}

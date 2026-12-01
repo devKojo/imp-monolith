@@ -1,0 +1,564 @@
+{
+  "UiAuthShell > has a skip link, one main landmark, an h1 and an account-routing footer": {
+    "steps": [
+      {
+        "description": "Render the auth shell with a brand, title, subtitle and content in the default, footer and below areas",
+        "testData": "Brand: Acme; title: Welcome back; subtitle: Sign in to manage campaigns.; footer: No account? Sign up; below: Fine print",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the page landmarks and heading",
+        "testData": "N/A",
+        "expectedResult": "Exactly one main landmark with id main; one h1 reading Welcome back"
+      },
+      {
+        "description": "Inspect the skip link, footer and below text",
+        "testData": "N/A",
+        "expectedResult": "Skip link points to #main; footer contains No account?; page text contains Fine print"
+      }
+    ]
+  },
+  "UiAuthShell > shows the aside only in the wide layout": {
+    "steps": [
+      {
+        "description": "Render the auth shell with default size and an aside slot",
+        "testData": "Brand: A; title: T; aside: benefits",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check for an aside element",
+        "testData": "N/A",
+        "expectedResult": "No aside is shown in the default layout"
+      },
+      {
+        "description": "Render the shell again with size wide and check for an aside",
+        "testData": "size: wide",
+        "expectedResult": "An aside is shown in the wide layout"
+      }
+    ]
+  },
+  "UiAuthShell split layout > renders the aside beside the card and keeps one h1 and one main landmark": {
+    "steps": [
+      {
+        "description": "Render the shell in split layout with aside and badge content",
+        "testData": "Title: Sign in; layout: split; aside: panel; badge: switch",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect aside and badge content",
+        "testData": "N/A",
+        "expectedResult": "Aside contains panel; page text contains switch"
+      },
+      {
+        "description": "Inspect headings, landmarks and layout attribute",
+        "testData": "N/A",
+        "expectedResult": "One h1, one main landmark, data-layout is split"
+      }
+    ]
+  },
+  "UiBadge > exposes tone and shape and renders its icon and text": {
+    "steps": [
+      {
+        "description": "Render a badge with tone, icon, shape and text",
+        "testData": "tone: success; icon: check-circle; shape: pill; text: Verified",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect badge attributes",
+        "testData": "N/A",
+        "expectedResult": "data-tone is success and data-shape is pill"
+      },
+      {
+        "description": "Inspect badge content",
+        "testData": "N/A",
+        "expectedResult": "Text is exactly Verified and an svg icon is present"
+      }
+    ]
+  },
+  "UiButton as a link > renders an anchor with button styling when `to` is given": {
+    "steps": [
+      {
+        "description": "Render a button with a destination",
+        "testData": "to: /discover; label: Browse campaigns",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the rendered element",
+        "testData": "N/A",
+        "expectedResult": "An anchor with href /discover and class ui-button is rendered"
+      },
+      {
+        "description": "Check for a native button element",
+        "testData": "N/A",
+        "expectedResult": "No button element exists"
+      }
+    ]
+  },
+  "UiButton as a link > shows a spinner while loading and keeps the loading label": {
+    "steps": [
+      {
+        "description": "Render a button in loading state with a loading label",
+        "testData": "loading: true; loadingLabel: Creating your account...; label: Create account",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the button",
+        "testData": "N/A",
+        "expectedResult": "A spinner element is shown and the text contains Creating your account..."
+      }
+    ]
+  },
+  "UiButton as a link > supports a trailing icon": {
+    "steps": [
+      {
+        "description": "Render a button with a trailing icon",
+        "testData": "iconTrailing: arrow-right; label: Continue",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Count icons in the button",
+        "testData": "N/A",
+        "expectedResult": "Exactly one svg icon is rendered"
+      }
+    ]
+  },
+  "UiCampaignCard > has exactly one link, named after the campaign": {
+    "steps": [
+      {
+        "description": "Render a campaign card with full details",
+        "testData": "Title: Black Friday Quiz; business: Acme Ltd; type: Quiz; to: /c/black-friday; time left: 2 days left; prize: Weekend getaway",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Count the links on the card",
+        "testData": "N/A",
+        "expectedResult": "Exactly one link exists"
+      },
+      {
+        "description": "Inspect the link",
+        "testData": "N/A",
+        "expectedResult": "href is /c/black-friday and text contains View campaign and Black Friday Quiz"
+      }
+    ]
+  },
+  "UiCampaignCard > is a labelled article, shows the business, and omits the prize block when there is none": {
+    "steps": [
+      {
+        "description": "Render the card without prize label or prize value",
+        "testData": "Same campaign (Black Friday Quiz, Acme Ltd); prize fields undefined",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the article labelling",
+        "testData": "N/A",
+        "expectedResult": "The article aria-labelledby equals the h3 id"
+      },
+      {
+        "description": "Inspect the card text",
+        "testData": "N/A",
+        "expectedResult": "Text contains by Acme Ltd and does not contain Weekend getaway"
+      }
+    ]
+  },
+  "UiCampaignCard > keeps the absolute end time available for the relative time left": {
+    "steps": [
+      {
+        "description": "Render the campaign card with end time details",
+        "testData": "endsAtIso: 2026-11-30T23:59:00Z; endsAtLabel: 30 Nov, 23:59 GMT; timeLeft: 2 days left",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the time element",
+        "testData": "N/A",
+        "expectedResult": "datetime is 2026-11-30T23:59:00Z and title is 30 Nov, 23:59 GMT"
+      },
+      {
+        "description": "Inspect time element text",
+        "testData": "N/A",
+        "expectedResult": "Text contains 2 days left and 30 Nov, 23:59 GMT"
+      }
+    ]
+  },
+  "UiCampaignCard > uses explicit image dimensions, and treats the image as decorative without alt text": {
+    "steps": [
+      {
+        "description": "Render the card with an image and no alt text",
+        "testData": "imageSrc: /x.jpg",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the image",
+        "testData": "N/A",
+        "expectedResult": "width is 640, height is 360 and alt is empty (decorative)"
+      }
+    ]
+  },
+  "UiDivider > is a separator and shows its word as real text": {
+    "steps": [
+      {
+        "description": "Render a divider with a label",
+        "testData": "label: or",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect role and text",
+        "testData": "N/A",
+        "expectedResult": "role is separator and text is or"
+      },
+      {
+        "description": "Render a divider without a label",
+        "testData": "No label",
+        "expectedResult": "Text is empty"
+      }
+    ]
+  },
+  "UiFeatureTile > renders icon, heading and description": {
+    "steps": [
+      {
+        "description": "Render a feature tile",
+        "testData": "icon: shield-check; title: Fair draws; description: Every draw publishes its proof.",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect tile content",
+        "testData": "N/A",
+        "expectedResult": "h3 is Fair draws, description text is present and an svg icon is rendered"
+      }
+    ]
+  },
+  "UiFilterChips > is a named group of toggle buttons that report their state": {
+    "steps": [
+      {
+        "description": "Render filter chips with the All option selected",
+        "testData": "Label: Campaign type; options: All, Quizzes; value: all",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect group and button states",
+        "testData": "N/A",
+        "expectedResult": "Group aria-label is Campaign type; All has aria-pressed true; Quizzes has aria-pressed false"
+      },
+      {
+        "description": "Click the Quizzes chip",
+        "testData": "Click Quizzes",
+        "expectedResult": "update:modelValue is emitted with quiz"
+      }
+    ]
+  },
+  "UiFilterChips > marks the selected chip with a check, not colour alone": {
+    "steps": [
+      {
+        "description": "Render filter chips with All selected",
+        "testData": "value: all; options: All, Quizzes",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the selected chip",
+        "testData": "N/A",
+        "expectedResult": "The selected chip contains an svg check icon"
+      }
+    ]
+  },
+  "UiFormField additions > can hide the label visually while keeping it for assistive tech": {
+    "steps": [
+      {
+        "description": "Render a form field with a hidden label",
+        "testData": "label: Search campaigns; hideLabel: true",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect label header",
+        "testData": "N/A",
+        "expectedResult": "Header has class ui-sr-only"
+      },
+      {
+        "description": "Inspect label association",
+        "testData": "N/A",
+        "expectedResult": "Label text contains Search campaigns and its for attribute matches the input id"
+      }
+    ]
+  },
+  "UiFormField additions > renders a link on the label row": {
+    "steps": [
+      {
+        "description": "Render a form field with a label-aside link",
+        "testData": "label: Password; link: Forgot password? to /forgot",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the label row",
+        "testData": "N/A",
+        "expectedResult": "The link in the field head reads Forgot password?"
+      }
+    ]
+  },
+  "UiPasswordField > announces progress only when the met count changes": {
+    "steps": [
+      {
+        "description": "Render a password field with two unmet rules",
+        "testData": "Value: a; rules: At least 12 characters (not met), Does not contain your email name (not met)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the live region, then type another character without changing met count",
+        "testData": "Value: ab",
+        "expectedResult": "Live region stays empty"
+      },
+      {
+        "description": "Update the value so one rule becomes met",
+        "testData": "Value: abc; second rule met",
+        "expectedResult": "Live region contains 1 of 2 requirements met"
+      }
+    ]
+  },
+  "UiPasswordField > emits updates and passes an error to the field": {
+    "steps": [
+      {
+        "description": "Render a password field with an error",
+        "testData": "error: Invalid email or password.",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Type a value into the input",
+        "testData": "Sample password value (placeholder)",
+        "expectedResult": "update:modelValue is emitted with the typed value"
+      },
+      {
+        "description": "Check the text",
+        "testData": "N/A",
+        "expectedResult": "Error text Invalid email or password. is displayed"
+      }
+    ]
+  },
+  "UiPasswordField > shows each rule with text and a met / not met cue, plus a count": {
+    "steps": [
+      {
+        "description": "Render a password field with two rules",
+        "testData": "Value: abc; rule 1 not met; rule 2 met",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the rule list",
+        "testData": "N/A",
+        "expectedResult": "Two items; first contains not met; second contains met and data-met true"
+      },
+      {
+        "description": "Inspect summary and progress",
+        "testData": "N/A",
+        "expectedResult": "Text contains 1 of 2 requirements met and progressbar aria-valuenow is 50"
+      }
+    ]
+  },
+  "UiPasswordField > toggles visibility with a labelled aria-pressed button": {
+    "steps": [
+      {
+        "description": "Render a password field with a value",
+        "testData": "Sample password value (placeholder)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect initial state",
+        "testData": "N/A",
+        "expectedResult": "Input type is password; toggle aria-pressed false; text Show password"
+      },
+      {
+        "description": "Click the toggle",
+        "testData": "Click toggle",
+        "expectedResult": "Input type is text; aria-pressed true; text Hide password"
+      }
+    ]
+  },
+  "UiPasswordField > uses the right autocomplete token": {
+    "steps": [
+      {
+        "description": "Render a password field with default autocomplete",
+        "testData": "Empty value",
+        "expectedResult": "autocomplete is current-password"
+      },
+      {
+        "description": "Render a password field with autocomplete new-password",
+        "testData": "autocomplete: new-password",
+        "expectedResult": "autocomplete is new-password"
+      }
+    ]
+  },
+  "UiPublicShell additions > keeps the footer links on every layout": {
+    "steps": [
+      {
+        "description": "Render the public shell in wide layout",
+        "testData": "Brand: A; wide: true",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect the footer",
+        "testData": "N/A",
+        "expectedResult": "Footer contains Privacy, Terms, Help and Report abuse"
+      }
+    ]
+  },
+  "UiPublicShell additions > renders primary navigation and header actions when provided": {
+    "steps": [
+      {
+        "description": "Render the public shell with nav and actions",
+        "testData": "nav: Discover link /discover; actions: Sign in link /signin",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect navigation and actions",
+        "testData": "N/A",
+        "expectedResult": "Nav labelled Primary navigation contains Discover; actions area contains Sign in"
+      }
+    ]
+  },
+  "UiPublicShell additions > uses the reading column by default and the full width when wide": {
+    "steps": [
+      {
+        "description": "Render the public shell by default",
+        "testData": "Brand: A",
+        "expectedResult": "main has class ui-reading"
+      },
+      {
+        "description": "Render the shell with wide true",
+        "testData": "wide: true",
+        "expectedResult": "main has class ui-public__main--wide"
+      }
+    ]
+  },
+  "UiSearchField > is a search landmark with a hidden but present label and a Search button": {
+    "steps": [
+      {
+        "description": "Render a search field",
+        "testData": "label: Search campaigns; empty value",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect form and input",
+        "testData": "N/A",
+        "expectedResult": "Form role is search; label contains Search campaigns; input type is search"
+      },
+      {
+        "description": "Inspect buttons",
+        "testData": "N/A",
+        "expectedResult": "A button with text Search exists"
+      }
+    ]
+  },
+  "UiSearchField > shows no clear button when empty": {
+    "steps": [
+      {
+        "description": "Render a search field with an empty value",
+        "testData": "label: Search campaigns",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Look for a clear button",
+        "testData": "N/A",
+        "expectedResult": "No Clear search button exists"
+      }
+    ]
+  },
+  "UiSearchField > submits the current query and clears it": {
+    "steps": [
+      {
+        "description": "Render a search field with a query",
+        "testData": "Value: quiz",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Submit the form",
+        "testData": "Submit",
+        "expectedResult": "search event is emitted with quiz"
+      },
+      {
+        "description": "Click Clear search",
+        "testData": "Click Clear search",
+        "expectedResult": "Last update:modelValue is emitted with an empty string"
+      }
+    ]
+  },
+  "UiTextInput additions > renders a leading decorative icon and a trailing control": {
+    "steps": [
+      {
+        "description": "Render a text input with icon and suffix control",
+        "testData": "label: Email address; icon: mail; suffix: button x",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect attributes",
+        "testData": "N/A",
+        "expectedResult": "data-icon and data-suffix are true"
+      },
+      {
+        "description": "Inspect icon and suffix",
+        "testData": "N/A",
+        "expectedResult": "Icon has aria-hidden true; the suffix button exists"
+      }
+    ]
+  },
+  "UiTextInput min > blocks sign, exponent and decimal keys when the minimum is not negative": {
+    "steps": [
+      {
+        "description": "Render a numeric input with minimum 1",
+        "testData": "label: Winners; type: number; min: 1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Inspect attributes",
+        "testData": "N/A",
+        "expectedResult": "min is 1 and step is 1"
+      },
+      {
+        "description": "Press keys -, +, e, E and .",
+        "testData": "Keys: - + e E .",
+        "expectedResult": "Each keydown is default-prevented"
+      },
+      {
+        "description": "Press digit 5",
+        "testData": "Key: 5",
+        "expectedResult": "Keydown is not prevented"
+      }
+    ]
+  },
+  "UiTextInput min > cleans a pasted negative value": {
+    "steps": [
+      {
+        "description": "Render a numeric input with minimum 1",
+        "testData": "label: Winners; min: 1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Enter a negative value into the input",
+        "testData": "-5",
+        "expectedResult": "update:modelValue is emitted with 5"
+      }
+    ]
+  },
+  "UiTextInput min > leaves a number field without a minimum alone": {
+    "steps": [
+      {
+        "description": "Render a numeric input with no minimum",
+        "testData": "min: undefined",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Press the minus key",
+        "testData": "Key: -",
+        "expectedResult": "Keydown is not prevented"
+      }
+    ]
+  },
+  "icon registry additions > has every icon the auth and discovery screens use": {
+    "steps": [
+      {
+        "description": "Open the icon registry",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check each required icon is registered",
+        "testData": "eye, eye-off, mail, building, gift, zap, arrow-right, filter, shield-check, clipboard-list, bar-chart, trophy, log-in, log-out, circle, loader",
+        "expectedResult": "All 16 icons are present in the registry"
+      }
+    ]
+  }
+}

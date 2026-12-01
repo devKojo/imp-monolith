@@ -1,0 +1,49 @@
+{
+  "limitJoins > counts per person and per campaign, never per network": {
+    "steps": [
+      {
+        "description": "Allow 3 joins and let person u1 join quiz-1 three times",
+        "testData": "limit 3, quiz-1, u1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Let u2 join quiz-1 and u1 join quiz-2",
+        "testData": "u2; quiz-2",
+        "expectedResult": "All pass: 5 joins passed on"
+      },
+      {
+        "description": "Inspect the counting keys",
+        "testData": "N/A",
+        "expectedResult": "Key quiz-2:u1 is used, so counting is per person and campaign"
+      }
+    ]
+  },
+  "limitJoins > leaves a request without a session to the session check": {
+    "steps": [
+      {
+        "description": "Send a join request with no session",
+        "testData": "quiz-1, no user",
+        "expectedResult": "Request is passed on once"
+      },
+      {
+        "description": "Inspect the counter",
+        "testData": "N/A",
+        "expectedResult": "No key was counted"
+      }
+    ]
+  },
+  "limitJoins > lets the first three joins through and refuses the fourth with 429 RATE_LIMITED": {
+    "steps": [
+      {
+        "description": "Let user u1 join quiz-1 three times",
+        "testData": "limit 3",
+        "expectedResult": "All three pass through"
+      },
+      {
+        "description": "Attempt a fourth join",
+        "testData": "u1, quiz-1",
+        "expectedResult": "Refused as too many joins: status 429, code RATE_LIMITED, retry after 60 seconds; not passed on"
+      }
+    ]
+  }
+}

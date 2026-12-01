@@ -1,0 +1,58 @@
+{
+  "hashSignal > is a stable keyed hash that does not contain the value": {
+    "steps": [
+      {
+        "description": "Hash an IP address with a 32 character key",
+        "testData": "Key: 32 x k; value: 203.0.113.7",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the result format",
+        "testData": "N/A",
+        "expectedResult": "Result is 32 lowercase hex characters"
+      },
+      {
+        "description": "Hash the same input again and inspect the output",
+        "testData": "Same key and value",
+        "expectedResult": "Same hash is returned and it does not contain 203"
+      }
+    ]
+  },
+  "hashSignal > differs by key and by value": {
+    "steps": [
+      {
+        "description": "Hash value x with two different keys",
+        "testData": "Keys: 32 x a vs 32 x b; value: x",
+        "expectedResult": "The hashes differ"
+      },
+      {
+        "description": "Hash two different values with the same key",
+        "testData": "Key: 32 x a; values: x vs y",
+        "expectedResult": "The hashes differ"
+      }
+    ]
+  },
+  "hashSignal > is null for a missing or blank value": {
+    "steps": [
+      {
+        "description": "Hash a missing value",
+        "testData": "Key: k; value: undefined",
+        "expectedResult": "Result is null"
+      },
+      {
+        "description": "Hash a blank value",
+        "testData": "Key: k; value: two spaces",
+        "expectedResult": "Result is null"
+      }
+    ]
+  },
+  "currentSignals > is empty outside a request": {
+    "steps": [
+      {
+        "description": "Read current request signals outside any request",
+        "testData": "N/A",
+        "expectedResult": "Both ipHash and uaHash are null"
+      }
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "who may see participants > is the people who run the business and its analysts": {
+    "steps": [
+      {
+        "description": "Check permission for business roles",
+        "testData": "BUSINESS_OWNER, BUSINESS_ADMINISTRATOR, CAMPAIGN_MANAGER, ANALYST",
+        "expectedResult": "All allowed"
+      },
+      {
+        "description": "Check permission for other roles",
+        "testData": "CAMPAIGN_OPERATOR, MODERATOR, PARTICIPANT, empty role",
+        "expectedResult": "All denied"
+      }
+    ]
+  },
+  "ParticipantsService > works in the business of the actor, never one from the request": {
+    "steps": [
+      {
+        "description": "As owner request the summary, as analyst list participants",
+        "testData": "Roles: BUSINESS_OWNER, ANALYST; limit 50, offset 0",
+        "expectedResult": "Calls succeed"
+      },
+      {
+        "description": "Check which business storage was asked about",
+        "testData": "N/A",
+        "expectedResult": "Both lookups used the actor's own business id"
+      }
+    ]
+  },
+  "ParticipantsService > refuses a role that may not see participants, before touching storage": {
+    "steps": [
+      {
+        "description": "As moderator request the summary",
+        "testData": "Role: MODERATOR",
+        "expectedResult": "Rejected with 403"
+      },
+      {
+        "description": "As campaign operator list participants",
+        "testData": "Role: CAMPAIGN_OPERATOR",
+        "expectedResult": "Rejected with 403 FORBIDDEN"
+      },
+      {
+        "description": "Check storage access",
+        "testData": "N/A",
+        "expectedResult": "Storage was never touched"
+      }
+    ]
+  },
+  "ParticipantsService > refuses an account with no active business": {
+    "steps": [
+      {
+        "description": "Request the summary with no active business",
+        "testData": "Actor: none",
+        "expectedResult": "Rejected with 403 NO_ACTIVE_BUSINESS"
+      }
+    ]
+  },
+  "ParticipantsService > finds a campaign of the business, and says not found otherwise": {
+    "steps": [
+      {
+        "description": "As analyst open campaign 'known'",
+        "testData": "Role: ANALYST; id known",
+        "expectedResult": "Campaign details returned with campaignId known"
+      },
+      {
+        "description": "As analyst open campaign 'other'",
+        "testData": "id other",
+        "expectedResult": "Rejected with 404"
+      },
+      {
+        "description": "As moderator open campaign 'known'",
+        "testData": "Role: MODERATOR",
+        "expectedResult": "Rejected with 403"
+      }
+    ]
+  },
+  "ParticipantsService > shows the business activity to a role that may see participants, and refuses the rest": {
+    "steps": [
+      {
+        "description": "As analyst request activity",
+        "testData": "Role: ANALYST",
+        "expectedResult": "Activity returned with empty daily list and no quiz"
+      },
+      {
+        "description": "As moderator request activity",
+        "testData": "Role: MODERATOR",
+        "expectedResult": "Rejected with 403"
+      },
+      {
+        "description": "Request activity with no active business",
+        "testData": "Actor: none",
+        "expectedResult": "Rejected with NO_ACTIVE_BUSINESS"
+      }
+    ]
+  }
+}

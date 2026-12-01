@@ -1,0 +1,155 @@
+{
+  "claiming a reward end to end (real guards, real PostgreSQL) > points > are credited to the ledger at once, once": {
+    "steps": [
+      {
+        "description": "Settle a giveaway with a POINTS prize",
+        "testData": "Prize POINTS 40",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ama claims her award",
+        "testData": "No payout details needed",
+        "expectedResult": "Status 200, award FULFILLED, alreadyClaimed false"
+      },
+      {
+        "description": "Ama claims again",
+        "testData": "Same award",
+        "expectedResult": "Status FULFILLED with alreadyClaimed true"
+      },
+      {
+        "description": "Check the points balance, wallet and timeline",
+        "testData": "N/A",
+        "expectedResult": "Ama's balance is 40; her wallet lists the business with 40 points; kofi's wallet is empty; events are awarded, claimed, fulfilled and no actor id is exposed"
+      }
+    ]
+  },
+  "claiming a reward end to end (real guards, real PostgreSQL) > money > needs a verified address, a valid destination and the password": {
+    "steps": [
+      {
+        "description": "Settle a giveaway with a CASH prize",
+        "testData": "CASH 5000 minor units",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ama claims without a password, with a wrong password, and with an invalid number",
+        "testData": "No password; wrong password placeholder; destination abc",
+        "expectedResult": "Results are 422, 403 with PASSWORD_CONFIRMATION_FAILED, and 422"
+      },
+      {
+        "description": "Check ama's award after those attempts",
+        "testData": "N/A",
+        "expectedResult": "Award is still AVAILABLE; nothing was claimed"
+      },
+      {
+        "description": "Yaw, whose email is not verified, tries to claim",
+        "testData": "Mobile money details with valid password",
+        "expectedResult": "Status 403 with code EMAIL_NOT_VERIFIED"
+      }
+    ]
+  },
+  "claiming a reward end to end (real guards, real PostgreSQL) > money > stores the destination encrypted, shows only a masked hint, and cannot be claimed twice": {
+    "steps": [
+      {
+        "description": "Settle a CASH giveaway and have ama claim with mobile money",
+        "testData": "MOBILE_MONEY; destination +233 24 123 4567; account name Ama Mensah; valid password placeholder",
+        "expectedResult": "Status 200, claim status CLAIMED, claim hint ending 4567, alreadyClaimed false"
+      },
+      {
+        "description": "Inspect the stored claim",
+        "testData": "N/A",
+        "expectedResult": "Stored destination is encrypted and not plain text; it decrypts to +233241234567 and the fingerprint matches"
+      },
+      {
+        "description": "Read the award detail as ama",
+        "testData": "N/A",
+        "expectedResult": "Only the masked hint is shown, not the full number"
+      },
+      {
+        "description": "Claim again with the same details",
+        "testData": "Same payload",
+        "expectedResult": "Returns CLAIMED with alreadyClaimed true; still one claim stored and one CLAIM signal recorded"
+      }
+    ]
+  },
+  "claiming a reward end to end (real guards, real PostgreSQL) > money > goes through once when two claims race": {
+    "steps": [
+      {
+        "description": "Settle a CASH giveaway for kofi",
+        "testData": "CASH 5000",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Kofi submits the same claim twice at the same moment",
+        "testData": "Destination +233 20 555 0001; mobile money; valid password placeholder",
+        "expectedResult": "Both return 200 and exactly one reports alreadyClaimed false"
+      },
+      {
+        "description": "Count stored records",
+        "testData": "N/A",
+        "expectedResult": "One claim row and one claimed event exist"
+      }
+    ]
+  },
+  "claiming a reward end to end (real guards, real PostgreSQL) > who may claim > is only the winner, and only a participant account": {
+    "steps": [
+      {
+        "description": "Settle a CASH giveaway and read ama's award",
+        "testData": "CASH 5000",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Kofi tries to claim and to view ama's award",
+        "testData": "Mobile money details",
+        "expectedResult": "Both return 404, as if the award did not exist"
+      },
+      {
+        "description": "The business owner tries to claim ama's award",
+        "testData": "Mobile money details",
+        "expectedResult": "Status 403"
+      },
+      {
+        "description": "Kofi lists his own rewards",
+        "testData": "N/A",
+        "expectedResult": "Ama's award is not listed; his item shows the business name and needsDestination true"
+      }
+    ]
+  },
+  "claiming a reward end to end (real guards, real PostgreSQL) > the deadline > refuses a late claim, and the timeline says why": {
+    "steps": [
+      {
+        "description": "Settle a CASH giveaway and set ama's claim deadline one second in the past",
+        "testData": "claimBy: 1 second ago",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ama views the award",
+        "testData": "N/A",
+        "expectedResult": "Status reads EXPIRED"
+      },
+      {
+        "description": "Ama tries to claim",
+        "testData": "Mobile money details",
+        "expectedResult": "Status 409 with code AWARD_EXPIRED"
+      },
+      {
+        "description": "Check the timeline and retry",
+        "testData": "N/A",
+        "expectedResult": "Last event is expired with reason CLAIM_WINDOW_ENDED; a retry is refused with 409 and no claim is stored"
+      }
+    ]
+  },
+  "claiming a reward end to end (real guards, real PostgreSQL) > the deadline > cannot claim an award that is on hold": {
+    "steps": [
+      {
+        "description": "Settle a CASH giveaway and put kofi's award on HELD",
+        "testData": "status HELD",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Kofi tries to claim",
+        "testData": "Mobile money details",
+        "expectedResult": "Status 409 with code AWARD_NOT_CLAIMABLE"
+      }
+    ]
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "participant seats at the database level > takes seats until the pool is full, and the last one closes the campaign": {
+    "steps": [
+      {
+        "description": "Create a business for the test",
+        "testData": "Business named Seats-<tag>",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Create a live campaign with a points pool of 1000 for a maximum of 2 participants",
+        "testData": "maxParticipants 2",
+        "expectedResult": "Campaign is live"
+      },
+      {
+        "description": "Claim the first seat",
+        "testData": "One claim",
+        "expectedResult": "Participant count 1, status LIVE"
+      },
+      {
+        "description": "Claim the second seat",
+        "testData": "Second claim",
+        "expectedResult": "Count 2, status COMPLETED, version increased by 1"
+      },
+      {
+        "description": "Claim a third seat",
+        "testData": "Third claim",
+        "expectedResult": "Rejected as campaign full; count stays 2"
+      }
+    ]
+  },
+  "participant seats at the database level > never gives out more seats than exist when many people join at once": {
+    "steps": [
+      {
+        "description": "Create a business for the test",
+        "testData": "Business named Seats-<tag>",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Create a live campaign with a pool for 5 participants",
+        "testData": "maxParticipants 5",
+        "expectedResult": "Campaign is live"
+      },
+      {
+        "description": "Claim 12 seats at the same time",
+        "testData": "12 simultaneous claims",
+        "expectedResult": "Exactly 5 succeed and 7 are refused as campaign full"
+      },
+      {
+        "description": "Read the campaign",
+        "testData": "Same",
+        "expectedResult": "Count 5 and status COMPLETED"
+      }
+    ]
+  },
+  "participant seats at the database level > counts people on a campaign without a pool and never closes it": {
+    "steps": [
+      {
+        "description": "Create a business for the test",
+        "testData": "Business named Seats-<tag>",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Create a live campaign with no pool",
+        "testData": "Empty settings",
+        "expectedResult": "Campaign is live"
+      },
+      {
+        "description": "Claim three seats one after another",
+        "testData": "3 claims",
+        "expectedResult": "Count 3 and status still LIVE"
+      }
+    ]
+  },
+  "participant seats at the database level > does not touch another business": {
+    "steps": [
+      {
+        "description": "Create a business for the test",
+        "testData": "Business named Seats-<tag>",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Create a second business and a live campaign with a pool of 3 in the first",
+        "testData": "Pool max 3",
+        "expectedResult": "Campaign is live"
+      },
+      {
+        "description": "As the second business, try to claim a seat on that campaign",
+        "testData": "Second tenant context",
+        "expectedResult": "Rejected as campaign full"
+      },
+      {
+        "description": "Read the campaign",
+        "testData": "Same",
+        "expectedResult": "Participant count is still 0"
+      }
+    ]
+  }
+}

@@ -1,0 +1,392 @@
+{
+  "timeLeftText (relative time, server and client agree) > -1 hours -> Ended": {
+    "steps": [
+      {
+        "description": "Fix the current time at 2026-11-07 10:00 UTC",
+        "testData": "Now = 2026-11-07T10:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Take a campaign end time that is the given number of hours from now",
+        "testData": "End time = now + -1 hours",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ask for the human-readable time-left text",
+        "testData": "Hours from now: -1",
+        "expectedResult": "Text shown is \"Ended\""
+      }
+    ]
+  },
+  "timeLeftText (relative time, server and client agree) > 0 hours -> Ended": {
+    "steps": [
+      {
+        "description": "Fix the current time at 2026-11-07 10:00 UTC",
+        "testData": "Now = 2026-11-07T10:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Take a campaign end time that is the given number of hours from now",
+        "testData": "End time = now + 0 hours",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ask for the human-readable time-left text",
+        "testData": "Hours from now: 0",
+        "expectedResult": "Text shown is \"Ended\""
+      }
+    ]
+  },
+  "timeLeftText (relative time, server and client agree) > 0.5 hours -> Ending soon": {
+    "steps": [
+      {
+        "description": "Fix the current time at 2026-11-07 10:00 UTC",
+        "testData": "Now = 2026-11-07T10:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Take a campaign end time that is the given number of hours from now",
+        "testData": "End time = now + 0.5 hours",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ask for the human-readable time-left text",
+        "testData": "Hours from now: 0.5",
+        "expectedResult": "Text shown is \"Ending soon\""
+      }
+    ]
+  },
+  "timeLeftText (relative time, server and client agree) > 1 hours -> 1 hour left": {
+    "steps": [
+      {
+        "description": "Fix the current time at 2026-11-07 10:00 UTC",
+        "testData": "Now = 2026-11-07T10:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Take a campaign end time that is the given number of hours from now",
+        "testData": "End time = now + 1 hours",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ask for the human-readable time-left text",
+        "testData": "Hours from now: 1",
+        "expectedResult": "Text shown is \"1 hour left\""
+      }
+    ]
+  },
+  "timeLeftText (relative time, server and client agree) > 5.9 hours -> 5 hours left": {
+    "steps": [
+      {
+        "description": "Fix the current time at 2026-11-07 10:00 UTC",
+        "testData": "Now = 2026-11-07T10:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Take a campaign end time that is the given number of hours from now",
+        "testData": "End time = now + 5.9 hours",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ask for the human-readable time-left text",
+        "testData": "Hours from now: 5.9",
+        "expectedResult": "Text shown is \"5 hours left\""
+      }
+    ]
+  },
+  "timeLeftText (relative time, server and client agree) > 47 hours -> 47 hours left": {
+    "steps": [
+      {
+        "description": "Fix the current time at 2026-11-07 10:00 UTC",
+        "testData": "Now = 2026-11-07T10:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Take a campaign end time that is the given number of hours from now",
+        "testData": "End time = now + 47 hours",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ask for the human-readable time-left text",
+        "testData": "Hours from now: 47",
+        "expectedResult": "Text shown is \"47 hours left\""
+      }
+    ]
+  },
+  "timeLeftText (relative time, server and client agree) > 48 hours -> 2 days left": {
+    "steps": [
+      {
+        "description": "Fix the current time at 2026-11-07 10:00 UTC",
+        "testData": "Now = 2026-11-07T10:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Take a campaign end time that is the given number of hours from now",
+        "testData": "End time = now + 48 hours",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ask for the human-readable time-left text",
+        "testData": "Hours from now: 48",
+        "expectedResult": "Text shown is \"2 days left\""
+      }
+    ]
+  },
+  "timeLeftText (relative time, server and client agree) > 243 hours -> 10 days left": {
+    "steps": [
+      {
+        "description": "Fix the current time at 2026-11-07 10:00 UTC",
+        "testData": "Now = 2026-11-07T10:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Take a campaign end time that is the given number of hours from now",
+        "testData": "End time = now + 243 hours",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ask for the human-readable time-left text",
+        "testData": "Hours from now: 243",
+        "expectedResult": "Text shown is \"10 days left\""
+      }
+    ]
+  },
+  "timeLeftText (relative time, server and client agree) > is a pure function of its inputs": {
+    "steps": [
+      {
+        "description": "Fix the current time at 2026-11-07 10:00 UTC",
+        "testData": "Now = 2026-11-07T10:00:00Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ask twice for the time-left text of a campaign ending 100 hours from now",
+        "testData": "End = now + 100 hours, called twice",
+        "expectedResult": "Both calls complete"
+      },
+      {
+        "description": "Compare the two results",
+        "testData": "Result 1 vs result 2",
+        "expectedResult": "Both results are identical"
+      }
+    ]
+  },
+  "countText > handles singular and plural": {
+    "steps": [
+      {
+        "description": "Ask for the campaign count label for 1",
+        "testData": "Count = 1",
+        "expectedResult": "Label is '1 campaign'"
+      },
+      {
+        "description": "Ask for the label for zero",
+        "testData": "Count = 0",
+        "expectedResult": "Label is '0 campaigns'"
+      },
+      {
+        "description": "Ask for the label for six",
+        "testData": "Count = 6",
+        "expectedResult": "Label is '6 campaigns'"
+      }
+    ]
+  },
+  "filterCampaigns > returns everything for the empty query": {
+    "steps": [
+      {
+        "description": "Prepare five sample campaigns",
+        "testData": "Black Friday Quiz (quiz, Savanna Travel, prize Weekend getaway); A year of coffee (giveaway, Volta Coffee); Tell us what you read (survey, Accra Books); Ghana trivia (quiz, Fizz Drinks, GHS 50 airtime); Gym membership (giveaway, FitHub)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Apply the empty search (no text, all types)",
+        "testData": "Query: empty text, type all",
+        "expectedResult": "All five campaigns are returned"
+      }
+    ]
+  },
+  "filterCampaigns > filters by type": {
+    "steps": [
+      {
+        "description": "Prepare five sample campaigns",
+        "testData": "Black Friday Quiz (quiz, Savanna Travel, prize Weekend getaway); A year of coffee (giveaway, Volta Coffee); Tell us what you read (survey, Accra Books); Ghana trivia (quiz, Fizz Drinks, GHS 50 airtime); Gym membership (giveaway, FitHub)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Filter the list by type quiz",
+        "testData": "Query: text empty, type quiz",
+        "expectedResult": "At least one campaign is returned"
+      },
+      {
+        "description": "Check the types of the results",
+        "testData": "Results of the quiz filter",
+        "expectedResult": "Every returned campaign is a quiz"
+      }
+    ]
+  },
+  "filterCampaigns > searches title, summary, business and prize case-insensitively": {
+    "steps": [
+      {
+        "description": "Prepare five sample campaigns",
+        "testData": "Black Friday Quiz (quiz, Savanna Travel, prize Weekend getaway); A year of coffee (giveaway, Volta Coffee); Tell us what you read (survey, Accra Books); Ghana trivia (quiz, Fizz Drinks, GHS 50 airtime); Gym membership (giveaway, FitHub)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Search in upper case for a word in a title",
+        "testData": "Text COFFEE, type all",
+        "expectedResult": "The campaign A year of coffee is included"
+      },
+      {
+        "description": "Search by business name and by prize",
+        "testData": "Text savanna; text airtime",
+        "expectedResult": "Each search returns exactly one campaign"
+      },
+      {
+        "description": "Search with surrounding spaces",
+        "testData": "Text \"  coffee  \"",
+        "expectedResult": "Exactly one campaign is returned, spaces ignored"
+      }
+    ]
+  },
+  "filterCampaigns > combines type and text, and can match nothing": {
+    "steps": [
+      {
+        "description": "Prepare five sample campaigns",
+        "testData": "Black Friday Quiz (quiz, Savanna Travel, prize Weekend getaway); A year of coffee (giveaway, Volta Coffee); Tell us what you read (survey, Accra Books); Ghana trivia (quiz, Fizz Drinks, GHS 50 airtime); Gym membership (giveaway, FitHub)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Search for coffee within quizzes only",
+        "testData": "Text coffee, type quiz",
+        "expectedResult": "No campaigns are returned"
+      },
+      {
+        "description": "Search for text that matches nothing",
+        "testData": "Text zzzz, type all",
+        "expectedResult": "No campaigns are returned"
+      }
+    ]
+  },
+  "filterCampaigns > sorts soonest-ending first without mutating the input": {
+    "steps": [
+      {
+        "description": "Prepare five sample campaigns",
+        "testData": "Black Friday Quiz (quiz, Savanna Travel, prize Weekend getaway); A year of coffee (giveaway, Volta Coffee); Tell us what you read (survey, Accra Books); Ghana trivia (quiz, Fizz Drinks, GHS 50 airtime); Gym membership (giveaway, FitHub)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Keep a copy of the original order and sort the list by end time",
+        "testData": "Five sample campaigns ending 62, 120, 240, 300 and 200 hours from now",
+        "expectedResult": "Sorting completes"
+      },
+      {
+        "description": "Check the original list",
+        "testData": "Original list vs copy",
+        "expectedResult": "Original list is unchanged"
+      },
+      {
+        "description": "Check the sorted order",
+        "testData": "End times of sorted list",
+        "expectedResult": "End times run from soonest to latest"
+      }
+    ]
+  },
+  "createApiSource > sends only the non-default filters and tolerates unknown types from a newer server": {
+    "steps": [
+      {
+        "description": "Connect the discovery source to a fake server returning two campaigns, one with unknown type hologram",
+        "testData": "Items: one campaign of type hologram, one giveaway; no next cursor",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Request the list with text and a type",
+        "testData": "Text \" quiz \" (with spaces), type poll",
+        "expectedResult": "Request goes to /api/v1/public/campaigns with query q=quiz and type=poll"
+      },
+      {
+        "description": "Check the returned list",
+        "testData": "Server returned 2 items",
+        "expectedResult": "Only 1 campaign is returned; the unknown type is dropped"
+      },
+      {
+        "description": "Request the list with the empty default query",
+        "testData": "Empty query",
+        "expectedResult": "The request carries an empty query, no filters sent"
+      }
+    ]
+  },
+  "createApiSource > follows the cursor until the server has no more, keeping the filters": {
+    "steps": [
+      {
+        "description": "Prepare a fake server with three pages linked by cursors",
+        "testData": "Page 1 (2 items, cursor c1), page 2 (2 items, cursor c2), page 3 (1 item, no cursor)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Request the list with filters",
+        "testData": "Text x, type quiz",
+        "expectedResult": "Source keeps requesting until there is no cursor"
+      },
+      {
+        "description": "Check the combined result",
+        "testData": "Five campaigns across three pages",
+        "expectedResult": "All five campaigns are returned in order"
+      },
+      {
+        "description": "Check the requests made",
+        "testData": "Three requests",
+        "expectedResult": "Requests are q=x/type=quiz, then with cursor c1, then with cursor c2"
+      }
+    ]
+  },
+  "createApiSource > stops after a fixed number of pages even if the server keeps sending a cursor": {
+    "steps": [
+      {
+        "description": "Prepare a fake server that always returns no items and the cursor \"again\"",
+        "testData": "Endless cursor",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Request the list with the empty query",
+        "testData": "Empty query",
+        "expectedResult": "Request completes instead of looping forever"
+      },
+      {
+        "description": "Count the requests made",
+        "testData": "Number of calls",
+        "expectedResult": "Calls equal the maximum page limit"
+      }
+    ]
+  },
+  "createApiSource > copes with a missing items array": {
+    "steps": [
+      {
+        "description": "Prepare a fake server that returns an empty object",
+        "testData": "Response: {}",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Request the list with the empty query",
+        "testData": "Empty query",
+        "expectedResult": "An empty list is returned without error"
+      }
+    ]
+  },
+  "paging > reveals one page at a time and stops at the total": {
+    "steps": [
+      {
+        "description": "Ask how many to show next when one page is visible and 20 exist",
+        "testData": "Visible = page size, total = 20",
+        "expectedResult": "Visible count becomes two pages"
+      },
+      {
+        "description": "Ask again when two pages are visible",
+        "testData": "Visible = two pages, total = 20",
+        "expectedResult": "Visible count becomes 20 (capped at the total)"
+      },
+      {
+        "description": "Ask again when all are visible",
+        "testData": "Visible = 20, total = 20",
+        "expectedResult": "Visible count stays 20"
+      }
+    ]
+  }
+}

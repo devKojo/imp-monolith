@@ -1,0 +1,35 @@
+{
+  "UsersService > creates a user and publishes users.created": {
+    "steps": [
+      {
+        "description": "Set up the user service with an in-memory store and event bus",
+        "testData": "Empty store",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Create a user",
+        "testData": "Email a@b.com, name A",
+        "expectedResult": "User is created with an id"
+      },
+      {
+        "description": "Check published events",
+        "testData": "Event bus",
+        "expectedResult": "Exactly one event, of type users.created"
+      }
+    ]
+  },
+  "UsersService > rejects duplicate emails": {
+    "steps": [
+      {
+        "description": "Create a user",
+        "testData": "Email a@b.com, name A",
+        "expectedResult": "User is created"
+      },
+      {
+        "description": "Create another user with the same email",
+        "testData": "Email a@b.com, name B",
+        "expectedResult": "Rejected with the message Email already in use"
+      }
+    ]
+  }
+}

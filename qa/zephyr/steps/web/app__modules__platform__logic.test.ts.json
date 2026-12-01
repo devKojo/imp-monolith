@@ -1,0 +1,49 @@
+{
+  "severityOf > bands a score like the API does": {
+    "steps": [
+      {
+        "description": "Convert each score to a severity band",
+        "testData": "Scores 0, 29, 30, 69, 70, 100",
+        "expectedResult": "Result is low, low, medium, medium, high, high"
+      }
+    ]
+  },
+  "seenElsewhere > is true when either signal appears in another business": {
+    "steps": [
+      {
+        "description": "Check with no other businesses",
+        "testData": "destinationBusinesses 0, networkBusinesses 0",
+        "expectedResult": "False"
+      },
+      {
+        "description": "Check with a destination business",
+        "testData": "destinationBusinesses 1, networkBusinesses 0",
+        "expectedResult": "True"
+      },
+      {
+        "description": "Check with network businesses",
+        "testData": "destinationBusinesses 0, networkBusinesses 2",
+        "expectedResult": "True"
+      }
+    ]
+  },
+  "decisionProblem > names what to tell the reviewer": {
+    "steps": [
+      {
+        "description": "Pass password and permission failures",
+        "testData": "PASSWORD_CONFIRMATION_FAILED (403); DECISION_NOT_ALLOWED (409); FORBIDDEN (403)",
+        "expectedResult": "password; notAllowed; forbidden"
+      },
+      {
+        "description": "Pass a network failure and a 404",
+        "testData": "code NETWORK; status 404",
+        "expectedResult": "network; notFound"
+      },
+      {
+        "description": "Pass an unexpected server error",
+        "testData": "status 500",
+        "expectedResult": "generic"
+      }
+    ]
+  }
+}

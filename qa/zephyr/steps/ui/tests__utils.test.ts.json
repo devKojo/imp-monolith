@@ -1,0 +1,159 @@
+{
+  "menu keyboard movement > jumps to the first and last enabled item": {
+    "steps": [
+      {
+        "description": "Take a menu where only items 2 and 3 are enabled",
+        "testData": "Enabled: false, true, true, false",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Jump to first from nothing focused",
+        "testData": "Direction first",
+        "expectedResult": "Item 1 is chosen"
+      },
+      {
+        "description": "Jump to last",
+        "testData": "Direction last",
+        "expectedResult": "Item 2 is chosen"
+      }
+    ]
+  },
+  "menu keyboard movement > moves through the items and wraps around, skipping disabled ones": {
+    "steps": [
+      {
+        "description": "Take a menu of four items with the second disabled",
+        "testData": "Enabled: true, false, true, true",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Move next from the first item",
+        "testData": "Index 0, next",
+        "expectedResult": "Item 2 (skips disabled)"
+      },
+      {
+        "description": "Move next from the last item",
+        "testData": "Index 3, next",
+        "expectedResult": "Wraps to item 0"
+      },
+      {
+        "description": "Move previous from the first and from item 2",
+        "testData": "Index 0 previous; index 2 previous",
+        "expectedResult": "Wraps to 3; then goes to 0"
+      }
+    ]
+  },
+  "menu keyboard movement > starts from nothing focused, and handles a menu with nothing to choose": {
+    "steps": [
+      {
+        "description": "Move next with nothing focused",
+        "testData": "Index -1, next",
+        "expectedResult": "First enabled item 0 is chosen"
+      },
+      {
+        "description": "Move in a menu where every item is disabled",
+        "testData": "Enabled: false, false",
+        "expectedResult": "Result -1 (nothing)"
+      },
+      {
+        "description": "Jump to first in an empty menu",
+        "testData": "No items",
+        "expectedResult": "Result -1"
+      }
+    ]
+  },
+  "phone display helpers (UI-PUB-04, spec 7.4) > formats local and international numbers without losing or blocking characters": {
+    "steps": [
+      {
+        "description": "Format a local number",
+        "testData": "0241234567",
+        "expectedResult": "024 123 4567"
+      },
+      {
+        "description": "Format an international number",
+        "testData": "+233241234567",
+        "expectedResult": "+233 24 123 4567"
+      },
+      {
+        "description": "Format a number with extra spaces",
+        "testData": "\"  024 123 4567 \"",
+        "expectedResult": "024 123 4567"
+      },
+      {
+        "description": "Format an empty value and letters",
+        "testData": "\"\"; abc",
+        "expectedResult": "Empty stays empty; abc stays as typed"
+      }
+    ]
+  },
+  "phone display helpers (UI-PUB-04, spec 7.4) > masks phones and emails as the spec shows": {
+    "steps": [
+      {
+        "description": "Mask a phone number",
+        "testData": "024 123 4567",
+        "expectedResult": "024 *** ** 67"
+      },
+      {
+        "description": "Mask an email",
+        "testData": "kofi@mail.com",
+        "expectedResult": "k***@mail.com"
+      },
+      {
+        "description": "Mask a value that is not an email",
+        "testData": "nope",
+        "expectedResult": "***"
+      }
+    ]
+  },
+  "time zone helpers (UI-BLD-04, UI-I18N-03) > always shows the zone abbreviation": {
+    "steps": [
+      {
+        "description": "Build the instant for 30 Nov 2026 23:59 in Accra",
+        "testData": "2026-11-30 23:59 Africa/Accra",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Format it in the Accra zone",
+        "testData": "Zone Africa/Accra",
+        "expectedResult": "Text matches 30 Nov, 23:59 and GMT"
+      },
+      {
+        "description": "Format it in New York",
+        "testData": "Zone America/New_York",
+        "expectedResult": "Text shows 18:59"
+      }
+    ]
+  },
+  "time zone helpers (UI-BLD-04, UI-I18N-03) > converts wall-clock time in a zone to the right instant": {
+    "steps": [
+      {
+        "description": "Convert Accra wall clock time",
+        "testData": "2026-11-30 23:59 Africa/Accra",
+        "expectedResult": "2026-11-30T23:59:00.000Z"
+      },
+      {
+        "description": "Convert London time in July (summer time)",
+        "testData": "2026-07-01 12:00 Europe/London",
+        "expectedResult": "2026-07-01T11:00:00.000Z"
+      },
+      {
+        "description": "Convert New York time in January",
+        "testData": "2026-01-15 12:00 America/New_York",
+        "expectedResult": "2026-01-15T17:00:00.000Z"
+      }
+    ]
+  },
+  "time zone helpers (UI-BLD-04, UI-I18N-03) > rejects incomplete input": {
+    "steps": [
+      {
+        "description": "Convert with a missing date",
+        "testData": "Date empty, time 12:00",
+        "expectedResult": "Nothing returned"
+      },
+      {
+        "description": "Convert with a missing time",
+        "testData": "Date 2026-11-30, time empty",
+        "expectedResult": "Nothing returned"
+      }
+    ]
+  }
+}

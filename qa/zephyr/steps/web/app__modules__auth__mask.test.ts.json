@@ -1,0 +1,35 @@
+{
+  "maskEmail > keeps the first letter and the domain only": {
+    "steps": [
+      {
+        "description": "Mask a normal email",
+        "testData": "pat.smith@gmail.com",
+        "expectedResult": "p***@gmail.com"
+      },
+      {
+        "description": "Mask an email with spaces and capitals",
+        "testData": "'  Ada@Example.com '",
+        "expectedResult": "A***@Example.com"
+      }
+    ]
+  },
+  "maskEmail > hides a one-letter name entirely and tolerates bad input": {
+    "steps": [
+      {
+        "description": "Mask an email with a one-letter name",
+        "testData": "a@b.test",
+        "expectedResult": "***@b.test"
+      },
+      {
+        "description": "Mask text that is not an email",
+        "testData": "not-an-email",
+        "expectedResult": "***"
+      },
+      {
+        "description": "Mask an empty string",
+        "testData": "(empty)",
+        "expectedResult": "Empty string returned"
+      }
+    ]
+  }
+}

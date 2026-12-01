@@ -1,0 +1,136 @@
+{
+  "platform review end to end (real guards, real PostgreSQL) > decisions > rejects and revokes, and cannot change what is already paid or ended": {
+    "steps": [
+      {
+        "description": "Set up a settled giveaway where ama and kofi have flagged awards pending review",
+        "testData": "cash 5000 minor units, crowd signals",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Staff rejects ama's award",
+        "testData": "reject, valid password, note Duplicate identity",
+        "expectedResult": "Status REJECTED"
+      },
+      {
+        "description": "Staff releases then revokes kofi's award",
+        "testData": "release; revoke",
+        "expectedResult": "AVAILABLE then REVOKED; kofi sees REVOKED"
+      },
+      {
+        "description": "Try to revoke the rejected award, a paid award and an unknown award",
+        "testData": "ama's rejected; kofi FULFILLED; random id",
+        "expectedResult": "409, 409 and 404"
+      }
+    ]
+  },
+  "platform review end to end (real guards, real PostgreSQL) > decisions > releases a flagged award the business could not, with a password, and says who": {
+    "steps": [
+      {
+        "description": "Set up a flagged award for ama (pending review)",
+        "testData": "cash 5000 minor units, crowd signals",
+        "expectedResult": "Award is PENDING_REVIEW"
+      },
+      {
+        "description": "Business owner tries to release it",
+        "testData": "owner, release",
+        "expectedResult": "Refused with PLATFORM_REVIEW_REQUIRED"
+      },
+      {
+        "description": "Staff tries without a password and with a wrong one",
+        "testData": "none; wrong password placeholder",
+        "expectedResult": "400; then 403 PASSWORD_CONFIRMATION_FAILED; still PENDING_REVIEW"
+      },
+      {
+        "description": "Staff releases with the right password and a note",
+        "testData": "release, valid password, note about a family on one connection",
+        "expectedResult": "200, status AVAILABLE, claim deadline over 13 days; event records staff as actor with note trimmed"
+      },
+      {
+        "description": "Winner views the award, claims it, and staff repeats the decision",
+        "testData": "ama; mobile money placeholder number",
+        "expectedResult": "Winner sees reviewed marker but not reviewer or note; claim 200; repeat refused 409 DECISION_NOT_ALLOWED"
+      }
+    ]
+  },
+  "platform review end to end (real guards, real PostgreSQL) > scam reports > are ranked, scored per business, and resolved once": {
+    "steps": [
+      {
+        "description": "Two winners report one settled giveaway",
+        "testData": "ama ASKED_TO_PAY 'Wanted a fee'; kofi NOT_RECEIVED",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Staff lists reports",
+        "testData": "N/A",
+        "expectedResult": "Two reports; first is ASKED_TO_PAY severity 80, reporter xama, OPEN; list ordered by severity; business score at least 90"
+      },
+      {
+        "description": "Staff resolves the first as reviewed",
+        "testData": "REVIEWED, note Business warned",
+        "expectedResult": "Reviewed with staff recorded"
+      },
+      {
+        "description": "Another resolution, open list, unknown report and non-staff attempts",
+        "testData": "DISMISSED; open filter; random id; business owner",
+        "expectedResult": "First stays REVIEWED; not in open list; 404; 403"
+      }
+    ]
+  },
+  "platform review end to end (real guards, real PostgreSQL) > the review queue > lists held awards across businesses, riskiest first, with what else is known": {
+    "steps": [
+      {
+        "description": "Ama claims in business A and kofi joins from a shared network",
+        "testData": "cash 5000 and 7000; shared mobile number",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Kofi claims in business B with the same number",
+        "testData": "kofi, number reused",
+        "expectedResult": "Ama claim CLAIMED; kofi HELD"
+      },
+      {
+        "description": "Staff opens the review queue",
+        "testData": "limit 50",
+        "expectedResult": "Kofi item shows HELD, business, campaign Cross B, winner xkofi, reason DESTINATION_REUSE, 1 other business each; sorted by risk score"
+      },
+      {
+        "description": "Inspect the raw queue",
+        "testData": "N/A",
+        "expectedResult": "No number, destination hash or account name appears"
+      }
+    ]
+  },
+  "platform review end to end (real guards, real PostgreSQL) > who may use it > is for platform staff only": {
+    "steps": [
+      {
+        "description": "Business owner and participant open staff pages",
+        "testData": "platform/me, reviews, reports",
+        "expectedResult": "All 403"
+      },
+      {
+        "description": "Owner tries a decision, and an anonymous user opens me",
+        "testData": "decision release; no session",
+        "expectedResult": "403; 401"
+      },
+      {
+        "description": "Staff opens me",
+        "testData": "platform staff user",
+        "expectedResult": "200 with staff true"
+      }
+    ]
+  },
+  "platform review end to end (real guards, real PostgreSQL) > who may use it > stops when staff access is revoked": {
+    "steps": [
+      {
+        "description": "Grant staff access to a participant",
+        "testData": "temporary participant",
+        "expectedResult": "platform/me gives 200"
+      },
+      {
+        "description": "Revoke access and open again",
+        "testData": "revoked",
+        "expectedResult": "403"
+      }
+    ]
+  }
+}

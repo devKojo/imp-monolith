@@ -1,0 +1,89 @@
+{
+  "labelOf and isOption > accepts only an option that exists": {
+    "steps": [
+      {
+        "description": "Check option numbers",
+        "testData": "0; 2; null",
+        "expectedResult": "true; false; false"
+      }
+    ]
+  },
+  "labelOf and isOption > names an option by its number": {
+    "steps": [
+      {
+        "description": "Look up labels in options Aether (0) and Nebula (1)",
+        "testData": "1; null; 9",
+        "expectedResult": "Nebula; empty; empty"
+      }
+    ]
+  },
+  "leader > is nobody before the first vote, and the earlier option on a tie": {
+    "steps": [
+      {
+        "description": "Find leader with no standings and with zero votes",
+        "testData": "null; total 0",
+        "expectedResult": "Nobody (null)"
+      },
+      {
+        "description": "Find leader on a 1 to 1 tie",
+        "testData": "option 0 has 1 vote, option 1 has 1",
+        "expectedResult": "Earlier option 0"
+      }
+    ]
+  },
+  "leader > is the option with the most votes": {
+    "steps": [
+      {
+        "description": "Find the leader of standings Aether 1 (33%) and Nebula 2 (67%)",
+        "testData": "total 3",
+        "expectedResult": "Option 1 (Nebula)"
+      }
+    ]
+  },
+  "rankOf > is null without standings": {
+    "steps": [
+      {
+        "description": "Ask for a rank without standings",
+        "testData": "null, option 0",
+        "expectedResult": "No rank (null)"
+      }
+    ]
+  },
+  "rankOf > puts the most votes first and shares a place on a tie": {
+    "steps": [
+      {
+        "description": "Rank options with votes 4, 4, 2 of 10",
+        "testData": "40%, 40%, 20%",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read ranks",
+        "testData": "options 0, 1, 2",
+        "expectedResult": "Ranks 1, 1 and 3"
+      }
+    ]
+  },
+  "resultFor > is zeros when there are no standings or no such option": {
+    "steps": [
+      {
+        "description": "Read result with no standings",
+        "testData": "null, option 0",
+        "expectedResult": "0 votes, 0 percent"
+      },
+      {
+        "description": "Read result for an unknown option",
+        "testData": "option 5",
+        "expectedResult": "0 votes, 0 percent"
+      }
+    ]
+  },
+  "resultFor > reads one option from the standings": {
+    "steps": [
+      {
+        "description": "Read option 1 from standings",
+        "testData": "Nebula, 2 votes, 67%",
+        "expectedResult": "Index 1, 2 votes, 67 percent"
+      }
+    ]
+  }
+}

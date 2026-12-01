@@ -1,0 +1,348 @@
+{
+  "isArchivable > allows a draft and a finished campaign, never a running or paused one": {
+    "steps": [
+      {
+        "description": "Check archiving for finished states",
+        "testData": "Statuses DRAFT, COMPLETED, CANCELLED",
+        "expectedResult": "Each can be archived"
+      },
+      {
+        "description": "Check archiving for active states",
+        "testData": "Statuses SCHEDULED, LIVE, PAUSED",
+        "expectedResult": "None can be archived"
+      }
+    ]
+  },
+  "prizes > adds, updates, removes and moves without touching the input": {
+    "steps": [
+      {
+        "description": "Prepare a list of three prizes",
+        "testData": "Prizes a, b, c",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Add prize d and update prize b to 5 winners",
+        "testData": "Add d; b winners = 5",
+        "expectedResult": "Order is a, b, c, d and prize b has 5 winners"
+      },
+      {
+        "description": "Remove prize a, and move prize b up by one",
+        "testData": "Remove a; move b by -1",
+        "expectedResult": "Result is b, c; and b, a, c"
+      },
+      {
+        "description": "Try moving the first prize up and the last prize down",
+        "testData": "Move a by -1; move c by +1",
+        "expectedResult": "Order stays a, b, c"
+      },
+      {
+        "description": "Check the original list",
+        "testData": "Original list",
+        "expectedResult": "Original list is unchanged"
+      }
+    ]
+  },
+  "prizes > starts a new prize with one winner and no text": {
+    "steps": [
+      {
+        "description": "Create a new prize with id x",
+        "testData": "Prize id x",
+        "expectedResult": "A prize is created"
+      },
+      {
+        "description": "Check its default values",
+        "testData": "Defaults",
+        "expectedResult": "Empty name, value label and description; 1 winner; kind ITEM; amount, currency, rank range and selection all empty"
+      }
+    ]
+  },
+  "prizes > says \"1 winner\" and \"N winners\"": {
+    "steps": [
+      {
+        "description": "Ask for the winners label for 1 winner",
+        "testData": "Winners = 1",
+        "expectedResult": "Label key is the singular one (cmp.preview.winners.one)"
+      },
+      {
+        "description": "Ask for the label for 3 winners",
+        "testData": "Winners = 3",
+        "expectedResult": "Label key is the plural one (cmp.preview.winners.other)"
+      }
+    ]
+  },
+  "launch checks > passes a complete giveaway": {
+    "steps": [
+      {
+        "description": "Prepare a complete giveaway",
+        "testData": "Title Launch, giveaway template, ends in 48 hours, one prize, email and consent fields required",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check if it can be launched",
+        "testData": "Current time 2026-11-14 12:00 UTC",
+        "expectedResult": "Campaign is launchable"
+      }
+    ]
+  },
+  "launch checks > needs a title and a template": {
+    "steps": [
+      {
+        "description": "Check a campaign whose title is only spaces",
+        "testData": "Title \"  \"",
+        "expectedResult": "Title check fails"
+      },
+      {
+        "description": "Check a campaign with no template",
+        "testData": "Template empty",
+        "expectedResult": "Template check fails"
+      }
+    ]
+  },
+  "launch checks > needs an end in the future, after any start": {
+    "steps": [
+      {
+        "description": "Check a campaign with no end date",
+        "testData": "End empty",
+        "expectedResult": "Schedule check fails"
+      },
+      {
+        "description": "Check an end date in the past",
+        "testData": "End = 1 hour ago",
+        "expectedResult": "Schedule check fails"
+      },
+      {
+        "description": "Check a start that is after the end",
+        "testData": "Start in 10 hours, end in 5 hours",
+        "expectedResult": "Schedule check fails"
+      },
+      {
+        "description": "Check a valid start and end",
+        "testData": "Start in 1 hour, end in 5 hours",
+        "expectedResult": "Schedule check passes"
+      }
+    ]
+  },
+  "launch checks > requires prizes for giveaways (the default type) only, but rejects unfinished ones": {
+    "steps": [
+      {
+        "description": "Check a giveaway with no prizes",
+        "testData": "Prizes: none",
+        "expectedResult": "Prizes check fails"
+      },
+      {
+        "description": "Check a quiz with no prizes",
+        "testData": "Quiz template, prizes none",
+        "expectedResult": "Prizes check passes"
+      },
+      {
+        "description": "Check a quiz with a prize that has a blank name",
+        "testData": "Prize name \" \"",
+        "expectedResult": "Prizes check fails"
+      },
+      {
+        "description": "Check a giveaway prize with zero winners",
+        "testData": "Winners = 0",
+        "expectedResult": "Prizes check fails"
+      }
+    ]
+  },
+  "launch checks > is met by a complete prize pool in place of prize tiers, and not by an unfinished one": {
+    "steps": [
+      {
+        "description": "Check a giveaway with no prizes but a complete pool",
+        "testData": "Pool POINTS, amount 1000, max participants 10",
+        "expectedResult": "Prizes check passes"
+      },
+      {
+        "description": "Check a pool with zero amount",
+        "testData": "Pool amount 0",
+        "expectedResult": "Prizes check fails"
+      },
+      {
+        "description": "Check a pool with zero maximum participants",
+        "testData": "Pool max participants 0",
+        "expectedResult": "Prizes check fails"
+      }
+    ]
+  },
+  "date and time fields > shows an instant as the wall clock in a zone": {
+    "steps": [
+      {
+        "description": "Show an instant in UTC",
+        "testData": "2026-11-14T12:30:00Z in UTC",
+        "expectedResult": "Date 2026-11-14, time 12:30, zone UTC"
+      },
+      {
+        "description": "Show the same instant in Accra",
+        "testData": "2026-11-14T12:30:00Z in Africa/Accra",
+        "expectedResult": "Date 2026-11-14, time 12:30"
+      },
+      {
+        "description": "Show a late evening instant in Tokyo",
+        "testData": "2026-11-14T23:30:00Z in Asia/Tokyo",
+        "expectedResult": "Date 2026-11-15, time 08:30"
+      }
+    ]
+  },
+  "date and time fields > turns what was typed back into the same instant, across zones and daylight saving": {
+    "steps": [
+      {
+        "description": "Pick five zones",
+        "testData": "UTC, Africa/Accra, America/New_York, Europe/London, Asia/Kolkata",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Pick three instants including daylight saving periods",
+        "testData": "2026-11-14T12:30Z, 2026-07-01T03:15Z, 2026-03-29T01:30Z",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Convert each instant to date and time parts and back",
+        "testData": "Every zone and instant pair",
+        "expectedResult": "Each round trip returns exactly the original instant"
+      }
+    ]
+  },
+  "date and time fields > gives nothing while the date or time is missing or invalid": {
+    "steps": [
+      {
+        "description": "Convert parts with a missing date",
+        "testData": "Date empty, time 10:00, UTC",
+        "expectedResult": "Nothing is returned"
+      },
+      {
+        "description": "Convert parts with a missing time",
+        "testData": "Date 2026-11-14, time empty",
+        "expectedResult": "Nothing is returned"
+      },
+      {
+        "description": "Convert an invalid date",
+        "testData": "Date \"nope\", time 10:00",
+        "expectedResult": "Nothing is returned"
+      },
+      {
+        "description": "Show an empty instant in a zone",
+        "testData": "Instant empty, UTC",
+        "expectedResult": "Empty date and time with zone UTC"
+      }
+    ]
+  },
+  "details and content at launch > needs a way to reach the participant and a required consent": {
+    "steps": [
+      {
+        "description": "Check a campaign with required email and consent",
+        "testData": "Email required, consent required",
+        "expectedResult": "Details check passes"
+      },
+      {
+        "description": "Check a campaign with no fields, or an optional email only",
+        "testData": "No fields; email not required",
+        "expectedResult": "Details check fails"
+      },
+      {
+        "description": "Check required email with an optional consent",
+        "testData": "Consent not required",
+        "expectedResult": "Details check fails"
+      },
+      {
+        "description": "Check required phone with required consent",
+        "testData": "Phone required, consent required",
+        "expectedResult": "Details check passes"
+      }
+    ]
+  },
+  "details and content at launch > asks a quiz for at least one finished question": {
+    "steps": [
+      {
+        "description": "Check a quiz with only the detail fields",
+        "testData": "No questions",
+        "expectedResult": "Content check fails"
+      },
+      {
+        "description": "Check a quiz with one finished question",
+        "testData": "Question Q? with options A and B, correct answer A",
+        "expectedResult": "Content check passes"
+      },
+      {
+        "description": "Check a giveaway",
+        "testData": "No questions",
+        "expectedResult": "Content check passes, as giveaways need none"
+      }
+    ]
+  },
+  "details and content at launch > rejects an unfinished question, however many there are": {
+    "steps": [
+      {
+        "description": "Prepare a quiz with one good question",
+        "testData": "Question Q? options A, B",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Add an unfinished question: blank label, no correct answer, an empty option, or duplicate options",
+        "testData": "Label \" \"; correct answer none; options A and empty; options A and a",
+        "expectedResult": "Each variant is added in turn"
+      },
+      {
+        "description": "Check the content for each variant",
+        "testData": "Quiz with good plus bad question",
+        "expectedResult": "Content check fails every time"
+      }
+    ]
+  },
+  "contentDetail > is null when every candidate is finished and there are enough": {
+    "steps": [
+      {
+        "description": "Prepare a vote with a two-candidate minimum and two finished candidates",
+        "testData": "Ama with https picture, twice",
+        "expectedResult": "Vote is set up"
+      },
+      {
+        "description": "Ask for the content problem",
+        "testData": "Two complete candidates",
+        "expectedResult": "No problem is reported"
+      }
+    ]
+  },
+  "contentDetail > says how many candidates to add": {
+    "steps": [
+      {
+        "description": "Prepare a vote with a two-candidate minimum and one candidate",
+        "testData": "One candidate Ama",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ask for the content problem",
+        "testData": "Minimum 2, have 1",
+        "expectedResult": "Problem is a minimum shortfall: need 2, have 1, about candidates"
+      }
+    ]
+  },
+  "contentDetail > counts candidates missing a name or an https picture link": {
+    "steps": [
+      {
+        "description": "Prepare a vote with three candidates",
+        "testData": "One complete, one with empty picture link, one with an http (not https) picture link",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ask for the content problem",
+        "testData": "Three candidates",
+        "expectedResult": "Problem is unfinished candidates, count 2, about candidates"
+      }
+    ]
+  },
+  "contentDetail > uses the general wording for other types": {
+    "steps": [
+      {
+        "description": "Prepare a quiz template needing at least 1 content field with none present",
+        "testData": "Quiz, no fields",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ask for the content problem",
+        "testData": "Empty fields",
+        "expectedResult": "Problem is a minimum shortfall that is not about candidates"
+      }
+    ]
+  }
+}

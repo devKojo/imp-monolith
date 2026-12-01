@@ -1,0 +1,124 @@
+{
+  "normalizeAnswer > accepts an option that exists, and nothing past the last one": {
+    "steps": [
+      {
+        "description": "Answer a choice question (Yes, No, Maybe) with option index 2",
+        "testData": "choiceIndex: 2",
+        "expectedResult": "Accepted as choiceIndex 2"
+      },
+      {
+        "description": "Answer with indexes 3, -1 and 1.5",
+        "testData": "choiceIndex: 3, -1, 1.5",
+        "expectedResult": "Each rejected"
+      }
+    ]
+  },
+  "normalizeAnswer > treats a rating as five points, 0 to 4": {
+    "steps": [
+      {
+        "description": "Answer a rating question with 0 and 4",
+        "testData": "choiceIndex: 0 and 4",
+        "expectedResult": "Both accepted"
+      },
+      {
+        "description": "Answer with 5",
+        "testData": "choiceIndex: 5",
+        "expectedResult": "Rejected"
+      }
+    ]
+  },
+  "normalizeAnswer > trims written text and clears when it is empty": {
+    "steps": [
+      {
+        "description": "Answer a text question with padded text",
+        "testData": "text: '  hello  '",
+        "expectedResult": "Saved as hello"
+      },
+      {
+        "description": "Answer with only spaces",
+        "testData": "text: '   '",
+        "expectedResult": "Answer is cleared"
+      }
+    ]
+  },
+  "normalizeAnswer > limits written text by kind": {
+    "steps": [
+      {
+        "description": "Answer a short text question with 500 and 501 characters",
+        "testData": "500 x 'a'; 501 x 'a'",
+        "expectedResult": "500 accepted; 501 rejected"
+      },
+      {
+        "description": "Answer a long text question with 4000 and 4001 characters",
+        "testData": "4000 x 'a'; 4001 x 'a'",
+        "expectedResult": "4000 accepted; 4001 rejected"
+      }
+    ]
+  },
+  "normalizeAnswer > rejects an answer of the wrong shape for the question": {
+    "steps": [
+      {
+        "description": "Give text to a choice question",
+        "testData": "text: Yes",
+        "expectedResult": "Rejected"
+      },
+      {
+        "description": "Give a choice index to a text question",
+        "testData": "choiceIndex: 0",
+        "expectedResult": "Rejected"
+      },
+      {
+        "description": "Give an empty answer to choice and text questions",
+        "testData": "{}",
+        "expectedResult": "Both rejected"
+      }
+    ]
+  },
+  "missingRequired > lists unanswered required questions in order, ignoring optional ones": {
+    "steps": [
+      {
+        "description": "Questions a (required), b (optional), c (required); answer only c",
+        "testData": "c: text x",
+        "expectedResult": "Missing list is a"
+      },
+      {
+        "description": "Answer nothing",
+        "testData": "{}",
+        "expectedResult": "Missing list is a, c"
+      },
+      {
+        "description": "Answer a and c",
+        "testData": "a: choice 0; c: choice 1",
+        "expectedResult": "Missing list is empty"
+      }
+    ]
+  },
+  "estimatedMinutes > is never less than one minute": {
+    "steps": [
+      {
+        "description": "Estimate time for no questions",
+        "testData": "[]",
+        "expectedResult": "1 minute"
+      },
+      {
+        "description": "Estimate time for a single choice question",
+        "testData": "one choice",
+        "expectedResult": "1 minute"
+      }
+    ]
+  },
+  "estimatedMinutes > rounds up from the time each kind of question takes": {
+    "steps": [
+      {
+        "description": "Estimate time for 4 ratings, 2 short texts and 1 long text",
+        "testData": "4 x 15s + 2 x 45s + 1 x 90s = 240s",
+        "expectedResult": "4 minutes"
+      },
+      {
+        "description": "Add one choice question",
+        "testData": "Extra choice question",
+        "expectedResult": "5 minutes (rounded up)"
+      }
+    ]
+  }
+}

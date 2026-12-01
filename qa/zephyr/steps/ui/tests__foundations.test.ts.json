@@ -1,0 +1,175 @@
+{
+  "design tokens (UXA-003) > every contrast pair meets its threshold, or carries a documented waiver": {
+    "steps": [
+      {
+        "description": "Load the design token source with its list of foreground/background contrast pairs",
+        "testData": "Token source contrast pairs",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Compute the contrast ratio for each pair",
+        "testData": "Each pair: foreground and background colour",
+        "expectedResult": "Every ratio is at least the pair minimum, or the waiver minimum when a waiver is documented"
+      }
+    ]
+  },
+  "design tokens (UXA-003) > keeps waivers rare and justified": {
+    "steps": [
+      {
+        "description": "List contrast pairs that carry a waiver",
+        "testData": "Token source contrast pairs",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Check the number and reasons of waivers",
+        "testData": "N/A",
+        "expectedResult": "At most one waiver exists and its reason references ADR-F004"
+      }
+    ]
+  },
+  "design tokens (UXA-003) > reproduces the contrast values published in the UI spec": {
+    "steps": [
+      {
+        "description": "Calculate contrast for the three published colour pairs",
+        "testData": "#101828 on #FFFFFF; #FFFFFF on #1D4ED8; #B42318 on #FEF3F2",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Compare with the spec values",
+        "testData": "N/A",
+        "expectedResult": "Ratios are about 17.75, 6.7 and 6.05 respectively"
+      }
+    ]
+  },
+  "design tokens (UXA-003) > generated CSS and TypeScript are up to date": {
+    "steps": [
+      {
+        "description": "Run the token build script in check mode",
+        "testData": "build-tokens.ts --check",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the script result",
+        "testData": "N/A",
+        "expectedResult": "The check succeeds, meaning generated files match tokens.json"
+      }
+    ]
+  },
+  "design tokens (UXA-003) > exposes the spacing, radius and breakpoint scales from the spec": {
+    "steps": [
+      {
+        "description": "Read the spacing, radius, breakpoint and target scales",
+        "testData": "Token source",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Compare with the spec",
+        "testData": "space 1=4, 4=16, 12=48; radius sm=6, md=10, lg=14, xl=20; breakpoint md=768, lg=1024; target public=44, dashboard=32, minimum=24",
+        "expectedResult": "All listed values are present with these numbers"
+      }
+    ]
+  },
+  "ui lint (UI-FND-01, UI-FND-03) > rejects hard-coded colours, sizes, spacing and physical properties": {
+    "steps": [
+      {
+        "description": "Prepare a style block using a hex colour, px font size, margin-left, px padding and rgb background",
+        "testData": "color: #fff; font-size: 14px; margin-left: 8px; padding: 12px; background: rgb(0,0,0)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run the UI lint on it",
+        "testData": "File x.vue",
+        "expectedResult": "Violations are reported for exactly four rules: no-hardcoded-colour, no-hardcoded-font-size, logical-properties, no-hardcoded-spacing"
+      }
+    ]
+  },
+  "ui lint (UI-FND-01, UI-FND-03) > rejects v-html, long transitions and unscoped styles": {
+    "steps": [
+      {
+        "description": "Lint a template using v-html",
+        "testData": "div with v-html=x",
+        "expectedResult": "Rule no-v-html is reported"
+      },
+      {
+        "description": "Lint a scoped style with a long transition",
+        "testData": "transition: opacity 400ms",
+        "expectedResult": "Rule transition-duration is reported"
+      },
+      {
+        "description": "Lint an unscoped style block",
+        "testData": "style without scoped using var(--ui-color-link)",
+        "expectedResult": "Rule scoped-styles is reported"
+      }
+    ]
+  },
+  "ui lint (UI-FND-01, UI-FND-03) > accepts token-based CSS and ignores comments": {
+    "steps": [
+      {
+        "description": "Prepare scoped CSS using tokens with a comment containing a colour and margin-left",
+        "testData": "color: var(--ui-color-link); padding: var(--ui-space-4); border: 1px solid var(--ui-color-border)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Run the UI lint",
+        "testData": "N/A",
+        "expectedResult": "No violations are reported"
+      }
+    ]
+  },
+  "ui lint (UI-FND-01, UI-FND-03) > the whole library is clean": {
+    "steps": [
+      {
+        "description": "Run the UI lint over every file in the UI library app folder",
+        "testData": "packages/ui/app",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Read the violations",
+        "testData": "N/A",
+        "expectedResult": "The violation list is empty"
+      }
+    ]
+  },
+  "string catalogue (UI-CPY-05) and system states (UXA-006) > every key used by a component exists in the catalogue": {
+    "steps": [
+      {
+        "description": "Scan every component source file for text catalogue keys",
+        "testData": "All files in packages/ui/app/components",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Compare keys with the English catalogue",
+        "testData": "N/A",
+        "expectedResult": "No key is missing from the catalogue"
+      }
+    ]
+  },
+  "string catalogue (UI-CPY-05) and system states (UXA-006) > every system state has a title and body in the catalogue": {
+    "steps": [
+      {
+        "description": "List all system state kinds",
+        "testData": "systemStateKinds",
+        "expectedResult": "At least 19 kinds exist"
+      },
+      {
+        "description": "Check the catalogue for each kind",
+        "testData": "Title and body key per kind",
+        "expectedResult": "Every kind has both a title and a body entry"
+      }
+    ]
+  },
+  "string catalogue (UI-CPY-05) and system states (UXA-006) > follows the copy rules: no \"Tenant\", no bare OK/Submit buttons": {
+    "steps": [
+      {
+        "description": "Join all catalogue strings",
+        "testData": "English catalogue",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Search for the word tenant and for bare button labels",
+        "testData": "Labels: OK, Submit",
+        "expectedResult": "The word tenant never appears and neither OK nor Submit is an exact string"
+      }
+    ]
+  }
+}

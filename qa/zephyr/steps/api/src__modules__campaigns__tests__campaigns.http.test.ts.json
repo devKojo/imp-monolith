@@ -1,0 +1,192 @@
+{
+  "campaigns HTTP > answers 412 for a stale save, and 422 for an end before the start": {
+    "steps": [
+      {
+        "description": "Create a draft campaign",
+        "testData": "title T",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Save with a wrong expected version",
+        "testData": "expectedVersion 9",
+        "expectedResult": "Response is 412"
+      },
+      {
+        "description": "Save with an end date earlier than the start date",
+        "testData": "start 2027-02-01, end 2027-01-01",
+        "expectedResult": "Response is 422 with code CAMPAIGN_INVALID"
+      }
+    ]
+  },
+  "campaigns HTTP > archives and unarchives, listing archived campaigns apart": {
+    "steps": [
+      {
+        "description": "Create a campaign and archive it",
+        "testData": "title Old, expectedVersion 1",
+        "expectedResult": "Response 200 and archivedAt is set"
+      },
+      {
+        "description": "List active, archived and an invalid filter",
+        "testData": "archived none; archived=true; archived=maybe",
+        "expectedResult": "Default list is empty, archived list has 1, invalid filter gives 400"
+      },
+      {
+        "description": "Archive again",
+        "testData": "expectedVersion 2",
+        "expectedResult": "Response is 409"
+      },
+      {
+        "description": "Unarchive, then try archiving as an operator",
+        "testData": "expectedVersion 2; role CAMPAIGN_OPERATOR",
+        "expectedResult": "archivedAt is null and the campaign is back in the list; operator gets 403"
+      }
+    ]
+  },
+  "campaigns HTTP > explains why a launch failed": {
+    "steps": [
+      {
+        "description": "Create an empty campaign",
+        "testData": "title Bare",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Try to launch it",
+        "testData": "expectedVersion 1",
+        "expectedResult": "Response is 422 with code PREFLIGHT_FAILED listing failed checks template, schedule, details"
+      }
+    ]
+  },
+  "campaigns HTTP > lets analysts read, operators pause but not launch, and blocks the rest with 403": {
+    "steps": [
+      {
+        "description": "Owner creates, fills in and launches a campaign",
+        "testData": "title T",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Analyst lists campaigns and tries to pause",
+        "testData": "role ANALYST",
+        "expectedResult": "List is 200; pause is 403"
+      },
+      {
+        "description": "Operator tries to cancel, then pause",
+        "testData": "role CAMPAIGN_OPERATOR",
+        "expectedResult": "Cancel is 403; pause is 200"
+      }
+    ]
+  },
+  "campaigns HTTP > rejects fields that are not valid, or not allowed for the type": {
+    "steps": [
+      {
+        "description": "Create a giveaway campaign",
+        "testData": "title x",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Save with an unknown field kind and with an extra property",
+        "testData": "kind hologram; kind email with extra 1",
+        "expectedResult": "Both return 400"
+      },
+      {
+        "description": "Save with a quiz question field on a giveaway",
+        "testData": "kind quiz_question",
+        "expectedResult": "Response is 422 with code CAMPAIGN_INVALID"
+      }
+    ]
+  },
+  "campaigns HTTP > requires a session for reads and a CSRF token for writes": {
+    "steps": [
+      {
+        "description": "List campaigns while signed out",
+        "testData": "role none",
+        "expectedResult": "Response is 401"
+      },
+      {
+        "description": "Create a campaign without a CSRF token",
+        "testData": "title x",
+        "expectedResult": "Response is 403 with code CSRF_FAILED"
+      }
+    ]
+  },
+  "campaigns HTTP > runs create, edit, launch, pause, resume, cancel, duplicate and delete": {
+    "steps": [
+      {
+        "description": "Create and then save a campaign with content",
+        "testData": "title Black Friday, summary Win big, Giveaway template, prize Grand prize 1,000, end in 2 days",
+        "expectedResult": "Created 201; saved version 2 with Giveaway template"
+      },
+      {
+        "description": "Launch it",
+        "testData": "expectedVersion 2",
+        "expectedResult": "Status LIVE, version 3, slug like black-friday plus 6 hex characters"
+      },
+      {
+        "description": "Try to edit or delete the live campaign",
+        "testData": "N/A",
+        "expectedResult": "Both fail with CAMPAIGN_LOCKED"
+      },
+      {
+        "description": "Pause then resume",
+        "testData": "versions 3 and 4",
+        "expectedResult": "Status PAUSED then LIVE"
+      },
+      {
+        "description": "Duplicate, then delete the copy",
+        "testData": "Copy named Black Friday (copy)",
+        "expectedResult": "Copy is a DRAFT; delete gives 204; fetching it gives 404"
+      },
+      {
+        "description": "Cancel the original and list cancelled",
+        "testData": "expectedVersion 5",
+        "expectedResult": "Status CANCELLED; the cancelled list has 1 item"
+      }
+    ]
+  },
+  "campaigns HTTP > saves fields and returns them with the template that allows them": {
+    "steps": [
+      {
+        "description": "Create a campaign from the giveaway template",
+        "testData": "title x",
+        "expectedResult": "Fields are email and consent"
+      },
+      {
+        "description": "Save the content and read the response",
+        "testData": "Fields Email and I agree",
+        "expectedResult": "Response 200 with field keys email and consent, and the template lists address among allowed field kinds"
+      }
+    ]
+  },
+  "campaigns HTTP > sends no-store, and refuses a participant account": {
+    "steps": [
+      {
+        "description": "Precondition: the system is in a clean state for this scenario",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "List campaigns as a participant account",
+        "testData": "role PARTICIPANT",
+        "expectedResult": "Response is 403 with code NO_ACTIVE_BUSINESS and Cache-Control no-store"
+      }
+    ]
+  },
+  "campaigns HTTP > validates input and rejects unknown keys, bad dates and bad ids": {
+    "steps": [
+      {
+        "description": "Create with empty title, then with an extra tenantId",
+        "testData": "title empty; tenantId random UUID",
+        "expectedResult": "Both 400"
+      },
+      {
+        "description": "Fetch with an invalid id",
+        "testData": "not-a-uuid",
+        "expectedResult": "Response is 400"
+      },
+      {
+        "description": "Save with a non-date end and with a prize of zero winners",
+        "testData": "endAt tomorrow; winners 0",
+        "expectedResult": "Both 400"
+      }
+    ]
+  }
+}

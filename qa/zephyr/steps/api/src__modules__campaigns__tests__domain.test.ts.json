@@ -1,0 +1,474 @@
+{
+  "effectiveStatus > starts a scheduled campaign at its start time": {
+    "steps": [
+      {
+        "description": "Take a scheduled campaign whose start is 2 hours in the future and ask for its effective status",
+        "testData": "Status SCHEDULED, start now+2h, end now+48h",
+        "expectedResult": "Effective status is SCHEDULED"
+      },
+      {
+        "description": "Ask again for a scheduled campaign whose start was 1 hour ago",
+        "testData": "Status SCHEDULED, start now-1h, end now+48h",
+        "expectedResult": "Effective status is LIVE"
+      },
+      {
+        "description": "Ask again for a scheduled campaign starting exactly now",
+        "testData": "Status SCHEDULED, start now, end now+48h",
+        "expectedResult": "Effective status is LIVE"
+      }
+    ]
+  },
+  "effectiveStatus > completes anything still running at its end time": {
+    "steps": [
+      {
+        "description": "For each running status, ask for the effective status when the end time passed 1 hour ago",
+        "testData": "Statuses SCHEDULED, LIVE, PAUSED; start now-5h, end now-1h",
+        "expectedResult": "Every one is COMPLETED"
+      },
+      {
+        "description": "Ask for a live campaign with no start and an end 1 hour in the future",
+        "testData": "Status LIVE, no start, end now+1h",
+        "expectedResult": "Effective status stays LIVE"
+      }
+    ]
+  },
+  "effectiveStatus > leaves drafts, cancelled and completed campaigns as they are": {
+    "steps": [
+      {
+        "description": "Ask for the effective status of a draft whose end time has passed",
+        "testData": "Status DRAFT, end now-1h",
+        "expectedResult": "DRAFT"
+      },
+      {
+        "description": "Ask for cancelled and completed campaigns whose end time has passed",
+        "testData": "Statuses CANCELLED and COMPLETED, end now-1h",
+        "expectedResult": "CANCELLED and COMPLETED are unchanged"
+      },
+      {
+        "description": "Ask for a paused campaign that ends in the future",
+        "testData": "Status PAUSED, end now+5h",
+        "expectedResult": "PAUSED"
+      }
+    ]
+  },
+  "effectiveStatus > launches live now, or waits for a start in the future": {
+    "steps": [
+      {
+        "description": "Launch a campaign with no start date",
+        "testData": "No start date",
+        "expectedResult": "Running status is LIVE"
+      },
+      {
+        "description": "Launch a campaign whose start was 1 hour ago",
+        "testData": "Start now-1h",
+        "expectedResult": "LIVE"
+      },
+      {
+        "description": "Launch a campaign whose start is 1 hour ahead",
+        "testData": "Start now+1h",
+        "expectedResult": "SCHEDULED"
+      }
+    ]
+  },
+  "slugify > makes lowercase ascii words joined by single hyphens": {
+    "steps": [
+      {
+        "description": "Convert plain titles to slugs",
+        "testData": "Win a Prize! / Black Friday 2026",
+        "expectedResult": "win-a-prize and black-friday-2026"
+      },
+      {
+        "description": "Convert a title with accents and extra spaces",
+        "testData": "  Caf\u00e9   D\u00e9j\u00e0-vu  ",
+        "expectedResult": "cafe-deja-vu"
+      }
+    ]
+  },
+  "slugify > never returns an empty or over-long slug": {
+    "steps": [
+      {
+        "description": "Convert titles with no usable characters",
+        "testData": "!!! and \u65e5\u672c\u8a9e",
+        "expectedResult": "Both give the fallback slug campaign"
+      },
+      {
+        "description": "Convert a title made of the word 'word' repeated 40 times",
+        "testData": "word word ... (40 times)",
+        "expectedResult": "Slug is at most 48 characters and does not end with a hyphen"
+      }
+    ]
+  },
+  "preflight > passes a complete giveaway": {
+    "steps": [
+      {
+        "description": "Prepare a complete giveaway",
+        "testData": "Title Launch, giveaway template, no start, end in 48h, one prize Grand prize with 1 winner, email and required consent fields",
+        "expectedResult": "Launch checks run"
+      },
+      {
+        "description": "Collect the failed checks",
+        "testData": "Same campaign",
+        "expectedResult": "The list of failed checks is empty"
+      }
+    ]
+  },
+  "preflight > needs a title and a template": {
+    "steps": [
+      {
+        "description": "Run the checks with a blank title",
+        "testData": "Title of three spaces",
+        "expectedResult": "Title check fails"
+      },
+      {
+        "description": "Run the checks with no template",
+        "testData": "Template empty",
+        "expectedResult": "Template check fails"
+      }
+    ]
+  },
+  "preflight > needs an end in the future, after any start": {
+    "steps": [
+      {
+        "description": "Run the checks with no end date, and with an end in the past",
+        "testData": "End empty; end now-1h",
+        "expectedResult": "Schedule check fails in both cases"
+      },
+      {
+        "description": "Run the checks with an end before the start",
+        "testData": "Start now+10h, end now+5h",
+        "expectedResult": "Schedule check fails"
+      },
+      {
+        "description": "Run the checks with a valid start and end",
+        "testData": "Start now+1h, end now+5h",
+        "expectedResult": "Schedule check passes"
+      }
+    ]
+  },
+  "preflight > requires prizes for giveaways, but not for quizzes and surveys": {
+    "steps": [
+      {
+        "description": "Run the checks on a giveaway with no prizes",
+        "testData": "Default and giveaway template, prizes empty",
+        "expectedResult": "Prizes check fails"
+      },
+      {
+        "description": "Run the checks on a quiz and a survey with no prizes",
+        "testData": "Quiz template and survey template, prizes empty",
+        "expectedResult": "Prizes check passes for both"
+      }
+    ]
+  },
+  "preflight > rejects an unfinished prize whatever the template": {
+    "steps": [
+      {
+        "description": "Run the checks on a quiz with a prize that has a blank name",
+        "testData": "Prize name of one space",
+        "expectedResult": "Prizes check fails"
+      },
+      {
+        "description": "Run the checks on a quiz with a prize with zero winners",
+        "testData": "Prize winners 0",
+        "expectedResult": "Prizes check fails"
+      }
+    ]
+  },
+  "preflight: details and content > needs a way to reach the participant and a required consent": {
+    "steps": [
+      {
+        "description": "Run the checks on the complete set of fields",
+        "testData": "Email and required consent",
+        "expectedResult": "Details check passes"
+      },
+      {
+        "description": "Remove all fields, then only the consent, then only the email",
+        "testData": "No fields; no consent; no email",
+        "expectedResult": "Details check fails each time"
+      },
+      {
+        "description": "Make the consent optional",
+        "testData": "Consent required=false",
+        "expectedResult": "Details check fails"
+      },
+      {
+        "description": "Use phone and required consent only",
+        "testData": "Phone (required) and 'I agree' consent (required)",
+        "expectedResult": "Details check passes"
+      }
+    ]
+  },
+  "preflight: details and content > needs the minimum number of complete questions that the template asks for": {
+    "steps": [
+      {
+        "description": "Run the checks on a quiz with no questions",
+        "testData": "Quiz template, no prizes",
+        "expectedResult": "Content check fails"
+      },
+      {
+        "description": "Add one complete quiz question",
+        "testData": "Quiz template plus one valid quiz question",
+        "expectedResult": "Content check passes"
+      },
+      {
+        "description": "Run the checks on a giveaway",
+        "testData": "Giveaway template, no questions",
+        "expectedResult": "Content check passes"
+      }
+    ]
+  },
+  "preflight: details and content > rejects any unfinished field": {
+    "steps": [
+      {
+        "description": "Build quiz questions that each have one flaw",
+        "testData": "Blank label; no correct answer; only one option; an empty option; duplicate options A and a",
+        "expectedResult": "Each is added to a quiz"
+      },
+      {
+        "description": "Run the checks on each flawed quiz",
+        "testData": "Same questions",
+        "expectedResult": "Content check fails every time"
+      },
+      {
+        "description": "Add a phone field with a blank label to a giveaway",
+        "testData": "Label of one space",
+        "expectedResult": "Content check fails"
+      }
+    ]
+  },
+  "fields > names each field by its kind, with a number after the first": {
+    "steps": [
+      {
+        "description": "Add fields in this order",
+        "testData": "email, choice, choice, long text, choice",
+        "expectedResult": "Fields are created"
+      },
+      {
+        "description": "Read the generated field keys",
+        "testData": "Same fields",
+        "expectedResult": "Keys are email, question, question_2, long_answer, question_3"
+      }
+    ]
+  },
+  "fields > keeps options only for choices and a correct answer only for a quiz question": {
+    "steps": [
+      {
+        "description": "Add an email field with options and a correct mark, a choice with options ' A ' and 'B', and a quiz question with A and B, correct 1, not required",
+        "testData": "Email options x correctIndex 0; choice correctIndex 1",
+        "expectedResult": "Fields are normalised"
+      },
+      {
+        "description": "Check the email field",
+        "testData": "As above",
+        "expectedResult": "No options and no correct answer"
+      },
+      {
+        "description": "Check the choice and quiz fields",
+        "testData": "As above",
+        "expectedResult": "Choice has options A and B and no correct answer; quiz keeps correct answer 1 and becomes required"
+      }
+    ]
+  },
+  "fields > drops a correct mark that points past the answers": {
+    "steps": [
+      {
+        "description": "Add a quiz question with two options and a correct answer index of 4",
+        "testData": "Options A, B; correctIndex 4",
+        "expectedResult": "Question is normalised"
+      },
+      {
+        "description": "Check the correct answer",
+        "testData": "Same",
+        "expectedResult": "Correct answer is empty"
+      }
+    ]
+  },
+  "fields > starts a campaign with the details its type begins with": {
+    "steps": [
+      {
+        "description": "Ask for the default fields of a giveaway",
+        "testData": "Giveaway template",
+        "expectedResult": "Required email and required consent, in that order"
+      },
+      {
+        "description": "Ask for the default fields of a quiz",
+        "testData": "Quiz template",
+        "expectedResult": "No quiz questions are included"
+      }
+    ]
+  },
+  "fields > only keeps settings for a quiz": {
+    "steps": [
+      {
+        "description": "Normalise settings for a giveaway, and for no template",
+        "testData": "Time limit 5, pass 50, attempts 1; or no template and no settings",
+        "expectedResult": "Empty settings"
+      },
+      {
+        "description": "Normalise quiz settings with none supplied",
+        "testData": "Quiz template, no settings",
+        "expectedResult": "Defaults: no time limit, pass 70 percent, 1 attempt"
+      },
+      {
+        "description": "Normalise quiz settings with values",
+        "testData": "Time limit 5, pass 50, attempts 1",
+        "expectedResult": "Those values are kept"
+      }
+    ]
+  },
+  "fields > refuses kinds the type does not allow, too many of one kind, and fields with no type": {
+    "steps": [
+      {
+        "description": "Check an email and a consent on a giveaway",
+        "testData": "email, consent",
+        "expectedResult": "No problem"
+      },
+      {
+        "description": "Check a quiz question on a giveaway",
+        "testData": "quiz_question",
+        "expectedResult": "Problem mentioning 'cannot have'"
+      },
+      {
+        "description": "Check two email fields on a giveaway",
+        "testData": "email, email",
+        "expectedResult": "Problem mentioning 'at most 1'"
+      },
+      {
+        "description": "Check fields with no template, and no fields with no template",
+        "testData": "email with none; empty list",
+        "expectedResult": "Message 'Choose a campaign type' for the first, no problem for the second; three choices on a survey are fine"
+      }
+    ]
+  },
+  "fields > limits the number of questions, and the answers of a quiz question": {
+    "steps": [
+      {
+        "description": "Check 51 quiz questions on a quiz",
+        "testData": "51 questions",
+        "expectedResult": "Problem mentioning 'at most 50'"
+      },
+      {
+        "description": "Check a quiz question with seven answers",
+        "testData": "Options 1 to 7, correct 0",
+        "expectedResult": "Problem mentioning 'at most 6 answers'"
+      }
+    ]
+  },
+  "fields > says what is unfinished about a field": {
+    "steps": [
+      {
+        "description": "Check an email field with a label, and one without",
+        "testData": "Label Email; empty label",
+        "expectedResult": "No problem; problem is label"
+      },
+      {
+        "description": "Check choices with too few, an empty, and duplicate answers",
+        "testData": "Options A; A and empty; A and A",
+        "expectedResult": "answers; empty; different"
+      },
+      {
+        "description": "Check a valid choice and a quiz question with no correct answer",
+        "testData": "Options A, B; correctIndex null",
+        "expectedResult": "No problem; correct"
+      }
+    ]
+  },
+  "normalizePrizes > trims text and keeps the winner count": {
+    "steps": [
+      {
+        "description": "Submit a prize with padded text",
+        "testData": "Name ' A ', value ' 5 ', 3 winners, description ' x '",
+        "expectedResult": "Prize is normalised"
+      },
+      {
+        "description": "Check the result",
+        "testData": "Same",
+        "expectedResult": "Name A, value 5, description x, 3 winners, kind ITEM, no amount, currency, ranks or selection"
+      }
+    ]
+  },
+  "normalizePrizes > drops an amount from an item and a currency from points": {
+    "steps": [
+      {
+        "description": "Submit an item, a points and a cash prize each with amount 500 and a currency",
+        "testData": "ITEM ghs; POINTS GHS; CASH ghs",
+        "expectedResult": "Prizes are normalised"
+      },
+      {
+        "description": "Check the item",
+        "testData": "As above",
+        "expectedResult": "No amount and no currency"
+      },
+      {
+        "description": "Check points and cash",
+        "testData": "As above",
+        "expectedResult": "Points keep 500 with no currency; cash keeps 500 and currency GHS"
+      }
+    ]
+  },
+  "prizeProblem > accepts items, cash, points and clean placings": {
+    "steps": [
+      {
+        "description": "Check a plain item prize",
+        "testData": "Name P, 1 winner",
+        "expectedResult": "No problem"
+      },
+      {
+        "description": "Check a cash prize and a points prize with placings",
+        "testData": "Cash 5000 GHS place 1; points 100 places 2 to 4 with 3 winners",
+        "expectedResult": "No problem"
+      }
+    ]
+  },
+  "prizeProblem > wants every prize to choose its winners the same way": {
+    "steps": [
+      {
+        "description": "Check two prizes that both select by completion",
+        "testData": "COMPLETION, COMPLETION",
+        "expectedResult": "No problem"
+      },
+      {
+        "description": "Check one by completion and one with no selection",
+        "testData": "COMPLETION and none",
+        "expectedResult": "Problem mentioning 'same way'"
+      }
+    ]
+  },
+  "prizeProblem > asks for an amount, a currency and whole, matching, separate placings": {
+    "steps": [
+      {
+        "description": "Check points with no amount, and cash with no currency",
+        "testData": "POINTS; CASH 1",
+        "expectedResult": "Problem mentions amount; problem mentions currency"
+      },
+      {
+        "description": "Check a placing with only a start, and a start after the end",
+        "testData": "rankFrom 1; rankFrom 3 rankTo 2",
+        "expectedResult": "'both ends'; 'before it starts'"
+      },
+      {
+        "description": "Check places that do not match winners, and overlapping places",
+        "testData": "1 to 3 with 1 winner; 1-2 with 2 winners and 2-2",
+        "expectedResult": "'does not match'; 'shares a place'"
+      }
+    ]
+  },
+  "permissions > lets everyone read, operators pause and resume, and only managers change": {
+    "steps": [
+      {
+        "description": "Check owner, administrator and campaign manager",
+        "testData": "BUSINESS_OWNER, BUSINESS_ADMINISTRATOR, CAMPAIGN_MANAGER",
+        "expectedResult": "Read, operate and manage all allowed"
+      },
+      {
+        "description": "Check campaign operator",
+        "testData": "CAMPAIGN_OPERATOR",
+        "expectedResult": "Read and operate allowed, manage denied"
+      },
+      {
+        "description": "Check analyst, moderator and participant",
+        "testData": "ANALYST, MODERATOR, PARTICIPANT",
+        "expectedResult": "Analyst and moderator can only read; participant cannot read"
+      }
+    ]
+  }
+}

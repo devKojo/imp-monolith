@@ -1,0 +1,396 @@
+{
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > poll with several questions > takes every answer together, once, and counts each question": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As the business owner, create, save and launch a poll with two required questions",
+        "testData": "Q1: Which model wins? options zk, optimistic, monolithic; Q2: Which chain? options a, b; 3-day end date",
+        "expectedResult": "Campaign is launched and gets a public slug"
+      },
+      {
+        "description": "View the public poll info and then the participant view as ama",
+        "testData": "N/A",
+        "expectedResult": "Public info shows questionCount 2; ama sees 2 questions and the second has options a, b"
+      },
+      {
+        "description": "As ama, submit short and out-of-range ballots",
+        "testData": "choices [0]; choices [0,5]",
+        "expectedResult": "Both are rejected with 422 and nothing is saved (castAt stays null)"
+      },
+      {
+        "description": "As ama submit a full ballot, then try to vote again",
+        "testData": "choices [2,1]; then [0,0]",
+        "expectedResult": "First vote succeeds with choices 2 and 1 and total 1 for question 2; the repeat returns 409"
+      },
+      {
+        "description": "As kofi vote, then the owner reads the results",
+        "testData": "kofi choices [2,0]",
+        "expectedResult": "Q1 votes are 0,0,2; Q2 votes are 1,1; total is 2 people, not 4 answers"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > poll > starts a new poll with its question and shows visitors the facts but not the standings": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "As the owner, create a new poll campaign from the poll template",
+        "testData": "Title: Starts with a question",
+        "expectedResult": "Draft contains exactly one choice question and ballot setting showResults is after_vote"
+      },
+      {
+        "description": "Launch a public poll and fetch its public info without signing in",
+        "testData": "Title: Public poll; question: Which model wins?; 3 options",
+        "expectedResult": "Status 200, no cookie is set, info shows kind poll, the title, the question and optionCount 3"
+      },
+      {
+        "description": "Inspect the public info and the public campaign page",
+        "testData": "N/A",
+        "expectedResult": "No percent or standings appear; the public campaign page reports type poll"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > poll > takes one final vote per participant and shows the standings only after voting": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch a poll and view it as ama before voting",
+        "testData": "Options zk, optimistic, monolithic",
+        "expectedResult": "Options are listed in order; vote and results are both null"
+      },
+      {
+        "description": "Ama votes for option 0",
+        "testData": "optionIndex 0",
+        "expectedResult": "Status 200, vote recorded for option 0 and results total is 1"
+      },
+      {
+        "description": "Ama tries to vote again",
+        "testData": "optionIndex 1",
+        "expectedResult": "Status 409 with code ALREADY_VOTED"
+      },
+      {
+        "description": "Kofi votes option 0 and yaw votes option 2, then yaw views results",
+        "testData": "optionIndex 0; optionIndex 2",
+        "expectedResult": "Total 3, votes are 2, 0, 1 and percentages add up to 100"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > poll > refuses an option that does not exist, a business account and a missing token": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch a poll with 3 options",
+        "testData": "Title: Guards",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ama votes for an option that does not exist",
+        "testData": "optionIndex 3",
+        "expectedResult": "Status 422"
+      },
+      {
+        "description": "A business account tries to vote",
+        "testData": "Outsider business, optionIndex 0",
+        "expectedResult": "Status 403"
+      },
+      {
+        "description": "View the poll without a session, and vote without a CSRF token",
+        "testData": "No cookie; then ama with cookie and Origin but no CSRF token",
+        "expectedResult": "Anonymous read returns 401 and the vote without CSRF returns 403"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > poll > shows the standings to everyone signed in when the campaign says live": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch a poll whose ballot setting shows results live",
+        "testData": "settings ballot showResults: live",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ama views the poll before voting",
+        "testData": "N/A",
+        "expectedResult": "Vote is null and results are visible with total 0"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > poll > lets the business read its own standings and nobody else": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch a poll and have ama vote for option 1",
+        "testData": "optionIndex 1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "The owner reads the campaign results",
+        "testData": "N/A",
+        "expectedResult": "Status 200 with kind poll and total 1; option optimistic has 1 vote and 100 percent"
+      },
+      {
+        "description": "A different business and a participant read the same results",
+        "testData": "Outsider business; participant ama",
+        "expectedResult": "Outsider gets 404 and the participant gets 403"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > poll > lists the vote among the participant's own participation": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch a poll named Listed poll and have kofi vote",
+        "testData": "optionIndex 0",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Kofi reads their own participations",
+        "testData": "me/participations?limit=50",
+        "expectedResult": "Status 200 and the list includes Listed poll with kind poll, status completed and the campaign slug"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > poll > will not launch a poll without a question to answer, or with too many answers": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Create a poll draft and try to save it with a question that has 11 options",
+        "testData": "Question Q with options Option 0 to Option 10",
+        "expectedResult": "The save is rejected with status 422"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > image vote > shows candidates with their pictures and counts a vote per candidate": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch an image vote with two candidates",
+        "testData": "Aether Pod 1 (helper: Minimalist modular workstation, image aether.png); Nebula Rig (image nebula.png)",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ama views the vote",
+        "testData": "N/A",
+        "expectedResult": "Kind is vote and the options list both candidates with index, label, description and image URL"
+      },
+      {
+        "description": "Ama and kofi vote for candidate 1, yaw votes for candidate 0",
+        "testData": "optionIndex 1, 1, 0",
+        "expectedResult": "All three votes succeed"
+      },
+      {
+        "description": "Yaw views results and the public page",
+        "testData": "N/A",
+        "expectedResult": "Yaw's vote is option 0; votes are 1 and 2; public campaign type is vote"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > image vote > will not save a candidate whose picture is not an https link, and will not launch one without": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Try to save a vote draft with a candidate using an insecure picture link",
+        "testData": "Candidate A image http://insecure.example.com/a.png",
+        "expectedResult": "Save is rejected with 422"
+      },
+      {
+        "description": "Save a draft where candidate A has no picture",
+        "testData": "Candidate A without image; B with https image",
+        "expectedResult": "Draft is saved (200)"
+      },
+      {
+        "description": "Try to launch that draft",
+        "testData": "N/A",
+        "expectedResult": "Launch is rejected with 422"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > giveaway > lets a participant enter once and numbers tickets in order": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch a giveaway with one prize and read the public info",
+        "testData": "Prize Grant, $1,000, 10 winners; title Big giveaway",
+        "expectedResult": "Status 200 with title and entryCount 0"
+      },
+      {
+        "description": "Ama views the giveaway before entering",
+        "testData": "N/A",
+        "expectedResult": "Entry is null"
+      },
+      {
+        "description": "Ama enters, then enters again; kofi enters",
+        "testData": "Empty entry bodies",
+        "expectedResult": "Ama gets ticket 1 both times; kofi gets ticket 2 and entryCount 2"
+      },
+      {
+        "description": "Read the public info again",
+        "testData": "N/A",
+        "expectedResult": "Public entryCount is 2"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > giveaway > records abuse-detection signals once per participant, as hashes only": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch a giveaway",
+        "testData": "Title: Signal giveaway",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ama enters twice",
+        "testData": "Two entry requests",
+        "expectedResult": "Both succeed"
+      },
+      {
+        "description": "Read stored participation signals for the campaign",
+        "testData": "N/A",
+        "expectedResult": "Exactly one JOIN signal for ama exists; the IP hash is 32 hex characters and does not contain 127.0.0.1"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > giveaway > hands out distinct tickets when people enter at the same moment": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch a giveaway",
+        "testData": "Title: Rush giveaway",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Ama, kofi and yaw enter at the same time",
+        "testData": "Three concurrent entry requests",
+        "expectedResult": "All return 200 and the ticket numbers are 1, 2 and 3 with no duplicates"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > giveaway > refuses a business account, and does not mix up another type": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "A business account tries to enter a giveaway",
+        "testData": "Outsider business",
+        "expectedResult": "Status 403"
+      },
+      {
+        "description": "Ama tries to enter a poll as if it were a giveaway",
+        "testData": "Poll slug on giveaway entry",
+        "expectedResult": "Status 404"
+      },
+      {
+        "description": "Ama tries to vote on the giveaway",
+        "testData": "optionIndex 0 on giveaway slug",
+        "expectedResult": "Status 404"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > giveaway > lists the entry among the participant's own participation": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch Listed giveaway and have yaw enter",
+        "testData": "N/A",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Yaw reads own participations",
+        "testData": "me/participations?limit=50",
+        "expectedResult": "List includes Listed giveaway with kind giveaway and status completed"
+      }
+    ]
+  },
+  "poll, image vote and giveaway end to end (real guards, real PostgreSQL) > the business's participants list > shows votes and entries, and counts them in the summary and one campaign": {
+    "steps": [
+      {
+        "description": "Business owner of tenant A, outsider business of tenant B, and participants ama, kofi, yaw have sessions",
+        "testData": "Test users with example addresses ending test.local",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "Launch a poll and a giveaway; ama and kofi vote on the poll, ama enters the giveaway",
+        "testData": "Poll options 0 and 1; giveaway prize Grant $1",
+        "expectedResult": "Precondition is in place"
+      },
+      {
+        "description": "The owner lists participants for the poll",
+        "testData": "campaignId of poll",
+        "expectedResult": "Total 2, first item is kind poll, status completed, title Listed vote; no email addresses appear"
+      },
+      {
+        "description": "List giveaway participants and in-progress poll participants",
+        "testData": "status=in_progress",
+        "expectedResult": "Giveaway shows ama completed; in-progress total is 0"
+      },
+      {
+        "description": "Read summary and per-campaign views",
+        "testData": "N/A",
+        "expectedResult": "Poll started 2 completed 2; giveaway started 1 completed 1; daily last entry matches; activity has at least 3 started"
+      },
+      {
+        "description": "Another business lists the poll participants",
+        "testData": "Outsider business",
+        "expectedResult": "Total is 0"
+      }
+    ]
+  }
+}

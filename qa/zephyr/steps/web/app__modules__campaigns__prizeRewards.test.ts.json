@@ -1,0 +1,111 @@
+{
+  "amounts > reads cash in major units and points as a count": {
+    "steps": [
+      {
+        "description": "Type a cash amount in GHS",
+        "testData": "50.25",
+        "expectedResult": "Stored amount is 5025 minor units"
+      },
+      {
+        "description": "Type cash in UGX",
+        "testData": "5000",
+        "expectedResult": "Stored amount is 5000"
+      },
+      {
+        "description": "Type a points amount",
+        "testData": "120 and 1.5",
+        "expectedResult": "120 is stored as 120; 1.5 gives null"
+      },
+      {
+        "description": "Type an amount for an item prize",
+        "testData": "5",
+        "expectedResult": "Amount is null"
+      }
+    ]
+  },
+  "amounts > reads the typed amount again when the currency changes": {
+    "steps": [
+      {
+        "description": "Switch the currency to UGX with 5000 typed",
+        "testData": "UGX, 5000",
+        "expectedResult": "Currency UGX, amount 5000"
+      },
+      {
+        "description": "Switch the currency to GHS with 5000 typed",
+        "testData": "GHS, 5000",
+        "expectedResult": "Currency GHS, amount 500000"
+      }
+    ]
+  },
+  "amounts > shows the stored amount as it is typed": {
+    "steps": [
+      {
+        "description": "Show a GHS cash prize stored as 5025",
+        "testData": "CASH, GHS, 5025",
+        "expectedResult": "Input shows 50.25"
+      },
+      {
+        "description": "Show a points prize stored as 120",
+        "testData": "POINTS, 120",
+        "expectedResult": "Input shows 120"
+      },
+      {
+        "description": "Show an item prize with no amount",
+        "testData": "ITEM",
+        "expectedResult": "Input is empty"
+      }
+    ]
+  },
+  "placeOf > is a whole number from 1, or null": {
+    "steps": [
+      {
+        "description": "Read place values",
+        "testData": "3, empty, 0, 1.5",
+        "expectedResult": "3 gives 3; empty, 0 and 1.5 give null"
+      }
+    ]
+  },
+  "rewardProblem > asks for an amount, whole places and a matching count": {
+    "steps": [
+      {
+        "description": "Check a plain item prize",
+        "testData": "kind ITEM, 1 winner",
+        "expectedResult": "No problem"
+      },
+      {
+        "description": "Check a cash prize with no amount",
+        "testData": "CASH, GHS, no amount",
+        "expectedResult": "Problem is amount"
+      },
+      {
+        "description": "Check bad places",
+        "testData": "rankFrom 1 only; rankFrom 3 rankTo 2",
+        "expectedResult": "Problem is place for both"
+      },
+      {
+        "description": "Check winner counts against the range",
+        "testData": "rankFrom 1 rankTo 3 with 1 winner; 3 winners with places 2 to 4",
+        "expectedResult": "First gives count; second gives no problem"
+      }
+    ]
+  },
+  "withKind > starts the amount again, with a currency only for cash": {
+    "steps": [
+      {
+        "description": "Change the reward kind to cash",
+        "testData": "CASH",
+        "expectedResult": "Amount empty, currency GHS"
+      },
+      {
+        "description": "Change to points",
+        "testData": "POINTS",
+        "expectedResult": "Amount empty, currency null"
+      },
+      {
+        "description": "Change to item",
+        "testData": "ITEM",
+        "expectedResult": "Currency is null"
+      }
+    ]
+  }
+}
