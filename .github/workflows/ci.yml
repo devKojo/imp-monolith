@@ -104,27 +104,22 @@ jobs:
           pattern: junit-*
           path: test-results
           merge-multiple: true
-      - name: Upload UI results to Zephyr
-        uses: program-world-labs/jira-zephyr-action@v1
-        with:
-          project_key: ${{ vars.ZEPHYR_PROJECT_KEY }}
-          format: junit
-          auth: Bearer ${{ secrets.ZYPHER_TEST_API }}
-          file_path: test-results/ui.xml
-          auto_create_test_cases: false
-      - name: Upload web results to Zephyr
-        uses: program-world-labs/jira-zephyr-action@v1
-        with:
-          project_key: ${{ vars.ZEPHYR_PROJECT_KEY }}
-          format: junit
-          auth: Bearer ${{ secrets.ZYPHER_TEST_API }}
-          file_path: test-results/web.xml
-          auto_create_test_cases: false
-      - name: Upload API results to Zephyr
-        uses: program-world-labs/jira-zephyr-action@v1
-        with:
-          project_key: ${{ vars.ZEPHYR_PROJECT_KEY }}
-          format: junit
-          auth: Bearer ${{ secrets.ZYPHER_TEST_API }}
-          file_path: test-results/api.xml
-          auto_create_test_cases: false
+      # Zephyr hosts this Jira site in the German region. The jira-zephyr-action hardcodes the US
+      # host, so results are posted with curl. Test cases must already exist in Zephyr
+      # (autoCreateTestCases=false); unmatched results make the upload fail.
+      - name: Upload JUnit results to Zephyr (DE region)
+        env:
+          ZEPHYR_TOKEN: ${{ secrets.ZYPHER_TEST_API }}
+          ZEPHYR_PROJECT_KEY: ${{ vars.ZEPHYR_PROJECT_KEY }}
+        run: |
+          status=0
+          for suite in ui web api; do
+            file="test-results/$suite.xml"
+            if [ ! -f "$file" ]; then echo "::warning::$file not found, skipping"; continue; fi
+            echo "Uploading $file"
+            if ! curl --fail-with-body -sS               -H "Authorization: Bearer $ZEPHYR_TOKEN"               -F "file=@$file;type=application/xml"               "https://de.api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=false"; then
+              status=1
+            fi
+            echo
+          done
+          exit $status
