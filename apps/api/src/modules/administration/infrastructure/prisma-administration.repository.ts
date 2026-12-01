@@ -3,6 +3,9 @@ import type { AdministrationRepository } from '../application/ports';
 import type {
   Decision,
   DecisionOutcome,
+  FlagItem,
+  FlagPage,
+  FlagStatus,
   ReportItem,
   ReportPage,
   ReportStatus,
@@ -171,6 +174,85 @@ export class PrismaAdministrationRepository implements AdministrationRepository 
       };
     });
     return { items, total };
+  }
+
+  async flags(input: { status: FlagStatus; limit: number; offset: number }): Promise<FlagPage> {
+    const where = { status: input.status };
+    const [total, rows] = await Promise.all([
+      this.db.activityFlag.count({ where }),
+      this.db.activityFlag.findMany({
+        where,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        skip: input.offset,
+        take: input.limit,
+        include: {
+          user: { select: { name: true } },
+          campaign: { select: { title: true } },
+        },
+      }),
+    ]);
+    const names = await this.businessNames([...new Set(rows.map((r) => r.tenantId))]);
+    const accounts = await this.matchingAccounts(rows.map((r) => r.id));
+    const items = rows.map((r): FlagItem => ({
+      id: r.id,
+      status: r.status,
+      kind: r.kind,
+      accounts: accounts.get(r.id) ?? 1,
+      userName: r.user.name,
+      businessName: names.get(r.tenantId) ?? '',
+      campaignTitle: r.campaign.title,
+      createdAt: r.createdAt.toISOString(),
+      resolution: r.resolution,
+    }));
+    return { items, total };
+  }
+
+  /**
+   * How many accounts joined each flag's campaign from the same network as the flagged person (and the same
+   * browser, for a duplicate device), the person included. Counted from the join signals, so it stays current
+   * as more people join; the flag itself stores no count.
+   */
+  private async matchingAccounts(flagIds: string[]): Promise<Map<string, number>> {
+    if (flagIds.length === 0) return new Map();
+    const rows = await this.db.$queryRaw<Array<{ id: string; accounts: bigint }>>`
+      SELECT f.id::text AS id,
+        (SELECT count(DISTINCT s2.user_id)
+           FROM participation_signals s1
+           JOIN participation_signals s2
+             ON s2.tenant_id = s1.tenant_id AND s2.campaign_id = s1.campaign_id
+            AND s2.kind = 'JOIN'::"SignalKind" AND s2.ip_hash = s1.ip_hash
+            AND (f.kind = 'SHARED_NETWORK'::"FlagKind" OR s2.ua_hash = s1.ua_hash)
+          WHERE s1.tenant_id = f.tenant_id AND s1.campaign_id = f.campaign_id
+            AND s1.user_id = f.user_id AND s1.kind = 'JOIN'::"SignalKind"
+            AND s1.ip_hash IS NOT NULL) AS accounts
+      FROM activity_flags f
+      WHERE f.id = ANY(${flagIds}::uuid[])`;
+    return new Map(rows.map((r) => [r.id, Number(r.accounts)]));
+  }
+
+  async resolveFlag(input: {
+    flagId: string;
+    actorId: string;
+    status: 'REVIEWED' | 'DISMISSED';
+    note: string;
+    now: Date;
+  }): Promise<ResolveOutcome> {
+    // Only an open flag can be resolved, and the update itself decides, so two reviewers cannot both.
+    const moved = await this.db.activityFlag.updateMany({
+      where: { id: input.flagId, status: 'OPEN' },
+      data: {
+        status: input.status,
+        resolvedById: input.actorId,
+        resolvedAt: input.now,
+        resolution: input.note,
+      },
+    });
+    if (moved.count === 1) return { kind: 'done' };
+    const f = await this.db.activityFlag.findUnique({
+      where: { id: input.flagId },
+      select: { status: true },
+    });
+    return f ? { kind: 'already', status: f.status } : { kind: 'missing' };
   }
 
   decide(input: {

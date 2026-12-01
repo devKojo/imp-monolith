@@ -5,6 +5,8 @@ import type { AdministrationService } from '../application/administration.servic
 import {
   awardParamSchema,
   decisionBodySchema,
+  flagParamSchema,
+  flagsQuerySchema,
   pageQuerySchema,
   reportParamSchema,
   reportsQuerySchema,
@@ -23,6 +25,8 @@ const noStore: RequestHandler = (_req, res, next) => {
  *   GET  /me                          session          whether the signed-in person is platform staff
  *   GET  /reviews                     session          awards waiting for review or held, riskiest first
  *   GET  /reports                     session          scam reports (?status=OPEN|REVIEWED|DISMISSED)
+ *   GET  /flags                       session          accounts raised for duplicate participation or a shared network (?status=)
+ *   POST /flags/:flagId/resolve       session + csrf   mark a flag reviewed or dismissed
  *   POST /awards/:awardId/decision    session + csrf   release, reject or revoke (password required)
  *   POST /reports/:reportId/resolve   session + csrf   mark a report reviewed or dismissed
  */
@@ -44,6 +48,17 @@ export function administrationRouter(
 
   r.get('/reports', requireSession, async (req, res) => {
     res.json(await service.reports(req.auth ?? null, parse(reportsQuerySchema, req.query)));
+  });
+
+  r.get('/flags', requireSession, async (req, res) => {
+    res.json(await service.flags(req.auth ?? null, parse(flagsQuerySchema, req.query)));
+  });
+
+  r.post('/flags/:flagId/resolve', requireSession, requireCsrfToken, async (req, res) => {
+    const { flagId } = parse(flagParamSchema, req.params);
+    res.json(
+      await service.resolveFlag(req.auth ?? null, flagId, parse(resolveBodySchema, req.body ?? {})),
+    );
   });
 
   r.post('/awards/:awardId/decision', requireSession, requireCsrfToken, async (req, res) => {

@@ -38,3 +38,22 @@ export type ReportItem = {
 export type ReportPage = { items: ReportItem[]; total: number };
 
 export type Decision = 'release' | 'reject' | 'revoke';
+
+export type FlagStatus = 'OPEN' | 'REVIEWED' | 'DISMISSED';
+export type FlagKind = 'DUPLICATE_DEVICE' | 'SHARED_NETWORK';
+
+/** An account raised for review because its join matches other accounts; other accounts are only counted. */
+export type FlagItem = {
+  id: string;
+  status: FlagStatus;
+  kind: FlagKind;
+  /** Accounts that joined the campaign from the same network (and browser, for a duplicate device). */
+  accounts: number;
+  userName: string;
+  businessName: string;
+  campaignTitle: string;
+  createdAt: string;
+  resolution: string;
+};
+
+export type FlagPage = { items: FlagItem[]; total: number };

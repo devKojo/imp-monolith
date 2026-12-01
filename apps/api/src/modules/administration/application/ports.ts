@@ -1,6 +1,8 @@
 import type {
   Decision,
   DecisionOutcome,
+  FlagPage,
+  FlagStatus,
   ReportPage,
   ReportStatus,
   ResolveOutcome,
@@ -14,6 +16,16 @@ export interface AdministrationRepository {
   /** Awards waiting for review or held, riskiest first. */
   queue(page: { limit: number; offset: number }): Promise<ReviewPage>;
   reports(input: { status: ReportStatus; limit: number; offset: number }): Promise<ReportPage>;
+  /** Accounts raised for duplicate participation or a shared network, oldest first within a status. */
+  flags(input: { status: FlagStatus; limit: number; offset: number }): Promise<FlagPage>;
+  /** Marks an open flag reviewed or dismissed, with who and when. The first resolver wins. */
+  resolveFlag(input: {
+    flagId: string;
+    actorId: string;
+    status: 'REVIEWED' | 'DISMISSED';
+    note: string;
+    now: Date;
+  }): Promise<ResolveOutcome>;
   /**
    * Applies a platform decision under a row lock and writes the event naming the reviewer. Release is for
    * awards waiting for review or held; reject likewise; revoke also covers an award that is available or

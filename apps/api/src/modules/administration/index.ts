@@ -9,6 +9,8 @@ import { PrismaAdministrationRepository } from './infrastructure/prisma-administ
 export type {
   CrossBusiness,
   Decision,
+  FlagItem,
+  FlagPage,
   ReportItem,
   ReportPage,
   ReviewItem,

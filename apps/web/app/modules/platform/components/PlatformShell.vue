@@ -5,8 +5,8 @@ import { t } from '../../../i18n';
 import { useAuth } from '../../auth/composables/useAuth';
 import { BRAND_NAME, SIGNIN } from '../../auth/constants';
 
-/** The frame for platform review pages: its own two-item menu, who is signed in, and sign out. */
-const props = defineProps<{ current: 'awards' | 'reports' }>();
+/** The frame for platform review pages: its own three-item menu, who is signed in, and sign out. */
+const props = defineProps<{ current: 'awards' | 'reports' | 'flags' }>();
 
 const auth = useAuth();
 const session = auth.session;
@@ -24,6 +24,12 @@ const nav = computed<NavItem[]>(() => [
     to: '/app/platform/reports',
     icon: 'alert-triangle',
     current: props.current === 'reports',
+  },
+  {
+    label: t('platform.nav.flags'),
+    to: '/app/platform/flags',
+    icon: 'users',
+    current: props.current === 'flags',
   },
 ]);
 
