@@ -23,3 +23,8 @@ jobs:
           done
           code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $ZTOKEN" "https://api.zephyrscale.smartbear.com/v2/projects?maxResults=1")
           echo "with Bearer prefix added -> HTTP $code"
+          echo "lines: $(printf '%s' "$ZTOKEN" | wc -l)  first-line-length: $(printf '%s' "$ZTOKEN" | head -n1 | wc -c)"
+          echo "token-only (strip 'Bearer' and whitespace) length: $(printf '%s' "$ZTOKEN" | sed 's/^Bearer//' | tr -d '[:space:]' | wc -c)"
+          t=$(printf '%s' "$ZTOKEN" | sed 's/^Bearer//' | tr -d '[:space:]')
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $t" "https://api.zephyrscale.smartbear.com/v2/projects?maxResults=1")
+          echo "cleaned token with prefix -> HTTP $code"
