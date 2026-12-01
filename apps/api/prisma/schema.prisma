@@ -180,6 +180,7 @@ model AuditLog {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   @@index([tenantId, createdAt])
+  @@index([actorId, createdAt(sort: Desc)])
   @@map("audit_log")
 }
 

@@ -4,6 +4,7 @@ import { formatInZone } from '@imp/ui/app/utils/datetime';
 import { t, type AppTextKey } from '../../../i18n';
 import { ROLE_LABELS } from '../../auth/validation';
 import { useAccount } from '../useAccount';
+import ActivitySection from './ActivitySection.vue';
 import ChangePasswordForm from './ChangePasswordForm.vue';
 import NameForm from './NameForm.vue';
 
@@ -96,6 +97,19 @@ const status = computed(() =>
     <UiCard as="section" :title="t('account.password.title')" :heading-level="2">
       <ChangePasswordForm :email="account.user.email" :change="profile.changePassword" />
     </UiCard>
+
+    <ActivitySection
+      kind="mine"
+      :title="t('activity.mine.title')"
+      :intro="t('activity.mine.intro')"
+    />
+
+    <ActivitySection
+      v-if="account.business?.role === 'BUSINESS_OWNER'"
+      kind="business"
+      :title="t('activity.business.title')"
+      :intro="t('activity.business.intro')"
+    />
   </div>
 </template>
 
