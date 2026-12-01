@@ -84,16 +84,20 @@ const full = computed(() => pool.value !== null && pool.value.spotsLeft < 1);
 const top = computed(() => (pool.value ? null : (tiers.value[0] ?? null)));
 const topValue = computed(() => top.value?.valueLabel || top.value?.name || '');
 const winnersText = (n: number) => t(winnersLabelKey(n), { n });
-const prizeSummary = computed(() =>
-  t('pub.prizes.total', { n: totalWinners(tiers.value), tiers: tiers.value.length }),
-);
+const prizeSummary = computed(() => {
+  const n = totalWinners(tiers.value);
+  if (tiers.value.length !== 1) return t('pub.prizes.total', { n, tiers: tiers.value.length });
+  return n === 1 ? t('pub.prizes.total.one') : t('pub.prizes.total.oneTier', { n });
+});
 
 // ---- details: what a participant should know before starting
 const details = computed(() => {
   const b = props.ballot;
   if (b) {
     return [
-      t('ballot.rules.options', { n: b.optionCount }),
+      b.optionCount === 1
+        ? t('ballot.rules.options.one')
+        : t('ballot.rules.options', { n: b.optionCount }),
       t('ballot.rules.once'),
       t('ballot.rules.final'),
     ];
@@ -110,7 +114,9 @@ const details = computed(() => {
   const s = props.survey;
   if (s) {
     return [
-      t('survey.rules.questions', { n: s.questionCount }),
+      s.questionCount === 1
+        ? t('survey.rules.questions.one')
+        : t('survey.rules.questions', { n: s.questionCount }),
       t('survey.rules.time', { n: s.estimatedMinutes }),
       ...(s.requiredCount > 0 ? [t('survey.rules.required', { n: s.requiredCount })] : []),
     ];
@@ -118,7 +124,9 @@ const details = computed(() => {
   const i = props.info;
   if (!i) return [];
   return [
-    t('quiz.rules.questions', { n: i.questionCount }),
+    i.questionCount === 1
+      ? t('quiz.rules.questions.one')
+      : t('quiz.rules.questions', { n: i.questionCount }),
     i.timeLimitMinutes ? t('quiz.rules.time', { n: i.timeLimitMinutes }) : t('quiz.rules.untimed'),
     t('quiz.rules.pass', { n: i.passPercent }),
     ...(i.maxAttempts > 1 ? [t('quiz.rules.attempts', { n: i.maxAttempts })] : []),

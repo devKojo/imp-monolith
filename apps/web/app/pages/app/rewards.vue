@@ -99,7 +99,11 @@ async function settle() {
   settling.value = true;
   try {
     const r = await rewards.settle(campaignId.value);
-    notice.value = { tone: 'info', text: t('rewards.biz.settled', { n: r.awarded }) };
+    notice.value = {
+      tone: 'info',
+      text:
+        r.awarded === 1 ? t('rewards.biz.settled.one') : t('rewards.biz.settled', { n: r.awarded }),
+    };
     await loadAwards();
   } catch (e) {
     fail(e);

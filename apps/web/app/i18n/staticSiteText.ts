@@ -429,8 +429,7 @@ export const staticSiteText = {
   'cmp.preview.form': 'Enter',
   'cmp.preview.noForm': 'Choose a template to see the entry form.',
   'cmp.preview.address': 'Page address: /c/{slug}',
-  'cmp.preview.notPublic':
-    'Once launched, quizzes get a public page; other kinds are not available yet.',
+  'cmp.preview.notPublic': 'Once launched, the campaign gets its own public page.',
   'cmp.checks': 'Before you launch',
   'cmp.checks.summary': '{pass} of {total} checks pass',
   'cmp.check.title': 'A title',
@@ -545,6 +544,8 @@ export const staticSiteText = {
   'pub.prizes.eyebrow': 'What you can win',
   'pub.prizes.title': 'Prizes',
   'pub.prizes.total': '{n} winners across {tiers} prizes',
+  'pub.prizes.total.oneTier': '{n} winners across 1 prize',
+  'pub.prizes.total.one': '1 winner across 1 prize',
   'pub.top.label': 'Top prize',
   'pub.details.eyebrow': 'Before you start',
   'pub.details.title': 'How it works',
@@ -562,6 +563,7 @@ export const staticSiteText = {
   'survey.unavailable.title': 'This survey is not available',
   'survey.unavailable.body': 'It may have closed, or it has not started yet.',
   'survey.rules.questions': '{n} questions',
+  'survey.rules.questions.one': '1 question',
   'survey.rules.time': 'About {n} min',
   'survey.rules.required': '{n} required',
   'survey.estimate': 'About {n} min',
@@ -607,6 +609,7 @@ export const staticSiteText = {
   'quiz.page.title': 'Quiz',
   'quiz.by': 'by {business}',
   'quiz.rules.questions': '{n} questions',
+  'quiz.rules.questions.one': '1 question',
   'quiz.rules.time': '{n} min time limit',
   'quiz.rules.untimed': 'No time limit',
   'quiz.rules.pass': 'Pass mark {n}%',
@@ -872,6 +875,7 @@ export const staticSiteText = {
     'Choose one option and cast your vote. You can vote once, and a vote cannot be changed.',
   'pub.details.giveaway': 'Enter once to get your ticket. Each person can enter one time.',
   'ballot.rules.options': '{n} options',
+  'ballot.rules.options.one': '1 option',
   'ballot.rules.once': 'One vote per person',
   'ballot.rules.final': 'A vote cannot be changed',
   'ballot.start.poll': 'Vote in this poll',
@@ -1069,6 +1073,7 @@ export const staticSiteText = {
   'rewards.biz.settle.hint':
     "Chooses the winners from the campaign's own results. This can be done once.",
   'rewards.biz.settled': 'Winners settled. {n} awards were created.',
+  'rewards.biz.settled.one': 'Winners settled. 1 award was created.',
   'rewards.biz.export': 'Export CSV',
   'rewards.biz.exported': 'Exported. The file lists masked destinations only.',
   'rewards.biz.empty.title': 'No winners yet',
@@ -1263,6 +1268,63 @@ export const staticSiteText = {
   'cmp.prize.problem.place':
     'Enter both places, whole numbers from 1, with the second not before the first.',
   'cmp.prize.problem.count': 'The places must match the number of winners.',
+  'site.back': 'Back to Discover',
+  'site.terms.title': 'Terms of use',
+  'site.terms.lead': 'The rules for taking part in campaigns and for running them on IMP.',
+  'site.terms.s1.h': 'Who these terms are for',
+  'site.terms.s1.p':
+    'They apply to participants who take part in campaigns and to businesses that run them.',
+  'site.terms.s2.h': 'Taking part',
+  'site.terms.s2.p':
+    'Follow the rules each campaign sets. Entries, votes and attempts are limited as the campaign states, and answers cannot be changed once you submit them. Business accounts cannot take part in campaigns.',
+  'site.terms.s3.h': 'Running a campaign',
+  'site.terms.s3.p':
+    'A business is responsible for its campaign, its prizes and its rules. The business pays winners directly. IMP never holds prize money.',
+  'site.terms.s4.h': 'Rewards',
+  'site.terms.s4.p':
+    'To claim a reward, verify your email address and claim it before the time shown. Some rewards are held for review before they are released.',
+  'site.terms.s5.h': 'Misuse',
+  'site.terms.s5.p':
+    'Entries or accounts that abuse a campaign, for example by entering many times to gain an unfair advantage, may be held or removed.',
+  'site.privacy.title': 'Privacy notice',
+  'site.privacy.lead': 'What IMP collects, why, and who can see it.',
+  'site.privacy.s1.h': 'What we collect',
+  'site.privacy.s1.p':
+    'Your name, email address and password for your account, the details a campaign asks for, your answers and votes, and payout details when you claim a reward.',
+  'site.privacy.s2.h': 'Why we collect it',
+  'site.privacy.s2.p':
+    'To run campaigns, work out results and draws, and pay winners. Payout details are only used to send you a reward you have won.',
+  'site.privacy.s3.h': 'Who can see it',
+  'site.privacy.s3.p':
+    'A business sees only the names of people who took part in its campaigns, never their emails or answers. Payout details are shown to others only in part, for example the last four digits.',
+  'site.privacy.s4.h': 'Your account',
+  'site.privacy.s4.p':
+    'You can reset your password at any time from the sign-in page. Doing so signs you out everywhere.',
+  'site.help.title': 'Help centre',
+  'site.help.lead': 'Answers to common questions about taking part, rewards and running campaigns.',
+  'site.help.s1.h': 'Taking part',
+  'site.help.s1.p':
+    'Find a live campaign on the Discover page, open it and follow the steps. Create a participant account first if you want to enter. Each campaign explains its rules before you start.',
+  'site.help.s2.h': 'Rewards',
+  'site.help.s2.p':
+    'Rewards you win appear under Rewards once the campaign has ended and been settled. Verify your email, then choose Claim reward and tell us where to send it. The business pays you directly.',
+  'site.help.s3.h': 'Your account',
+  'site.help.s3.p':
+    'Forgot your password? Use the link on the sign-in page and we will email you a reset link. It expires after one hour.',
+  'site.help.s4.h': 'For businesses',
+  'site.help.s4.p':
+    'Register your business, create a campaign from a template, check the launch checklist, then launch it. When it ends, settle the winners and record each payment under Rewards.',
+  'site.report.title': 'Report abuse',
+  'site.report.lead': 'Tell us about a campaign or reward that looks like a scam.',
+  'site.report.s1.h': 'If you won a reward',
+  'site.report.s1.p':
+    'Open your Rewards page and choose Report a problem next to the reward. The report goes to the platform team, who review it alongside how the business has behaved.',
+  'site.report.s2.h': 'What to include',
+  'site.report.s2.p':
+    'Say what happened and when. Never share your password or one-time codes with anyone, and never pay anything to claim a reward: a genuine reward never asks you to pay.',
+  'site.report.s3.h': 'What happens next',
+  'site.report.s3.p':
+    'Platform staff review reports. Rewards linked to a risky campaign can be held while a report is looked into.',
 } as const;
 
 export type AppTextKey = keyof typeof staticSiteText;
