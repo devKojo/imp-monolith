@@ -22,6 +22,7 @@ on:
           - audit
           - list-pending
           - upload-results
+          - record-executions
           - approve-assign
           - create-missing
       write:
@@ -64,11 +65,14 @@ jobs:
       - name: Upload test results for pending cases
         if: github.event_name == 'workflow_dispatch' && inputs.action == 'upload-results'
         run: node scripts/zephyr/upload-results.mjs
+      - name: Record executions for cases the JUnit upload cannot reach
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'record-executions'
+        run: node scripts/zephyr/record-executions.mjs
       - name: Sync steps
         if: github.event_name == 'workflow_dispatch' && inputs.action == 'sync-steps'
         run: node scripts/zephyr/sync-test-steps.mjs
       - name: Manage test cases
-        if: github.event_name == 'workflow_dispatch' && inputs.action != 'sync-steps' && inputs.action != 'upload-results'
+        if: github.event_name == 'workflow_dispatch' && inputs.action != 'sync-steps' && inputs.action != 'upload-results' && inputs.action != 'record-executions'
         env:
           ACTION: ${{ inputs.action }}
         run: node scripts/zephyr/manage-test-cases.mjs
