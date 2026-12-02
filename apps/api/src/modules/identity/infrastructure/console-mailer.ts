@@ -25,4 +25,9 @@ export class ConsoleMailer implements Mailer {
     this.assertNotProduction();
     console.warn('[dev mailer] password changed notice');
   }
+
+  async sendInvitationEmail(_to: string, token: string): Promise<void> {
+    this.assertNotProduction();
+    console.warn(`[dev mailer] team invitation token: ${token}`);
+  }
 }

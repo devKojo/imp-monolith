@@ -82,7 +82,8 @@ Applying migrations and provisioning roles requires explicit confirmation of the
 
 - Done: DB foundation (tenancy, RLS, roles, outbox/inbox/audit tables).
 - Done (core auth PR): registration, email verification, Argon2id login with throttling and lock, PostgreSQL sessions (`__Host-sid`, idle 30 min / absolute 12 h), CSRF token + Origin checks, tenant derived from the active membership, session rotation on tenant switch. See `apps/api/src/modules/identity/MODULE.md`.
-- Next: MFA (TOTP, recovery codes, step-up), invitations and ownership transfer, password reset, permission matrix and route metadata, outbox publisher, Redis session cache.
+- Done (team invitations API): owners and administrators invite members by email with a role; the invited person accepts with a new account or an existing business account.
+- Next: MFA (TOTP, recovery codes, step-up), ownership transfer, member removal and role changes, the invitation screens in the web app, password reset, permission matrix and route metadata, outbox publisher, Redis session cache.
 
 ## 3. Open points
 

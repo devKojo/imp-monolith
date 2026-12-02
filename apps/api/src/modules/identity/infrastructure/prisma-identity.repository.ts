@@ -4,16 +4,22 @@ import { ConflictError } from '@/shared/errors';
 import { TransactionConflictError } from '@/shared/database/errors';
 import { uuidv7 } from '@/shared/uuid';
 import type {
+  AcceptInvitationInput,
   AccountRecord,
   BusinessRecord,
   IdentityRepository,
+  InvitationPreview,
   LoginUser,
   MembershipSummary,
+  NewInvitation,
   NewSession,
+  PendingInvitation,
   RegisterOwnerInput,
   RegisterParticipantInput,
   ResetOwner,
+  Role,
   SessionRecord,
+  TeamMember,
 } from '../application/ports';
 import { UnauthenticatedError } from '../domain/errors';
 import { LOCK_THRESHOLD, lockedUntil } from '../domain/login-throttle';
@@ -100,6 +106,229 @@ export class PrismaIdentityRepository implements IdentityRepository {
       return 'created';
     } catch (err) {
       if (isDuplicate(err)) return 'exists';
+      throw err;
+    }
+  }
+
+  listTeam(
+    userId: string,
+    tenantId: string,
+    now: Date,
+  ): Promise<{ members: TeamMember[]; invitations: PendingInvitation[] }> {
+    return withIdentity(this.db, { userId, tenantId }, async (tx) => {
+      const memberships = await tx.membership.findMany({
+        where: { tenantId, deletedAt: null },
+        orderBy: { createdAt: 'asc' },
+      });
+      const invitations = await tx.businessInvitation.findMany({
+        where: { tenantId, acceptedAt: null, revokedAt: null, expiresAt: { gt: now } },
+        orderBy: { createdAt: 'desc' },
+      });
+      const ids = [
+        ...new Set([...memberships.map((m) => m.userId), ...invitations.map((i) => i.invitedBy)]),
+      ];
+      const users = await tx.user.findMany({ where: { id: { in: ids } } });
+      const byId = new Map(users.map((u) => [u.id, u]));
+      return {
+        members: memberships.flatMap((m) => {
+          const u = byId.get(m.userId);
+          return u
+            ? [
+                {
+                  membershipId: m.id,
+                  userId: m.userId,
+                  name: u.name,
+                  email: u.email,
+                  role: m.role as Role,
+                  joinedAt: m.createdAt,
+                },
+              ]
+            : [];
+        }),
+        invitations: invitations.map((i) => ({
+          invitationId: i.id,
+          email: i.email,
+          role: i.role as Role,
+          invitedByName: byId.get(i.invitedBy)?.name ?? '',
+          expiresAt: i.expiresAt,
+          createdAt: i.createdAt,
+        })),
+      };
+    });
+  }
+
+  createInvitation(input: NewInvitation): Promise<'created' | 'already_member'> {
+    return withIdentity(
+      this.db,
+      { userId: input.invitedBy, tenantId: input.tenantId },
+      async (tx) => {
+        const member = await tx.membership.findFirst({
+          where: { tenantId: input.tenantId, deletedAt: null, user: { email: input.email } },
+        });
+        if (member) return 'already_member';
+        // Only one invitation per address stays valid: an older pending one is replaced.
+        await tx.businessInvitation.updateMany({
+          where: {
+            tenantId: input.tenantId,
+            email: input.email,
+            acceptedAt: null,
+            revokedAt: null,
+          },
+          data: { revokedAt: input.now },
+        });
+        await tx.businessInvitation.create({
+          data: {
+            id: input.invitationId,
+            tenantId: input.tenantId,
+            email: input.email,
+            role: input.role,
+            tokenHash: input.tokenHash,
+            invitedBy: input.invitedBy,
+            expiresAt: input.expiresAt,
+          },
+        });
+        await audit(tx, {
+          tenantId: input.tenantId,
+          actorId: input.invitedBy,
+          action: 'team.member_invited',
+          targetType: 'invitation',
+          targetId: input.invitationId,
+          metadata: { role: input.role },
+        });
+        return 'created';
+      },
+    );
+  }
+
+  reissueInvitation(input: {
+    userId: string;
+    tenantId: string;
+    invitationId: string;
+    tokenHash: string;
+    expiresAt: Date;
+    now: Date;
+  }): Promise<{ email: string; role: Role } | null> {
+    return withIdentity(this.db, { userId: input.userId, tenantId: input.tenantId }, async (tx) => {
+      const inv = await tx.businessInvitation.findFirst({
+        where: {
+          id: input.invitationId,
+          tenantId: input.tenantId,
+          acceptedAt: null,
+          revokedAt: null,
+        },
+      });
+      if (!inv) return null;
+      await tx.businessInvitation.update({
+        where: { id: inv.id },
+        data: { tokenHash: input.tokenHash, expiresAt: input.expiresAt },
+      });
+      await audit(tx, {
+        tenantId: input.tenantId,
+        actorId: input.userId,
+        action: 'team.invitation_resent',
+        targetType: 'invitation',
+        targetId: inv.id,
+      });
+      return { email: inv.email, role: inv.role as Role };
+    });
+  }
+
+  revokeInvitation(input: {
+    userId: string;
+    tenantId: string;
+    invitationId: string;
+    now: Date;
+  }): Promise<boolean> {
+    return withIdentity(this.db, { userId: input.userId, tenantId: input.tenantId }, async (tx) => {
+      const res = await tx.businessInvitation.updateMany({
+        where: {
+          id: input.invitationId,
+          tenantId: input.tenantId,
+          acceptedAt: null,
+          revokedAt: null,
+        },
+        data: { revokedAt: input.now },
+      });
+      if (res.count !== 1) return false;
+      await audit(tx, {
+        tenantId: input.tenantId,
+        actorId: input.userId,
+        action: 'team.invitation_revoked',
+        targetType: 'invitation',
+        targetId: input.invitationId,
+      });
+      return true;
+    });
+  }
+
+  peekInvitation(tokenHash: string, now: Date): Promise<InvitationPreview | null> {
+    return withIdentity(this.db, { inviteTokenHash: tokenHash }, async (tx) => {
+      const inv = await tx.businessInvitation.findUnique({ where: { tokenHash } });
+      if (!inv || inv.acceptedAt || inv.revokedAt || inv.expiresAt <= now) return null;
+      // Holding the token lets the person see the business name and whether the address has an account.
+      await tx.$executeRaw`SELECT set_config('app.tenant_id', ${inv.tenantId}, true)`;
+      await tx.$executeRaw`SELECT set_config('app.login_email', ${inv.email}, true)`;
+      const business = await tx.business.findUnique({ where: { id: inv.tenantId } });
+      const user = await tx.user.findUnique({ where: { email: inv.email } });
+      return {
+        invitationId: inv.id,
+        tenantId: inv.tenantId,
+        businessName: business?.name ?? '',
+        email: inv.email,
+        role: inv.role as Role,
+        existingAccount: user ? user.accountType : null,
+      };
+    });
+  }
+
+  async acceptInvitation(input: AcceptInvitationInput): Promise<'joined' | 'invalid' | 'exists'> {
+    const { tokenHash, tenantId, userId, now } = input;
+    try {
+      return await withIdentity(
+        this.db,
+        { userId, tenantId, inviteTokenHash: tokenHash },
+        async (tx) => {
+          const inv = await tx.businessInvitation.findUnique({ where: { tokenHash } });
+          if (!inv || inv.tenantId !== tenantId) return 'invalid';
+          // Conditional update: only one caller can use the invitation.
+          const claimed = await tx.businessInvitation.updateMany({
+            where: { id: inv.id, acceptedAt: null, revokedAt: null, expiresAt: { gt: now } },
+            data: { acceptedAt: now },
+          });
+          if (claimed.count !== 1) return 'invalid';
+          if (input.newUser) {
+            await tx.user.create({
+              data: {
+                id: userId,
+                email: input.newUser.email,
+                name: input.newUser.name,
+                accountType: 'BUSINESS',
+                passwordHash: input.newUser.passwordHash,
+                emailVerifiedAt: now, // the link proved they own the address
+              },
+            });
+          }
+          const already = await tx.membership.findFirst({
+            where: { userId, tenantId, deletedAt: null },
+          });
+          if (!already) {
+            await tx.membership.create({
+              data: { id: input.membershipId, tenantId, userId, role: inv.role },
+            });
+          }
+          await audit(tx, {
+            tenantId,
+            actorId: userId,
+            action: 'team.invitation_accepted',
+            targetType: 'invitation',
+            targetId: inv.id,
+            metadata: { role: inv.role, newAccount: input.newUser ? 'true' : 'false' },
+          });
+          return 'joined';
+        },
+      );
+    } catch (err) {
+      if (input.newUser && isDuplicate(err)) return 'exists';
       throw err;
     }
   }

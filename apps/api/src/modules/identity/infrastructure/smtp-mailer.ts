@@ -1,5 +1,6 @@
 import { createTransport, type Transporter } from 'nodemailer';
 import type { Mailer } from '../application/ports';
+import { renderEmail, type EmailContent } from '../../../shared/email/render-email';
 
 export type SmtpConfig = {
   host: string;
@@ -34,37 +35,82 @@ export class SmtpMailer implements Mailer {
       });
   }
 
-  async sendVerificationEmail(to: string, token: string): Promise<void> {
-    const base = this.cfg.publicUrl.replace(/\/$/, '');
-    const link = `${base}/verify-email?token=${encodeURIComponent(token)}`;
+  private async send(to: string, subject: string, content: EmailContent): Promise<void> {
+    const { html, text } = renderEmail(content);
     await this.transport.sendMail({
       from: this.cfg.from ?? this.cfg.user,
       to,
-      subject: 'Verify your email address',
-      text: `Welcome to IMP.\n\nConfirm your email address by opening this link (valid for 24 hours):\n${link}\n\nIf you did not create an account, you can ignore this email.`,
-      html: `<p>Welcome to IMP.</p><p><a href="${link}">Confirm your email address</a> (valid for 24 hours).</p><p>If you did not create an account, you can ignore this email.</p>`,
+      subject,
+      text,
+      html,
+    });
+  }
+
+  private link(path: string, token: string): string {
+    return `${this.cfg.publicUrl.replace(/\/$/, '')}${path}?token=${encodeURIComponent(token)}`;
+  }
+
+  async sendVerificationEmail(to: string, token: string): Promise<void> {
+    await this.send(to, 'Verify your email address', {
+      preheader: 'Confirm your email address to finish setting up IMP.',
+      badge: 'Account',
+      title: 'Verify your email address',
+      paragraphs: ['Welcome to IMP. Confirm your email address to finish creating your account.'],
+      details: [{ label: 'Link validity', value: '24 hours' }],
+      cta: { label: 'Confirm email address', url: this.link('/verify-email', token) },
+      note: {
+        title: 'Not you?',
+        body: 'If you did not create an account, you can ignore this email.',
+      },
     });
   }
 
   async sendPasswordResetEmail(to: string, token: string): Promise<void> {
-    const base = this.cfg.publicUrl.replace(/\/$/, '');
-    const link = `${base}/reset-password?token=${encodeURIComponent(token)}`;
-    await this.transport.sendMail({
-      from: this.cfg.from ?? this.cfg.user,
-      to,
-      subject: 'Reset your password',
-      text: `We received a request to reset your IMP password.\n\nChoose a new password by opening this link (valid for 1 hour, works once):\n${link}\n\nIf you did not ask for this, ignore this email. Your password stays the same.`,
-      html: `<p>We received a request to reset your IMP password.</p><p><a href="${link}">Choose a new password</a> (valid for 1 hour, works once).</p><p>If you did not ask for this, ignore this email. Your password stays the same.</p>`,
+    await this.send(to, 'Reset your password', {
+      preheader: 'Choose a new password for your IMP account.',
+      badge: 'Account security',
+      title: 'Reset your password',
+      paragraphs: ['We received a request to reset your IMP password.'],
+      details: [
+        { label: 'Link validity', value: '1 hour' },
+        { label: 'Uses', value: 'Works once' },
+      ],
+      cta: { label: 'Choose a new password', url: this.link('/reset-password', token) },
+      note: {
+        title: 'Security reminder:',
+        body: 'If you did not ask for this, ignore this email. Your password stays the same.',
+      },
     });
   }
 
   async sendPasswordChangedEmail(to: string): Promise<void> {
-    await this.transport.sendMail({
-      from: this.cfg.from ?? this.cfg.user,
-      to,
-      subject: 'Your password was changed',
-      text: 'The password for your IMP account was just changed, and you were signed out everywhere.\n\nIf this was you, no action is needed. If it was not, reset your password again right away.',
-      html: '<p>The password for your IMP account was just changed, and you were signed out everywhere.</p><p>If this was you, no action is needed. If it was not, reset your password again right away.</p>',
+    await this.send(to, 'Your password was changed', {
+      preheader: 'Your IMP password was just changed.',
+      badge: 'Account security',
+      title: 'Your password was changed',
+      paragraphs: [
+        'The password for your IMP account was just changed, and you were signed out everywhere.',
+      ],
+      note: {
+        title: 'Was this not you?',
+        body: 'Reset your password again right away. If this was you, no action is needed.',
+      },
+    });
+  }
+
+  async sendInvitationEmail(to: string, token: string, businessName: string): Promise<void> {
+    await this.send(to, `You are invited to join ${businessName} on IMP`, {
+      preheader: `You have been invited to help manage ${businessName} on IMP.`,
+      badge: 'Team invitation',
+      title: `Join ${businessName} on IMP`,
+      paragraphs: [`You have been invited to help manage ${businessName} on IMP.`],
+      details: [
+        { label: 'Business', value: businessName },
+        { label: 'Link validity', value: '7 days' },
+        { label: 'Uses', value: 'Works once' },
+      ],
+      cta: { label: 'Accept the invitation', url: this.link('/accept-invitation', token) },
+      note: { title: 'Not expecting this?', body: 'You can safely ignore this email.' },
     });
   }
 }

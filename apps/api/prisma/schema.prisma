@@ -76,6 +76,7 @@ model Business {
   updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
   memberships Membership[]
+  invitations BusinessInvitation[]
   campaigns   Campaign[]
 
   @@map("businesses")
@@ -99,6 +100,7 @@ model User {
   sessions           Session[]
   emailVerifications EmailVerification[]
   passwordResets     PasswordReset[]
+  invitationsSent    BusinessInvitation[]
   quizAttempts       QuizAttempt[]
   surveyResponses    SurveyResponse[]
   votes              Vote[]
@@ -131,6 +133,30 @@ model Membership {
   // Partial unique (tenant_id, user_id) WHERE deleted_at IS NULL is created in raw SQL (R-DAT-09).
   @@index([userId])
   @@map("memberships")
+}
+
+/// @owner identity
+/// An offer to join a business with a role, sent to an email address. The token is single-use and
+/// only its SHA-256 hash is stored. One pending invitation per address and business.
+model BusinessInvitation {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  tenantId   String         @map("tenant_id") @db.Uuid
+  email      String
+  role       MembershipRole
+  tokenHash  String         @unique @map("token_hash")
+  invitedBy  String         @map("invited_by") @db.Uuid
+  expiresAt  DateTime       @map("expires_at") @db.Timestamptz
+  acceptedAt DateTime?      @map("accepted_at") @db.Timestamptz
+  revokedAt  DateTime?      @map("revoked_at") @db.Timestamptz
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  business Business @relation(fields: [tenantId], references: [id])
+  inviter  User     @relation(fields: [invitedBy], references: [id])
+
+  // Partial unique (tenant_id, email) WHERE accepted_at IS NULL AND revoked_at IS NULL is created in raw SQL.
+  @@unique([tenantId, id])
+  @@index([tenantId])
+  @@map("business_invitations")
 }
 
 /// @owner messaging
