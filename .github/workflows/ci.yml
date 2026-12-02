@@ -73,7 +73,34 @@ jobs:
   api:
     name: API tests and database checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    # A real PostgreSQL, so the database integration tests (row-level security, roles, the real routes) run
+    # instead of skipping. Throwaway: it exists only for this job, so the passwords below protect nothing.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: imp_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d imp_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PROVISION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/imp_test
+      APP_MIGRATOR_PASSWORD: ci-migrator
+      APP_RUNTIME_PASSWORD: ci-runtime
+      APP_SYSTEM_PASSWORD: ci-system
+      APP_PLATFORM_PASSWORD: ci-platform
+      MIGRATE_DATABASE_URL: postgresql://app_migrator:ci-migrator@localhost:5432/imp_test?schema=public
+      DATABASE_URL: postgresql://app_runtime:ci-runtime@localhost:5432/imp_test?schema=public
+      TEST_DATABASE_URL_RUNTIME: postgresql://app_runtime:ci-runtime@localhost:5432/imp_test?schema=public
+      TEST_DATABASE_URL_SYSTEM: postgresql://app_system:ci-system@localhost:5432/imp_test?schema=public
+      TEST_DATABASE_URL_PLATFORM: postgresql://app_platform:ci-platform@localhost:5432/imp_test?schema=public
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,8 +108,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Database integration tests skip themselves when no TEST_DATABASE_URL_* is set.
-      - run: npm test -w @imp/api -- --reporter=default --reporter=junit --outputFile.junit=${{ github.workspace }}/test-results/api.xml
+      - name: Create the database roles
+        run: npm run db:provision-roles -w @imp/api
+      - name: Apply the migrations
+        run: npm run prisma:deploy -w @imp/api
+      - name: Check the migrated database (row-level security, objects, ids)
+        run: npm run db:verify -w @imp/api
+      # The database tests share one database, so files run one after another; in parallel they can race.
+      - run: npm test -w @imp/api -- --no-file-parallelism --reporter=default --reporter=junit --outputFile.junit=${{ github.workspace }}/test-results/api.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
