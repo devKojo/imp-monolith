@@ -23,7 +23,12 @@ const emit = defineEmits<{ 'update:modelValue': [value: string]; search: [query:
 </script>
 
 <template>
-  <form role="search" class="ui-search" :data-compact="compact" @submit.prevent="emit('search', modelValue)">
+  <form
+    role="search"
+    class="ui-search"
+    :data-compact="compact"
+    @submit.prevent="emit('search', modelValue)"
+  >
     <UiTextInput
       class="ui-search__field"
       type="search"

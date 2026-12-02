@@ -47,10 +47,8 @@ describe.skipIf(!enabled)('public discovery (real PostgreSQL, real roles)', () =
     return row.id;
   }
   /** The built-in type for a kind of campaign: global, so the business does not matter. */
-  const template = async (
-    _tenantId: string,
-    archetype: 'GIVEAWAY' | 'QUIZ' | 'SURVEY',
-  ) => SEEDED[archetype.toLowerCase() as keyof typeof SEEDED];
+  const template = async (_tenantId: string, archetype: 'GIVEAWAY' | 'QUIZ' | 'SURVEY') =>
+    SEEDED[archetype.toLowerCase() as keyof typeof SEEDED];
 
   async function campaign(
     key: string,

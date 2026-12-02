@@ -15,19 +15,19 @@ be managed by platform admins later (no admin screen yet).
 
 ## Data (global tables, no tenant, no row-level security)
 
-| Table                      | Notes                                                                                                                                                                   |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Table                      | Notes                                                                                                                                                                      |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `campaign_templates`       | `slug` (unique), `name`, `archetype` (QUIZ, SURVEY, GIVEAWAY, POLL, VOTE), `description`, `min_content_fields` (questions needed to launch), `requires_prizes`, `position` |
-| `campaign_template_fields` | Per template: `kind`, `max_count` (null = no limit), `default_count`, `default_label`, `default_required`                                                               |
+| `campaign_template_fields` | Per template: `kind`, `max_count` (null = no limit), `default_count`, `default_label`, `default_required`                                                                  |
 
 `app_runtime` can only `SELECT` them (tested); `app_platform` manages them. The seeded rows have fixed ids so
 every environment has the same types.
 
-| Type        | Details a participant can give               | Content (questions)                                 | Needs               |
-| ----------- | -------------------------------------------- | --------------------------------------------------- | ------------------- |
-| Quiz        | email, phone, name, consent                  | quiz question (single choice with a correct answer) | at least 1 question |
-| Survey      | email, phone, name, consent                  | multiple choice, rating, short text, long text      | at least 1 question |
-| Giveaway    | email, phone, name, address, wallet, consent | none                                                | prizes              |
+| Type     | Details a participant can give               | Content (questions)                                 | Needs               |
+| -------- | -------------------------------------------- | --------------------------------------------------- | ------------------- |
+| Quiz     | email, phone, name, consent                  | quiz question (single choice with a correct answer) | at least 1 question |
+| Survey   | email, phone, name, consent                  | multiple choice, rating, short text, long text      | at least 1 question |
+| Giveaway | email, phone, name, address, wallet, consent | none                                                | prizes              |
 
 ## API (`/api/v1/templates`, JSON, `no-store`)
 

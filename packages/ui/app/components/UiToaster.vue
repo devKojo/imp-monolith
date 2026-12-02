@@ -52,7 +52,9 @@ onBeforeUnmount(() => timers.forEach((t) => clearTimeout(t)));
         @focusout="start(t.id)"
       >
         <UiIcon
-          :name="t.tone === 'success' ? 'check-circle' : t.tone === 'error' ? 'alert-circle' : 'info'"
+          :name="
+            t.tone === 'success' ? 'check-circle' : t.tone === 'error' ? 'alert-circle' : 'info'
+          "
           :size="20"
         />
         <span class="ui-toast__message">{{ t.message }}</span>

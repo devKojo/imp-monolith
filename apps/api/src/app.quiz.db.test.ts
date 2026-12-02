@@ -316,7 +316,8 @@ describe.skipIf(!enabled)('quiz API end to end (real guards, real PostgreSQL)', 
     expect(resumed.status).toBe(200);
     const [q1] = resumed.body.questions as Array<{ id: string }>;
     expect(
-      (await write(ama, 'put', `quiz/${slug}/attempt/answers/${q1!.id}`, { choiceIndex: 0 })).status,
+      (await write(ama, 'put', `quiz/${slug}/attempt/answers/${q1!.id}`, { choiceIndex: 0 }))
+        .status,
     ).toBe(204);
     expect((await write(ama, 'post', `quiz/${slug}/attempt/submit`)).status).toBe(200);
     expect((await write(ama, 'post', `quiz/${slug}/attempt`)).status).toBe(200); // not a new seat
