@@ -19,12 +19,7 @@ import { csrfTokenFor, generateToken, hashToken } from './modules/identity/domai
 import { createRewardsModule, type RewardsModule } from './modules/rewards';
 import { createQuizModule } from './modules/quiz';
 import { createTemplatesModule } from './modules/templates';
-import {
-  createPlatformDb,
-  createTenantContext,
-  createTenantDb,
-  withTenant,
-} from './shared/database';
+import { createPlatformDb, createTenantDb } from './shared/database';
 
 config({ path: ['.env', '../../.env'], quiet: true });
 const runtimeUrl = process.env.TEST_DATABASE_URL_RUNTIME;
@@ -147,93 +142,6 @@ describe.skipIf(!enabled)(
         .set('Origin', ORIGIN)
         .set('X-CSRF-Token', p.csrf)
         .send(body);
-
-    const details = [
-      {
-        kind: 'email',
-        label: 'Email',
-        helper: '',
-        required: true,
-        options: [],
-        correctIndex: null,
-      },
-      {
-        kind: 'consent',
-        label: 'I agree',
-        helper: '',
-        required: true,
-        options: [],
-        correctIndex: null,
-      },
-    ];
-
-    /** A launched giveaway, entered by ama, kofi and yaw, closed and settled so that every one of them wins. */
-    async function settled(
-      title: string,
-      prize: { kind: 'CASH' | 'POINTS' | 'ITEM'; amountMinor: number | null },
-    ) {
-      const created = await post(people.owner, 'campaigns', { title, templateId: SEEDED.giveaway });
-      expect(created.status).toBe(201);
-      const saved = await request(app)
-        .put(`/api/v1/campaigns/${created.body.id}`)
-        .set('Cookie', people.owner.cookie)
-        .set('Origin', ORIGIN)
-        .set('X-CSRF-Token', people.owner.csrf)
-        .send({
-          expectedVersion: created.body.version,
-          title,
-          summary: 'Win',
-          templateId: SEEDED.giveaway,
-          startAt: null,
-          endAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
-          prizes: [{ name: 'Grand prize', valueLabel: '', winners: 3, description: '' }],
-          fields: details,
-          settings: { quiz: null },
-        });
-      expect(saved.status, JSON.stringify(saved.body)).toBe(200);
-      const launch = await post(people.owner, `campaigns/${created.body.id}/launch`, {
-        expectedVersion: saved.body.version,
-      });
-      expect(launch.status).toBe(200);
-      const id = created.body.id as string;
-      await platform.campaignPrize.updateMany({
-        where: { campaignId: id },
-        data: {
-          kind: prize.kind,
-          amountMinor: prize.amountMinor,
-          currency: prize.kind === 'CASH' ? 'GHS' : null,
-        },
-      });
-      for (const p of [people.ama, people.kofi, people.yaw]) {
-        expect((await post(p, `giveaway/${launch.body.slug}/entry`)).status).toBe(200);
-      }
-      // Every test request comes from one address and one browser, which the risk rules rightly notice.
-      // These tests are about the mechanics, so they start from no signals; app.risk.db.test.ts covers the rules.
-      await platform.participationSignal.deleteMany({ where: { tenantId: tenantA } });
-      expect((await post(people.owner, `rewards/campaigns/${id}/draw/seal`)).status).toBe(200);
-      await platform.rewardDraw.updateMany({
-        where: { campaignId: id },
-        data: { sealedAt: new Date(Date.now() - 3_600_000) },
-      });
-      await platform.campaign.update({
-        where: { id },
-        data: { endAt: new Date(Date.now() - 60_000) },
-      });
-      const made = await post(people.owner, `rewards/campaigns/${id}/award`);
-      expect(made.status, JSON.stringify(made.body)).toBe(201);
-      return { id };
-    }
-
-    /** The award a person won in a campaign. */
-    async function awardOf(p: Person, campaignId: string) {
-      const list = await read(p, 'my-rewards');
-      expect(list.status, JSON.stringify(list.body)).toBe(200);
-      const found = list.body.items.find(
-        (a: { campaign: { id: string } }) => a.campaign.id === campaignId,
-      );
-      expect(found).toBeTruthy();
-      return found as { id: string; status: string; claimHint: string | null };
-    }
 
     const mobile = {
       method: 'MOBILE_MONEY',
