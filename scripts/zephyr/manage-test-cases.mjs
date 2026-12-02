@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Zephyr test case housekeeping. ACTION selects what to do:
 //   audit           read-only report: statuses, owners, naming format, token owner
-//   list-pending    read-only list of Draft cases and cases whose last execution is Blocked, with the local test each maps to
+//   list-pending    read-only list of Draft cases and cases that need a run (never executed, Not Executed or Blocked), with the local test each maps to
 //   approve-assign  Draft -> Approved and owner -> OWNER_ACCOUNT_ID for the project's cases
 //   create-missing  create a case for every local test that has none (never touches existing ones)
 // Everything is a dry run unless DRY_RUN=false.
@@ -12,6 +12,7 @@ import {
   loadCases,
   loadLocal,
   matcher,
+  needsRun,
   pool,
   projectKey,
   requireEnv,
@@ -85,13 +86,15 @@ if (action === 'list-pending') {
       caseStatus: statusName(c.status?.id),
       lastExecution: lastByCase.get(c.id) || 'Not executed',
     }))
-    .filter((x) => x.caseStatus === draftName || x.lastExecution.toLowerCase() === 'blocked');
-  console.log(`\nPending (Draft, or last execution Blocked): ${pending.length}`);
+    .filter((x) => x.caseStatus === draftName || needsRun(lastByCase.get(x.c.id)));
+  console.log(`\nPending (Draft, or needs a run): ${pending.length}`);
   console.log(
     'Of these: Draft',
     pending.filter((x) => x.caseStatus === draftName).length,
     '| Blocked',
     pending.filter((x) => x.lastExecution.toLowerCase() === 'blocked').length,
+    '| Not executed',
+    pending.filter((x) => x.lastExecution.toLowerCase() === 'not executed').length,
     '| matched to a local test',
     pending.filter((x) => localOf.has(x.c.id)).length,
   );

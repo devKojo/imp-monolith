@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Posts test results to Zephyr for the cases that are still pending: Draft, or whose last execution is Blocked
+// Posts test results to Zephyr for the cases that are still pending: Draft, or that need a run (never executed,
+// Not Executed or Blocked)
 // (the real-database tests, which CI skips because it has no database). Reads JUnit files from
 // RESULTS_DIR (default qa/zephyr/results), keeps only the test cases that match a pending Zephyr case, and
 // uploads them with autoCreateTestCases=false, so it can only add executions to cases that already exist and
@@ -12,6 +13,7 @@ import {
   dryRun,
   lastExecutionByCase,
   loadCases,
+  needsRun,
   norm,
   projectKey,
   requireEnv,
@@ -31,12 +33,10 @@ const statusName = (id) => statuses.find((s) => s.id === id)?.name || `#${id}`;
 const cases = await loadCases();
 const last = await lastExecutionByCase();
 const pending = cases.filter(
-  (c) =>
-    statusName(c.status?.id) === draftName ||
-    (last.byCase.get(c.id) || '').toLowerCase() === 'blocked',
+  (c) => statusName(c.status?.id) === draftName || needsRun(last.byCase.get(c.id)),
 );
 const pendingNames = new Set(pending.map((c) => norm(c.name)));
-console.log(`Pending cases (Draft or last execution Blocked): ${pending.length}`);
+console.log(`Pending cases (Draft or needs a run): ${pending.length}`);
 
 const decode = (s) =>
   s
@@ -56,18 +56,31 @@ for (const f of files) {
   const cases_ = [...xml.matchAll(/<testcase\b[^>]*?(?:\/>|>[\s\S]*?<\/testcase>)/g)].map(
     (m) => m[0],
   );
-  const keep = cases_.filter((tc) => {
+  // A test can belong to two pending cases: Zephyr sometimes also holds an older case whose name lacks the
+  // trailing "(...)" note. Post the result under each name that matches, so neither case is left behind.
+  const keep = [];
+  let hits = 0;
+  for (const tc of cases_) {
     const cn = /classname="([^"]*)"/.exec(tc)?.[1] ?? '';
-    const n = /\bname="([^"]*)"/.exec(tc)?.[1] ?? '';
+    const n = /\sname="([^"]*)"/.exec(tc)?.[1] ?? '';
     const full = norm(`${decode(cn)}.${decode(n)}`);
-    // Zephyr sometimes stores a name without its trailing "(...)" note, so accept either form.
     const bare = full.replace(/\s*\([^()]*\)\s*$/, '');
-    const name = pendingNames.has(full) ? full : pendingNames.has(bare) ? bare : null;
-    if (name) matchedNames.add(name);
-    return name !== null;
-  });
+    let matched = false;
+    if (pendingNames.has(full)) {
+      matchedNames.add(full);
+      keep.push(tc);
+      matched = true;
+    }
+    if (bare !== full && pendingNames.has(bare)) {
+      matchedNames.add(bare);
+      const short = n.replace(/\s*\([^()]*\)\s*$/, '');
+      keep.push(tc.replace(`name="${n}"`, `name="${short}"`));
+      matched = true;
+    }
+    if (matched) hits++;
+  }
   kept += keep.length;
-  dropped += cases_.length - keep.length;
+  dropped += cases_.length - hits;
   const failures = keep.filter((tc) => /<(failure|error)\b/.test(tc)).length;
   const skipped = keep.filter((tc) => /<skipped\b/.test(tc)).length;
   console.log(

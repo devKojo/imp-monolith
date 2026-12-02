@@ -157,3 +157,7 @@ export async function lastExecutionByCase() {
     byCase: new Map(execs.map((e) => [e.testCase?.id, nameOf(e.testExecutionStatus?.id)])),
   };
 }
+
+/** A case needs a run when it has no execution, or its last one is Not Executed or Blocked. */
+export const needsRun = (lastExecutionName) =>
+  !lastExecutionName || ['not executed', 'blocked'].includes(lastExecutionName.toLowerCase());
