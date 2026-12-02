@@ -415,7 +415,6 @@ export const staticSiteText = {
   'cmp.prize.remove': 'Remove {item}',
   'cmp.schedule': 'Schedule',
   'cmp.start': 'Starts',
-  'cmp.end': 'Closes',
   'cmp.startNow': 'Start as soon as it launches',
   'cmp.end.hint': 'Participants see this closing time.',
   'cmp.preview': 'Page preview',
