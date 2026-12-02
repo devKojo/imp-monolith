@@ -33,7 +33,9 @@ defineProps<{ items: NavItem[]; label?: string; collapsed?: boolean }>();
           :title="collapsed ? item.label : undefined"
         >
           <UiIcon v-if="item.icon" :name="item.icon" :size="20" />
-          <span class="ui-sidenav__label" :class="{ 'ui-sr-only': collapsed }">{{ item.label }}</span>
+          <span class="ui-sidenav__label" :class="{ 'ui-sr-only': collapsed }">{{
+            item.label
+          }}</span>
           <span v-if="item.badge" class="ui-sidenav__badge ui-text-caption">{{ item.badge }}</span>
         </UiLink>
       </li>

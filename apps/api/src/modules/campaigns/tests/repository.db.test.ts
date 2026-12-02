@@ -312,13 +312,7 @@ describe.skipIf(!enabled)('campaigns at the database level', () => {
     expect(bySlug.giveaway).toEqual(fixture(giveawayTemplate));
     expect(bySlug.poll).toEqual(fixture(pollTemplate));
     expect(bySlug.vote).toEqual(fixture(voteTemplate));
-    expect(Object.keys(bySlug).sort()).toEqual([
-      'giveaway',
-      'poll',
-      'quiz',
-      'survey',
-      'vote',
-    ]);
+    expect(Object.keys(bySlug).sort()).toEqual(['giveaway', 'poll', 'quiz', 'survey', 'vote']);
 
     await expect(
       db.campaignTemplate.create({

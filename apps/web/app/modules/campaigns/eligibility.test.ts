@@ -15,7 +15,11 @@ const reason = (o: Partial<EligibilityInput>) => computeEligibility({ ...base, .
 
 describe('computeEligibility', () => {
   it('is eligible for a signed-in participant on an open campaign', () => {
-    expect(computeEligibility(base)).toEqual({ reason: 'eligible', eligible: true, unknown: false });
+    expect(computeEligibility(base)).toEqual({
+      reason: 'eligible',
+      eligible: true,
+      unknown: false,
+    });
   });
   it('cannot tell a signed-out visitor yet, and says so', () => {
     expect(computeEligibility({ ...base, standing: 'signedOut' })).toEqual({

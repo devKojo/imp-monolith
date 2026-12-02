@@ -147,7 +147,6 @@ const onPass = (text: string) => {
       v-model:open="openDetails"
       :title="t('cmp.details')"
       :summary="count(details.length, 'cmp.details.summary.one', 'cmp.details.summary')"
-     
     >
       <p class="ui-text-caption ui-text-hint block__hint">{{ t('cmp.details.hint') }}</p>
 
@@ -208,7 +207,6 @@ const onPass = (text: string) => {
           ? count(questions.length, 'cmp.candidates.summary.one', 'cmp.candidates.summary')
           : count(questions.length, 'cmp.questions.summary.one', 'cmp.questions.summary')
       "
-     
     >
       <p class="ui-text-caption ui-text-hint block__hint">
         {{
@@ -271,7 +269,11 @@ const onPass = (text: string) => {
 
       <p v-if="questions.length === 0" class="ui-text-caption ui-text-hint">
         {{
-          isVote ? t('vote.builder.empty') : isPoll ? t('poll.builder.empty') : t('quiz.builder.empty')
+          isVote
+            ? t('vote.builder.empty')
+            : isPoll
+              ? t('poll.builder.empty')
+              : t('quiz.builder.empty')
         }}
       </p>
 

@@ -159,7 +159,8 @@ function onKey(e: KeyboardEvent) {
     align-items: stretch;
   }
   /* Collapsed: the brand name, portal badge and account text give way to the icons and the avatar. */
-  .ui-console__side[data-collapsed='true'] :is(.ui-console__tag, .ui-console__portal, .ui-console__who) {
+  .ui-console__side[data-collapsed='true']
+    :is(.ui-console__tag, .ui-console__portal, .ui-console__who) {
     display: none;
   }
   .ui-console__side[data-collapsed='true'] .ui-console__brand {

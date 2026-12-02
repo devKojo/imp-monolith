@@ -34,11 +34,7 @@ export function matchCampaigns<T extends { id: string; title: string }>(
   query: string,
   selectedId = '',
 ): T[] {
-  const fold = (s: string) =>
-    s
-      .normalize('NFD')
-      .replace(/\p{M}/gu, '')
-      .toLowerCase();
+  const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [...items];
   return items.filter((c) => c.id === selectedId || words.every((w) => fold(c.title).includes(w)));
