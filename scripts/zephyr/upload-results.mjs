@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Posts test results to Zephyr for the cases that are still pending: Draft, or whose last execution is Blocked
+// Posts test results to Zephyr for the cases that are still pending: Draft, or that need a run (never executed,
+// Not Executed or Blocked)
 // (the real-database tests, which CI skips because it has no database). Reads JUnit files from
 // RESULTS_DIR (default qa/zephyr/results), keeps only the test cases that match a pending Zephyr case, and
 // uploads them with autoCreateTestCases=false, so it can only add executions to cases that already exist and
@@ -12,6 +13,7 @@ import {
   dryRun,
   lastExecutionByCase,
   loadCases,
+  needsRun,
   norm,
   projectKey,
   requireEnv,
@@ -31,12 +33,10 @@ const statusName = (id) => statuses.find((s) => s.id === id)?.name || `#${id}`;
 const cases = await loadCases();
 const last = await lastExecutionByCase();
 const pending = cases.filter(
-  (c) =>
-    statusName(c.status?.id) === draftName ||
-    (last.byCase.get(c.id) || '').toLowerCase() === 'blocked',
+  (c) => statusName(c.status?.id) === draftName || needsRun(last.byCase.get(c.id)),
 );
 const pendingNames = new Set(pending.map((c) => norm(c.name)));
-console.log(`Pending cases (Draft or last execution Blocked): ${pending.length}`);
+console.log(`Pending cases (Draft or needs a run): ${pending.length}`);
 
 const decode = (s) =>
   s
