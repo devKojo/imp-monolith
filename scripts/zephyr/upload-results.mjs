@@ -56,18 +56,31 @@ for (const f of files) {
   const cases_ = [...xml.matchAll(/<testcase\b[^>]*?(?:\/>|>[\s\S]*?<\/testcase>)/g)].map(
     (m) => m[0],
   );
-  const keep = cases_.filter((tc) => {
+  // A test can belong to two pending cases: Zephyr sometimes also holds an older case whose name lacks the
+  // trailing "(...)" note. Post the result under each name that matches, so neither case is left behind.
+  const keep = [];
+  let hits = 0;
+  for (const tc of cases_) {
     const cn = /classname="([^"]*)"/.exec(tc)?.[1] ?? '';
-    const n = /\bname="([^"]*)"/.exec(tc)?.[1] ?? '';
+    const n = /\sname="([^"]*)"/.exec(tc)?.[1] ?? '';
     const full = norm(`${decode(cn)}.${decode(n)}`);
-    // Zephyr sometimes stores a name without its trailing "(...)" note, so accept either form.
     const bare = full.replace(/\s*\([^()]*\)\s*$/, '');
-    const name = pendingNames.has(full) ? full : pendingNames.has(bare) ? bare : null;
-    if (name) matchedNames.add(name);
-    return name !== null;
-  });
+    let matched = false;
+    if (pendingNames.has(full)) {
+      matchedNames.add(full);
+      keep.push(tc);
+      matched = true;
+    }
+    if (bare !== full && pendingNames.has(bare)) {
+      matchedNames.add(bare);
+      const short = n.replace(/\s*\([^()]*\)\s*$/, '');
+      keep.push(tc.replace(`name="${n}"`, `name="${short}"`));
+      matched = true;
+    }
+    if (matched) hits++;
+  }
   kept += keep.length;
-  dropped += cases_.length - keep.length;
+  dropped += cases_.length - hits;
   const failures = keep.filter((tc) => /<(failure|error)\b/.test(tc)).length;
   const skipped = keep.filter((tc) => /<skipped\b/.test(tc)).length;
   console.log(
