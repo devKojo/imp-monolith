@@ -20,6 +20,8 @@ on:
         options:
           - sync-steps
           - audit
+          - list-pending
+          - upload-results
           - approve-assign
           - create-missing
       write:
@@ -59,11 +61,14 @@ jobs:
           ACTION=create-missing node scripts/zephyr/manage-test-cases.mjs
           ACTION=approve-assign node scripts/zephyr/manage-test-cases.mjs
           node scripts/zephyr/sync-test-steps.mjs
+      - name: Upload test results for pending cases
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'upload-results'
+        run: node scripts/zephyr/upload-results.mjs
       - name: Sync steps
         if: github.event_name == 'workflow_dispatch' && inputs.action == 'sync-steps'
         run: node scripts/zephyr/sync-test-steps.mjs
       - name: Manage test cases
-        if: github.event_name == 'workflow_dispatch' && inputs.action != 'sync-steps'
+        if: github.event_name == 'workflow_dispatch' && inputs.action != 'sync-steps' && inputs.action != 'upload-results'
         env:
           ACTION: ${{ inputs.action }}
         run: node scripts/zephyr/manage-test-cases.mjs

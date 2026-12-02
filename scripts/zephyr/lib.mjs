@@ -134,3 +134,26 @@ export async function pool(items, size, fn) {
     }),
   );
 }
+
+/** The name of each case's last execution status: Map(caseId -> "Pass" | "Fail" | "Blocked" | ...). */
+export async function lastExecutionByCase() {
+  const statuses = (
+    await api(
+      `/statuses?projectKey=${encodeURIComponent(projectKey)}&statusType=TEST_EXECUTION&maxResults=100`,
+    )
+  ).values;
+  const nameOf = (id) => statuses.find((s) => s.id === id)?.name || `#${id}`;
+  const execs = [];
+  for (let startAt = 0; ; startAt += 200) {
+    const page = await api(
+      `/testexecutions?projectKey=${encodeURIComponent(projectKey)}&onlyLastExecutions=true&maxResults=200&startAt=${startAt}`,
+    );
+    execs.push(...page.values);
+    if (page.isLast || page.values.length === 0) break;
+  }
+  return {
+    statuses,
+    count: execs.length,
+    byCase: new Map(execs.map((e) => [e.testCase?.id, nameOf(e.testExecutionStatus?.id)])),
+  };
+}
