@@ -44,7 +44,7 @@ async function logout() {
   <UiConsoleShell
     v-if="session"
     :brand-name="BRAND_NAME"
-    :nav="consoleNav(props.current)"
+    :nav="consoleNav(props.current, active?.role)"
     :nav-label="t('console.nav.label')"
     :user-name="session.user.name"
     :user-role="userRole"
