@@ -2,8 +2,12 @@ import { Router } from 'express';
 import { parse } from '@/shared/http';
 import type { AuthService } from '../application/auth.service';
 import {
+  acceptInvitationSchema,
   changePasswordSchema,
   forgotPasswordSchema,
+  invitationIdParamSchema,
+  invitationTokenSchema,
+  inviteMemberSchema,
   loginSchema,
   registerParticipantSchema,
   registerSchema,
@@ -41,6 +45,10 @@ export function authRouter(auth: AuthService, opts: { allowedOrigins: readonly s
   //   GET  /session       session      POST /switch-tenant   session + csrf
   //   GET  /account       session      PATCH /account        session + csrf
   //   POST /account/password  session + csrf   PATCH /account/business  session + csrf (owner/admin)
+  //   GET  /team  session (owner/admin)   POST /team/invitations  session + csrf (owner/admin)
+  //   POST /team/invitations/:id/resend, DELETE /team/invitations/:id  session + csrf (owner/admin)
+  //   POST /invitations/preview  public (token)   POST /invitations/accept  public (token)
+  //   POST /invitations/join  session + csrf (the invited address)
   r.post('/register', async (req, res) => {
     const body = parse(registerSchema, req.body);
     await auth.register({
@@ -160,6 +168,47 @@ export function authRouter(auth: AuthService, opts: { allowedOrigins: readonly s
     const { name } = parse(updateBusinessSchema, req.body);
     await auth.renameBusiness(req.auth!, name);
     res.status(204).end();
+  });
+
+  r.get('/team', requireSession, async (req, res) => {
+    res.json(await auth.listTeam(req.auth!));
+  });
+
+  r.post('/team/invitations', requireSession, requireCsrfToken, async (req, res) => {
+    const body = parse(inviteMemberSchema, req.body);
+    res.status(201).json(await auth.inviteMember(req.auth!, body));
+  });
+
+  r.post('/team/invitations/:id/resend', requireSession, requireCsrfToken, async (req, res) => {
+    const { id } = parse(invitationIdParamSchema, req.params);
+    await auth.resendInvitation(req.auth!, id);
+    res.status(204).end();
+  });
+
+  r.delete('/team/invitations/:id', requireSession, requireCsrfToken, async (req, res) => {
+    const { id } = parse(invitationIdParamSchema, req.params);
+    await auth.revokeInvitation(req.auth!, id);
+    res.status(204).end();
+  });
+
+  r.post('/invitations/preview', async (req, res) => {
+    const { token } = parse(invitationTokenSchema, req.body);
+    res.json(await auth.previewInvitation(token, req.ip ?? 'unknown'));
+  });
+
+  r.post('/invitations/accept', async (req, res) => {
+    const body = parse(acceptInvitationSchema, req.body);
+    await auth.acceptInvitation({ ...body, ip: req.ip ?? 'unknown' });
+    res.status(201).json({ status: 'joined' });
+  });
+
+  r.post('/invitations/join', requireSession, requireCsrfToken, async (req, res) => {
+    const { token } = parse(invitationTokenSchema, req.body);
+    const { membershipId } = await auth.joinWithInvitation(req.auth!, {
+      token,
+      ip: req.ip ?? 'unknown',
+    });
+    res.status(201).json({ membershipId });
   });
 
   r.post('/switch-tenant', requireSession, requireCsrfToken, async (req, res) => {

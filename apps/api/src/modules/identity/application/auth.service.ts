@@ -1,4 +1,6 @@
+import { NotFoundError } from '@/shared/errors';
 import {
+  AlreadyMemberError,
   EmailNotVerifiedError,
   EmailTakenError,
   WrongPortalError,
@@ -39,6 +41,8 @@ export type AuthDeps = {
   resendIpLimiter: LoginRateLimiter;
   resendEmailLimiter: LoginRateLimiter;
   resendCooldown: LoginRateLimiter;
+  /** Invitations (and resends) per business per hour. */
+  inviteLimiter: LoginRateLimiter;
   csrfSecret: string;
   clock?: Clock;
 };
@@ -73,6 +77,45 @@ export type AccountView = {
 };
 
 const BUSINESS_EDITORS: readonly Role[] = ['BUSINESS_OWNER', 'BUSINESS_ADMINISTRATOR'];
+
+const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Roles a person may hand out when inviting. Nobody invites an Owner; only an Owner invites an Administrator. */
+function invitableRoles(inviter: Role): Role[] {
+  const below: Role[] = ['CAMPAIGN_MANAGER', 'CAMPAIGN_OPERATOR', 'ANALYST', 'MODERATOR'];
+  return inviter === 'BUSINESS_OWNER' ? ['BUSINESS_ADMINISTRATOR', ...below] : below;
+}
+
+export type TeamView = {
+  members: Array<{
+    membershipId: string;
+    name: string;
+    email: string;
+    role: Role;
+    joinedAt: string;
+    isYou: boolean;
+  }>;
+  invitations: Array<{
+    invitationId: string;
+    email: string;
+    role: Role;
+    invitedBy: string;
+    expiresAt: string;
+    createdAt: string;
+  }>;
+  /** Roles the signed-in person may offer in a new invitation. */
+  invitableRoles: Role[];
+};
+
+export type InvitationView = {
+  businessName: string;
+  email: string;
+  role: Role;
+  /** An account already uses this address: sign in to join instead of creating one. */
+  existingAccount: boolean;
+  /** The existing account can manage a business (a participant account cannot). */
+  canSignIn: boolean;
+};
 
 export type IssuedSession = {
   /** Opaque token for the __Host-sid cookie. */
@@ -477,6 +520,184 @@ export class AuthService {
     );
     if (!ok) throw new ForbiddenError('Not a member of that business');
     return next.issued;
+  }
+
+  /** Only owners and administrators manage the team; returns the active membership. */
+  private requireTeamManager(ctx: AuthContext): NonNullable<AuthContext['active']> {
+    if (!ctx.active || !BUSINESS_EDITORS.includes(ctx.active.role)) throw new ForbiddenError();
+    return ctx.active;
+  }
+
+  async listTeam(ctx: AuthContext): Promise<TeamView> {
+    const active = this.requireTeamManager(ctx);
+    const now = this.now();
+    const team = await this.deps.repo.listTeam(ctx.userId, active.tenantId, now);
+    return {
+      members: team.members.map((m) => ({
+        membershipId: m.membershipId,
+        name: m.name,
+        email: m.email,
+        role: m.role,
+        joinedAt: m.joinedAt.toISOString(),
+        isYou: m.userId === ctx.userId,
+      })),
+      invitations: team.invitations.map((i) => ({
+        invitationId: i.invitationId,
+        email: i.email,
+        role: i.role,
+        invitedBy: i.invitedByName,
+        expiresAt: i.expiresAt.toISOString(),
+        createdAt: i.createdAt.toISOString(),
+      })),
+      invitableRoles: invitableRoles(active.role),
+    };
+  }
+
+  /**
+   * Invites an address to the active business. Owners can invite every role except Owner (ownership
+   * transfer is a separate flow); administrators can invite the roles below Administrator.
+   */
+  async inviteMember(
+    ctx: AuthContext,
+    input: { email: string; role: Role },
+  ): Promise<{ invitationId: string }> {
+    const active = this.requireTeamManager(ctx);
+    if (!invitableRoles(active.role).includes(input.role)) throw new ForbiddenError();
+    this.deps.inviteLimiter.assertAllowed(active.tenantId);
+    this.deps.inviteLimiter.recordFailure(active.tenantId); // counts every invitation sent
+
+    const email = normalizeEmail(input.email);
+    const now = this.now();
+    const token = generateToken();
+    const invitationId = uuidv7(now.getTime());
+    const outcome = await this.deps.repo.createInvitation({
+      invitationId,
+      tenantId: active.tenantId,
+      invitedBy: ctx.userId,
+      email,
+      role: input.role,
+      tokenHash: hashToken(token),
+      expiresAt: new Date(now.getTime() + INVITATION_TTL_MS),
+      now,
+    });
+    if (outcome === 'already_member') throw new AlreadyMemberError();
+    await this.sendInvitation(ctx.userId, active.tenantId, email, token);
+    return { invitationId };
+  }
+
+  /** Sends a fresh link for a pending invitation; the old link stops working. */
+  async resendInvitation(ctx: AuthContext, invitationId: string): Promise<void> {
+    const active = this.requireTeamManager(ctx);
+    this.deps.inviteLimiter.assertAllowed(active.tenantId);
+    this.deps.inviteLimiter.recordFailure(active.tenantId);
+    const now = this.now();
+    const token = generateToken();
+    const inv = await this.deps.repo.reissueInvitation({
+      userId: ctx.userId,
+      tenantId: active.tenantId,
+      invitationId,
+      tokenHash: hashToken(token),
+      expiresAt: new Date(now.getTime() + INVITATION_TTL_MS),
+      now,
+    });
+    if (!inv) throw new NotFoundError('Invitation not found');
+    await this.sendInvitation(ctx.userId, active.tenantId, inv.email, token);
+  }
+
+  async revokeInvitation(ctx: AuthContext, invitationId: string): Promise<void> {
+    const active = this.requireTeamManager(ctx);
+    const ok = await this.deps.repo.revokeInvitation({
+      userId: ctx.userId,
+      tenantId: active.tenantId,
+      invitationId,
+      now: this.now(),
+    });
+    if (!ok) throw new NotFoundError('Invitation not found');
+  }
+
+  private async sendInvitation(userId: string, tenantId: string, email: string, token: string) {
+    const business = await this.deps.repo.getBusiness(userId, tenantId);
+    void this.deps.mailer.sendInvitationEmail(email, token, business?.name ?? '').catch(() => {
+      console.warn('[mail] invitation email failed'); // never log the address (R-PRV-06)
+    });
+  }
+
+  /** What the invited person sees when they open the link. Guessing tokens costs attempts. */
+  private async openInvitation(token: string, ip: string) {
+    const ipKey = `invite:${ip}`;
+    this.deps.loginLimiter.assertAllowed(ipKey);
+    const now = this.now();
+    const tokenHash = hashToken(token);
+    const preview = await this.deps.repo.peekInvitation(tokenHash, now);
+    if (!preview) {
+      this.deps.loginLimiter.recordFailure(ipKey);
+      throw new InvalidTokenError();
+    }
+    return { preview, tokenHash, now };
+  }
+
+  async previewInvitation(token: string, ip: string): Promise<InvitationView> {
+    const { preview } = await this.openInvitation(token, ip);
+    return {
+      businessName: preview.businessName,
+      email: preview.email,
+      role: preview.role,
+      existingAccount: preview.existingAccount !== null,
+      // A participant account cannot manage a business; they need another address.
+      canSignIn: preview.existingAccount === 'BUSINESS',
+    };
+  }
+
+  /** The invited person has no account yet: they choose a password and join in one step. */
+  async acceptInvitation(input: {
+    token: string;
+    name: string;
+    password: string;
+    ip: string;
+  }): Promise<void> {
+    const { preview, tokenHash, now } = await this.openInvitation(input.token, input.ip);
+    if (preview.existingAccount) throw new EmailTakenError(); // they sign in and join instead
+    const problems = passwordProblems(input.password, preview.email);
+    if (problems.length === 0 && (await this.deps.breached.isBreached(input.password))) {
+      problems.push('has appeared in a known data breach; choose a different password');
+    }
+    if (problems.length > 0) throw new WeakPasswordError(problems);
+
+    const result = await this.deps.repo.acceptInvitation({
+      tokenHash,
+      tenantId: preview.tenantId,
+      now,
+      membershipId: uuidv7(now.getTime()),
+      userId: uuidv7(now.getTime()),
+      newUser: {
+        name: input.name.trim(),
+        email: preview.email,
+        passwordHash: await this.deps.hasher.hash(input.password),
+      },
+    });
+    if (result === 'invalid') throw new InvalidTokenError(); // used or revoked since it was opened
+    if (result === 'exists') throw new EmailTakenError();
+  }
+
+  /** A signed-in business account joins; the invitation must have been sent to their address. */
+  async joinWithInvitation(
+    ctx: AuthContext,
+    input: { token: string; ip: string },
+  ): Promise<{ membershipId: string }> {
+    const { preview, tokenHash, now } = await this.openInvitation(input.token, input.ip);
+    if (ctx.accountType !== 'BUSINESS' || normalizeEmail(ctx.email) !== preview.email) {
+      throw new ForbiddenError('This invitation was sent to a different address');
+    }
+    const membershipId = uuidv7(now.getTime());
+    const result = await this.deps.repo.acceptInvitation({
+      tokenHash,
+      tenantId: preview.tenantId,
+      now,
+      membershipId,
+      userId: ctx.userId,
+    });
+    if (result !== 'joined') throw new InvalidTokenError();
+    return { membershipId };
   }
 
   private newSession(now: Date, expiresAt: Date = absoluteExpiry(now)) {

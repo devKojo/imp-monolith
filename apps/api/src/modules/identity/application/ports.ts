@@ -79,6 +79,56 @@ export type AccountRecord = {
 
 export type BusinessRecord = { name: string; status: string; createdAt: Date };
 
+export type TeamMember = {
+  membershipId: string;
+  userId: string;
+  name: string;
+  email: string;
+  role: Role;
+  joinedAt: Date;
+};
+
+export type PendingInvitation = {
+  invitationId: string;
+  email: string;
+  role: Role;
+  invitedByName: string;
+  expiresAt: Date;
+  createdAt: Date;
+};
+
+/** What the holder of an invitation link may see before accepting it. */
+export type InvitationPreview = {
+  invitationId: string;
+  tenantId: string;
+  businessName: string;
+  email: string;
+  role: Role;
+  /** The kind of account already using the invited address, if any. */
+  existingAccount: AccountType | null;
+};
+
+export type NewInvitation = {
+  invitationId: string;
+  tenantId: string;
+  invitedBy: string;
+  email: string;
+  role: Role;
+  tokenHash: string;
+  expiresAt: Date;
+  now: Date;
+};
+
+export type AcceptInvitationInput = {
+  tokenHash: string;
+  tenantId: string;
+  now: Date;
+  membershipId: string;
+  /** The person joining: an existing business account, or a new one created by this call. */
+  userId: string;
+  newUser?: { name: string; email: string; passwordHash: string };
+};
+
 export interface IdentityRepository {
   /** Creates a participant user + verification token. No business, no membership. */
   registerParticipant(input: RegisterParticipantInput): Promise<'created' | 'exists'>;
@@ -133,6 +183,41 @@ export interface IdentityRepository {
   getBusiness(userId: string, tenantId: string): Promise<BusinessRecord | null>;
   /** Renames the business and audits it (caller has checked the role). */
   renameBusiness(userId: string, tenantId: string, name: string): Promise<void>;
+  /** The business's current members and its pending (unaccepted, unrevoked, unexpired) invitations. */
+  listTeam(
+    userId: string,
+    tenantId: string,
+    now: Date,
+  ): Promise<{ members: TeamMember[]; invitations: PendingInvitation[] }>;
+  /**
+   * Records an invitation. 'already_member' when the address already belongs to a member. An older
+   * pending invitation for the same address is replaced (revoked), so only one stays valid.
+   */
+  createInvitation(input: NewInvitation): Promise<'created' | 'already_member'>;
+  /** Swaps the token and extends the expiry of a pending invitation; its address, or null if none. */
+  reissueInvitation(input: {
+    userId: string;
+    tenantId: string;
+    invitationId: string;
+    tokenHash: string;
+    expiresAt: Date;
+    now: Date;
+  }): Promise<{ email: string; role: Role } | null>;
+  /** True if a pending invitation was revoked. */
+  revokeInvitation(input: {
+    userId: string;
+    tenantId: string;
+    invitationId: string;
+    now: Date;
+  }): Promise<boolean>;
+  /** Looks up a still-valid invitation by its token without using it; null if unknown, used, revoked or expired. */
+  peekInvitation(tokenHash: string, now: Date): Promise<InvitationPreview | null>;
+  /**
+   * Single-use: uses the invitation and adds the membership (creating the account when `newUser` is
+   * given), in one transaction. 'invalid' for the caller that loses a race or presents a bad token;
+   * 'exists' when the new account's address was taken in the meantime.
+   */
+  acceptInvitation(input: AcceptInvitationInput): Promise<'joined' | 'invalid' | 'exists'>;
   /** Adds a fresh verification token for an existing, unverified user (resend). */
   createEmailVerification(userId: string, tokenHash: string, expiresAt: Date): Promise<void>;
   /** Single-use: true only for the one call that redeems a valid token. */
@@ -154,6 +239,8 @@ export interface Mailer {
   sendPasswordResetEmail(to: string, token: string): Promise<void>;
   /** Security notice after a password was reset (no token, no link). */
   sendPasswordChangedEmail(to: string): Promise<void>;
+  /** Invitation to join a business; the link carries the single-use token. */
+  sendInvitationEmail(to: string, token: string, businessName: string): Promise<void>;
 }
 
 export interface LoginRateLimiter {

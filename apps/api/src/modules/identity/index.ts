@@ -38,6 +38,7 @@ export function createIdentityModule(cfg: IdentityConfig) {
     resendIpLimiter: new MemoryRateLimiter(10, 60 * 60 * 1000), // resends per IP / hour
     resendEmailLimiter: new MemoryRateLimiter(5, 60 * 60 * 1000), // resends per address / hour
     resendCooldown: new MemoryRateLimiter(1, 60 * 1000), // one resend per address / minute
+    inviteLimiter: new MemoryRateLimiter(50, 60 * 60 * 1000), // invitations per business / hour
     csrfSecret: cfg.sessionSecret ?? randomBytes(32).toString('hex'),
   });
   return {

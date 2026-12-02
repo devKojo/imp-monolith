@@ -18,6 +18,8 @@ export type IdentityScope = {
   verificationTokenHash?: string;
   /** SHA-256 hex of a password-reset token being redeemed. */
   resetTokenHash?: string;
+  /** SHA-256 hex of a team-invitation token being opened or accepted. */
+  inviteTokenHash?: string;
   /** Registration only: creates the business and first membership in the same transaction. */
   tenantId?: string;
 };
@@ -41,6 +43,7 @@ export function withIdentity<T>(
     settings.push(['app.verification_hash', scope.verificationTokenHash]);
   }
   if (scope.resetTokenHash) settings.push(['app.reset_hash', scope.resetTokenHash]);
+  if (scope.inviteTokenHash) settings.push(['app.invite_hash', scope.inviteTokenHash]);
   if (scope.tenantId) settings.push(['app.tenant_id', scope.tenantId]);
   return runScoped(db, settings, fn, opts);
 }

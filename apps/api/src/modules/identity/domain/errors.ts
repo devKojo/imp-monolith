@@ -64,3 +64,9 @@ export class ServiceBusyError extends AppError {
     super('Service is busy, retry shortly', 503, 'SERVICE_BUSY');
   }
 }
+/** The invited address already belongs to a member of this business. */
+export class AlreadyMemberError extends AppError {
+  constructor() {
+    super('This person is already a member of the business', 409, 'ALREADY_MEMBER');
+  }
+}

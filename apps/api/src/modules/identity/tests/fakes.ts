@@ -3,8 +3,12 @@ import type {
   BreachedPasswordChecker,
   IdentityRepository,
   LoginUser,
+  InvitationPreview,
   Mailer,
   MembershipSummary,
+  NewInvitation,
+  AcceptInvitationInput,
+  Role,
   NewSession,
   PasswordHasher,
   RegisterOwnerInput,
@@ -21,6 +25,8 @@ type UserRow = {
   failed: number;
   lockedUntil: Date | null;
   membership: MembershipSummary | null;
+  /** Memberships gained by accepting an invitation, beside the first one. */
+  joined: MembershipSummary[];
   accountType: 'BUSINESS' | 'PARTICIPANT';
 };
 type SessionRow = SessionRecord;
@@ -43,6 +49,7 @@ export class FakeIdentityRepository implements IdentityRepository {
       failed: 0,
       lockedUntil: null,
       membership: null,
+      joined: [],
       accountType: 'PARTICIPANT',
     });
     if (i.verificationTokenHash && i.verificationExpiresAt) {
@@ -71,6 +78,7 @@ export class FakeIdentityRepository implements IdentityRepository {
         businessName: i.businessName,
         role: 'BUSINESS_OWNER',
       },
+      joined: [],
       accountType: 'BUSINESS',
     });
     this.verifications.set(i.verificationTokenHash, {
@@ -192,8 +200,8 @@ export class FakeIdentityRepository implements IdentityRepository {
   }
   async listMemberships(userId: string) {
     return [...this.users.values()]
-      .filter((u) => u.id === userId && u.membership)
-      .map((u) => u.membership!);
+      .filter((u) => u.id === userId)
+      .flatMap((u) => [...(u.membership ? [u.membership] : []), ...u.joined]);
   }
   async consumeEmailVerification(tokenHash: string, now: Date) {
     const v = this.verifications.get(tokenHash);
@@ -253,6 +261,141 @@ export class FakeIdentityRepository implements IdentityRepository {
     if (m && m.tenantId === tenantId) m.businessName = name;
   }
 
+  invitations = new Map<
+    string,
+    NewInvitation & { acceptedAt: Date | null; revokedAt: Date | null }
+  >(); // by invitation id
+
+  private membersOf(tenantId: string) {
+    return [...this.users.values()].flatMap((u) =>
+      [...(u.membership ? [u.membership] : []), ...u.joined]
+        .filter((m) => m.tenantId === tenantId)
+        .map((m) => ({ u, m })),
+    );
+  }
+
+  async listTeam(_userId: string, tenantId: string, now: Date) {
+    return {
+      members: this.membersOf(tenantId).map(({ u, m }) => ({
+        membershipId: m.membershipId,
+        userId: u.id,
+        name: u.name,
+        email: u.email,
+        role: m.role,
+        joinedAt: new Date('2026-11-07T10:00:00Z'),
+      })),
+      invitations: [...this.invitations.values()]
+        .filter(
+          (i) => i.tenantId === tenantId && !i.acceptedAt && !i.revokedAt && i.expiresAt > now,
+        )
+        .map((i) => ({
+          invitationId: i.invitationId,
+          email: i.email,
+          role: i.role,
+          invitedByName: this.byId(i.invitedBy)?.name ?? '',
+          expiresAt: i.expiresAt,
+          createdAt: now,
+        })),
+    };
+  }
+
+  async createInvitation(i: NewInvitation) {
+    if (this.membersOf(i.tenantId).some(({ u }) => u.email === i.email)) {
+      return 'already_member' as const;
+    }
+    for (const old of this.invitations.values()) {
+      if (
+        old.tenantId === i.tenantId &&
+        old.email === i.email &&
+        !old.acceptedAt &&
+        !old.revokedAt
+      ) {
+        old.revokedAt = i.now;
+      }
+    }
+    this.invitations.set(i.invitationId, { ...i, acceptedAt: null, revokedAt: null });
+    return 'created' as const;
+  }
+
+  async reissueInvitation(i: {
+    tenantId: string;
+    invitationId: string;
+    tokenHash: string;
+    expiresAt: Date;
+  }) {
+    const inv = this.invitations.get(i.invitationId);
+    if (!inv || inv.tenantId !== i.tenantId || inv.acceptedAt || inv.revokedAt) return null;
+    inv.tokenHash = i.tokenHash;
+    inv.expiresAt = i.expiresAt;
+    return { email: inv.email, role: inv.role as Role };
+  }
+
+  async revokeInvitation(i: { tenantId: string; invitationId: string; now: Date }) {
+    const inv = this.invitations.get(i.invitationId);
+    if (!inv || inv.tenantId !== i.tenantId || inv.acceptedAt || inv.revokedAt) return false;
+    inv.revokedAt = i.now;
+    return true;
+  }
+
+  private pendingByToken(tokenHash: string, now: Date) {
+    return [...this.invitations.values()].find(
+      (i) => i.tokenHash === tokenHash && !i.acceptedAt && !i.revokedAt && i.expiresAt > now,
+    );
+  }
+
+  async peekInvitation(tokenHash: string, now: Date): Promise<InvitationPreview | null> {
+    const inv = this.pendingByToken(tokenHash, now);
+    if (!inv) return null;
+    const business = [...this.users.values()]
+      .flatMap((u) => [...(u.membership ? [u.membership] : []), ...u.joined])
+      .find((m) => m.tenantId === inv.tenantId);
+    return {
+      invitationId: inv.invitationId,
+      tenantId: inv.tenantId,
+      businessName: business?.businessName ?? '',
+      email: inv.email,
+      role: inv.role as Role,
+      existingAccount: this.users.get(inv.email)?.accountType ?? null,
+    };
+  }
+
+  async acceptInvitation(i: AcceptInvitationInput) {
+    const inv = this.pendingByToken(i.tokenHash, i.now);
+    if (!inv || inv.tenantId !== i.tenantId) return 'invalid' as const;
+    inv.acceptedAt = i.now;
+    let user: UserRow | undefined;
+    if (i.newUser) {
+      if (this.users.has(i.newUser.email)) return 'exists' as const;
+      user = {
+        id: i.userId,
+        email: i.newUser.email,
+        name: i.newUser.name,
+        passwordHash: i.newUser.passwordHash,
+        emailVerifiedAt: i.now,
+        failed: 0,
+        lockedUntil: null,
+        membership: null,
+        joined: [],
+        accountType: 'BUSINESS',
+      };
+      this.users.set(i.newUser.email, user);
+    } else {
+      user = this.byId(i.userId);
+    }
+    const businessName = this.membersOf(i.tenantId)[0]?.m.businessName ?? '';
+    const summary: MembershipSummary = {
+      membershipId: i.membershipId,
+      tenantId: i.tenantId,
+      businessName,
+      role: inv.role as Role,
+    };
+    if (user && !this.membersOf(i.tenantId).some(({ u }) => u.id === user!.id)) {
+      if (user.membership) user.joined.push(summary);
+      else user.membership = summary;
+    }
+    return 'joined' as const;
+  }
+
   isLockedNow(email: string, now: Date) {
     return isLocked(this.users.get(email)?.lockedUntil, now);
   }
@@ -280,6 +423,7 @@ export class FakeMailer implements Mailer {
   sent: Array<{ to: string; token: string }> = [];
   resets: Array<{ to: string; token: string }> = [];
   changed: string[] = [];
+  invitations: Array<{ to: string; token: string; businessName: string }> = [];
   async sendPasswordResetEmail(to: string, token: string) {
     this.resets.push({ to, token });
   }
@@ -288,5 +432,8 @@ export class FakeMailer implements Mailer {
   }
   async sendVerificationEmail(to: string, token: string) {
     this.sent.push({ to, token });
+  }
+  async sendInvitationEmail(to: string, token: string, businessName: string) {
+    this.invitations.push({ to, token, businessName });
   }
 }

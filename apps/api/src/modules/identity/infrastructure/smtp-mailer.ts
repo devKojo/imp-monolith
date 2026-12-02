@@ -67,4 +67,18 @@ export class SmtpMailer implements Mailer {
       html: '<p>The password for your IMP account was just changed, and you were signed out everywhere.</p><p>If this was you, no action is needed. If it was not, reset your password again right away.</p>',
     });
   }
+
+  async sendInvitationEmail(to: string, token: string, businessName: string): Promise<void> {
+    const base = this.cfg.publicUrl.replace(/\/$/, '');
+    const link = `${base}/accept-invitation?token=${encodeURIComponent(token)}`;
+    await this.transport.sendMail({
+      from: this.cfg.from ?? this.cfg.user,
+      to,
+      subject: `You are invited to join ${businessName} on IMP`,
+      text: `You have been invited to help manage ${businessName} on IMP.\n\nAccept the invitation by opening this link (valid for 7 days, works once):\n${link}\n\nIf you were not expecting this, you can ignore this email.`,
+      html: `<p>You have been invited to help manage <strong>${escapeHtml(businessName)}</strong> on IMP.</p><p><a href="${link}">Accept the invitation</a> (valid for 7 days, works once).</p><p>If you were not expecting this, you can ignore this email.</p>`,
+    });
+  }
 }
+
+const escapeHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

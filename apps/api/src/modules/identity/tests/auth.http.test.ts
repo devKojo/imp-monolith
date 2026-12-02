@@ -35,6 +35,7 @@ function setup() {
     resendIpLimiter: new MemoryRateLimiter(10, 60 * 60_000, clock),
     resendEmailLimiter: new MemoryRateLimiter(3, 60 * 60_000, clock),
     resendCooldown: new MemoryRateLimiter(1, 60_000, clock),
+    inviteLimiter: new MemoryRateLimiter(50, 60 * 60_000, clock),
     csrfSecret: 'k'.repeat(32),
     clock,
   });

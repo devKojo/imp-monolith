@@ -38,6 +38,7 @@ describe.skipIf(!(runtimeUrl && platformUrl))('identity repository (real Postgre
     resendIpLimiter: new MemoryRateLimiter(1000, 60_000),
     resendEmailLimiter: new MemoryRateLimiter(1000, 60_000),
     resendCooldown: new MemoryRateLimiter(1000, 60_000),
+    inviteLimiter: new MemoryRateLimiter(1000, 60_000),
     csrfSecret: 's'.repeat(32),
   });
 
@@ -73,6 +74,9 @@ describe.skipIf(!(runtimeUrl && platformUrl))('identity repository (real Postgre
     await platform.session.deleteMany({ where: { userId: { in: ids } } });
     await platform.emailVerification.deleteMany({ where: { userId: { in: ids } } });
     await platform.passwordReset.deleteMany({ where: { userId: { in: ids } } });
+    await platform.businessInvitation.deleteMany({
+      where: { tenantId: { in: memberships.map((m) => m.tenantId) } },
+    });
     await platform.membership.deleteMany({ where: { userId: { in: ids } } });
     await platform.user.deleteMany({ where: { id: { in: ids } } });
     await platform.business.deleteMany({
@@ -377,5 +381,122 @@ describe.skipIf(!(runtimeUrl && platformUrl))('identity repository (real Postgre
     const u = await platform.user.findUniqueOrThrow({ where: { email: e } });
     expect(u.failedLoginCount).toBe(0);
     expect(u.lockedUntil).toBeNull();
+  });
+
+  describe('team invitations', () => {
+    async function signIn(e: string) {
+      const { session } = await auth.login({ email: e, password: PASSWORD, ip: '8.8.8.8' });
+      return (await auth.authenticate(session.token))!;
+    }
+
+    it('invites, previews by token alone, and accepts into a new verified account with RLS intact', async () => {
+      const ownerEmail = await registerVerified('inv-owner');
+      const owner = await signIn(ownerEmail);
+      const guest = email('inv-guest');
+      const before = mailer.invitations.length;
+      await auth.inviteMember(owner, { email: guest, role: 'CAMPAIGN_MANAGER' });
+      const token = mailer.invitations[before]!.token;
+
+      const preview = await auth.previewInvitation(token, '9.9.9.1');
+      expect(preview).toMatchObject({
+        businessName: 'inv-owner Co',
+        email: guest,
+        role: 'CAMPAIGN_MANAGER',
+        existingAccount: false,
+      });
+      // Only the hash is stored.
+      const stored = await platform.businessInvitation.findFirstOrThrow({
+        where: { email: guest },
+      });
+      expect(stored.tokenHash).toBe(hashToken(token));
+      expect(JSON.stringify(stored)).not.toContain(token);
+
+      await auth.acceptInvitation({ token, name: 'Guest', password: PASSWORD, ip: '9.9.9.1' });
+      const user = await platform.user.findUniqueOrThrow({ where: { email: guest } });
+      expect(user.accountType).toBe('BUSINESS');
+      expect(user.emailVerifiedAt).not.toBeNull();
+      const m = await platform.membership.findFirstOrThrow({ where: { userId: user.id } });
+      expect(m).toMatchObject({ role: 'CAMPAIGN_MANAGER', tenantId: owner.active!.tenantId });
+      const audits = await platform.$queryRaw<{ action: string }[]>`
+        SELECT action FROM audit_log WHERE tenant_id = ${owner.active!.tenantId}::uuid
+          AND action LIKE 'team.%' ORDER BY created_at`;
+      expect(audits.map((a) => a.action)).toEqual([
+        'team.member_invited',
+        'team.invitation_accepted',
+      ]);
+
+      // The link is spent, and the new member can sign in and see the business.
+      await expect(
+        auth.acceptInvitation({ token, name: 'Guest', password: PASSWORD, ip: '9.9.9.1' }),
+      ).rejects.toMatchObject({ code: 'INVALID_TOKEN' });
+      const team = await auth.listTeam(owner);
+      expect(team.members.map((x) => x.email)).toContain(guest);
+      expect(team.invitations).toEqual([]);
+    });
+
+    it('lets only one of several simultaneous accepts win', async () => {
+      const ownerEmail = await registerVerified('inv-race');
+      const owner = await signIn(ownerEmail);
+      const guest = email('inv-race-guest');
+      const before = mailer.invitations.length;
+      await auth.inviteMember(owner, { email: guest, role: 'ANALYST' });
+      const tokenHash = hashToken(mailer.invitations[before]!.token);
+      const now = new Date();
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          repo.acceptInvitation({
+            tokenHash,
+            tenantId: owner.active!.tenantId,
+            now,
+            membershipId: uuidv7(),
+            userId: uuidv7(),
+            newUser: { name: 'Race', email: guest, passwordHash: 'x' },
+          }),
+        ),
+      );
+      expect(results.filter((r) => r === 'joined')).toHaveLength(1);
+      expect(await platform.user.count({ where: { email: guest } })).toBe(1);
+      expect(await platform.membership.count({ where: { tenantId: owner.active!.tenantId } })).toBe(
+        2,
+      );
+    });
+
+    it('keeps one business away from the other business invitations', async () => {
+      const aEmail = await registerVerified('inv-a');
+      const bEmail = await registerVerified('inv-b');
+      const a = await signIn(aEmail);
+      const b = await signIn(bEmail);
+      const guest = email('inv-cross');
+      const before = mailer.invitations.length;
+      const { invitationId } = await auth.inviteMember(a, { email: guest, role: 'ANALYST' });
+
+      expect((await auth.listTeam(b)).invitations).toEqual([]);
+      await expect(auth.revokeInvitation(b, invitationId)).rejects.toMatchObject({ status: 404 });
+      await expect(auth.resendInvitation(b, invitationId)).rejects.toMatchObject({ status: 404 });
+      // Neither revoking nor resending from B touched A's link.
+      await auth.previewInvitation(mailer.invitations[before]!.token, '9.9.9.2');
+
+      // With no scope at all, the table shows nothing.
+      const rows = await db.$queryRaw<
+        { n: bigint }[]
+      >`SELECT count(*) AS n FROM business_invitations`;
+      expect(Number(rows[0]!.n)).toBe(0);
+    });
+
+    it('lets an existing business account join a second business', async () => {
+      const aEmail = await registerVerified('inv-host');
+      const bEmail = await registerVerified('inv-visitor');
+      const host = await signIn(aEmail);
+      const visitor = await signIn(bEmail);
+      const before = mailer.invitations.length;
+      await auth.inviteMember(host, { email: bEmail, role: 'MODERATOR' });
+      const { membershipId } = await auth.joinWithInvitation(visitor, {
+        token: mailer.invitations[before]!.token,
+        ip: '9.9.9.3',
+      });
+      const memberships = await repo.listMemberships(visitor.userId);
+      expect(memberships.map((m) => m.role).sort()).toEqual(['BUSINESS_OWNER', 'MODERATOR']);
+      expect(memberships.some((m) => m.membershipId === membershipId)).toBe(true);
+    });
   });
 });

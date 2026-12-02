@@ -72,3 +72,31 @@ export const changePasswordSchema = z
   .strict();
 
 export const updateBusinessSchema = z.object({ name: z.string().trim().min(1).max(160) }).strict();
+
+/** Owner cannot be offered: ownership transfer is a separate flow. */
+export const inviteMemberSchema = z
+  .object({
+    email: z.string().trim().email().max(254),
+    role: z.enum([
+      'BUSINESS_ADMINISTRATOR',
+      'CAMPAIGN_MANAGER',
+      'CAMPAIGN_OPERATOR',
+      'ANALYST',
+      'MODERATOR',
+    ]),
+  })
+  .strict();
+
+export const invitationTokenSchema = z
+  .object({ token: z.string().trim().min(10).max(200) })
+  .strict();
+
+export const acceptInvitationSchema = z
+  .object({
+    token: z.string().trim().min(10).max(200),
+    name: z.string().trim().min(1).max(120),
+    password: z.string().max(PASSWORD_MAX_LENGTH),
+  })
+  .strict();
+
+export const invitationIdParamSchema = z.object({ id: z.string().uuid() }).strict();
