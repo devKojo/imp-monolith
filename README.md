@@ -1,188 +1,224 @@
 # imp-service
 
-Interactive Marketing Platform. A modular monolith.
+Interactive Marketing Platform. Businesses run campaigns (quizzes, polls, surveys, giveaways).
+Participants join them on a public site and can win rewards.
 
-- `apps/api` - Express 5 + TypeScript + Zod, built with Vite, tested with Vitest, Prisma on PostgreSQL
-- `apps/web` - Nuxt (SSR) + TypeScript
-- `packages/ui` - `@imp/ui`, the shared component kit
-- RabbitMQ for inter-module (async) events
+It is one codebase that you run on your own computer:
 
-## First-time setup on a new machine
+| Part        | Folder        | What it is                                   | Address on your machine |
+| ----------- | ------------- | -------------------------------------------- | ----------------------- |
+| API         | `apps/api`    | The back end (Express, TypeScript, Prisma)   | http://localhost:3000   |
+| Web app     | `apps/web`    | The website (Nuxt, TypeScript)               | http://localhost:3001   |
+| UI kit      | `packages/ui` | Shared buttons, forms and other screen parts | used by the web app     |
+| Database    | -             | PostgreSQL, installed on your machine        | `localhost:5432`        |
+| Message bus | -             | RabbitMQ, started with Docker                | `localhost:5672`        |
 
-Follow these steps in order. Each one ends with a check, so you know it worked before moving on.
-Commands work in PowerShell, Git Bash, macOS Terminal and Linux shells unless a note says otherwise.
+## Setup guide
+
+Follow the steps in order. Each step ends with a **Check** line. If the check does not match, stop
+and fix that step before you go on. The commands work in PowerShell, Git Bash, macOS Terminal and
+Linux shells, unless a note says otherwise. Plan for about 20 minutes.
 
 ### 1. Install the tools
 
-| Tool                                        | Version                | Why                           | Check                    |
-| ------------------------------------------- | ---------------------- | ----------------------------- | ------------------------ |
-| Git                                         | any recent             | clone the repo                | `git --version`          |
-| Node.js                                     | 22 or newer (`.nvmrc`) | run the API and web app       | `node --version`         |
-| npm                                         | ships with Node        | install packages (workspaces) | `npm --version`          |
-| PostgreSQL                                  | 16 or newer            | the database                  | `psql --version`         |
-| Docker Desktop (or any Docker with Compose) | any recent             | runs RabbitMQ                 | `docker compose version` |
+| Tool                                         | Version     | What it is for               | How to check             |
+| -------------------------------------------- | ----------- | ---------------------------- | ------------------------ |
+| Node.js (includes npm)                       | 22 or newer | runs the API and the web app | `node --version`         |
+| PostgreSQL                                   | 16 or newer | the database                 | `psql --version`         |
+| Docker Desktop (or Docker with Compose)      | any recent  | runs RabbitMQ                | `docker compose version` |
+| Git (only if you clone instead of unzipping) | any recent  | downloads the code           | `git --version`          |
 
-Tips:
+Notes:
 
-- Node: with [nvm](https://github.com/nvm-sh/nvm) run `nvm install 22 && nvm use 22`. On Windows use
-  [nvm-windows](https://github.com/coreybutler/nvm-windows) or the installer from nodejs.org.
-- PostgreSQL runs on your machine, not in Docker. Keep the default port `5432` and remember the
-  password you set for the `postgres` user during installation.
-- Start Docker Desktop before step 6.
+- Node 22: download it from https://nodejs.org, or use [nvm](https://github.com/nvm-sh/nvm)
+  (`nvm install 22 && nvm use 22`). On Windows use
+  [nvm-windows](https://github.com/coreybutler/nvm-windows).
+- PostgreSQL: install it normally (not in Docker). Keep the default port `5432`. The installer asks
+  you for a password for the `postgres` user. Write it down, you need it in step 4.
+- Docker Desktop must be open and running before step 6.
 
 ### 2. Get the code
+
+If you received a zip file, unzip it and open a terminal in the unzipped folder.
+
+If you are using Git:
 
     git clone https://github.com/devKojo/imp-monolith.git
     cd imp-monolith
 
-Check: `git status` shows a clean working tree on `main`.
+Check: you are in the folder that contains `package.json`, `apps` and `docker-compose.yml`.
 
-### 3. Install dependencies
+### 3. Install the packages
 
     npm install
 
-This installs every workspace in one go. It also generates the Prisma client (API `postinstall`),
-prepares Nuxt (web `postinstall`) and sets up the Husky git hooks.
+This downloads everything the project needs. It takes a few minutes.
 
-Check: the command finishes without errors. If it fails on the Prisma step, run
-`npm run prisma:generate -w @imp/api` after step 5.
+Check: the command ends without the word `ERR`. Warnings are fine.
 
-### 4. Create your `.env`
+### 4. Create your settings file (`.env`)
+
+Copy the example file:
 
     cp .env.example .env
 
-On PowerShell use `Copy-Item .env.example .env`. The `.env` file is ignored by git and never goes
-into a commit. Open it and set the values below. Everything else can stay as it is.
+On PowerShell use `Copy-Item .env.example .env`.
 
-| Variable                                                                                        | What to put                                                                                 |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                                                  | `postgresql://app_runtime:<runtime password>@localhost:5432/imp?schema=public`              |
-| `MIGRATE_DATABASE_URL`                                                                          | `postgresql://app_migrator:<migrator password>@localhost:5432/imp?schema=public`            |
-| `DATABASE_URL_SYSTEM`                                                                           | `postgresql://app_system:<system password>@localhost:5432/imp?schema=public`                |
-| `DATABASE_URL_PLATFORM`                                                                         | `postgresql://app_platform:<platform password>@localhost:5432/imp?schema=public`            |
-| `PROVISION_DATABASE_URL`                                                                        | `postgresql://postgres:<your postgres password>@localhost:5432/imp` (uncomment it)          |
-| `APP_MIGRATOR_PASSWORD`, `APP_RUNTIME_PASSWORD`, `APP_SYSTEM_PASSWORD`, `APP_PLATFORM_PASSWORD` | Choose four passwords (uncomment them). They must match the ones in the URLs above.         |
-| `SESSION_SECRET`                                                                                | A random string of 32 or more characters, for example `openssl rand -hex 32` (uncomment it) |
+Open `.env` in a text editor. Change the values in the table below. Leave everything else as it is.
+Lines that start with `#` are switched off. Remove the `#` to switch a line on.
 
-Notes:
+| Setting                                                                                         | What to put                                                                                    |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                                  | `postgresql://app_runtime:RUNTIMEPASS@localhost:5432/imp?schema=public`                        |
+| `MIGRATE_DATABASE_URL`                                                                          | `postgresql://app_migrator:MIGRATORPASS@localhost:5432/imp?schema=public`                      |
+| `DATABASE_URL_SYSTEM`                                                                           | `postgresql://app_system:SYSTEMPASS@localhost:5432/imp?schema=public`                          |
+| `DATABASE_URL_PLATFORM`                                                                         | `postgresql://app_platform:PLATFORMPASS@localhost:5432/imp?schema=public`                      |
+| `PROVISION_DATABASE_URL` (remove the `#`)                                                       | `postgresql://postgres:YOUR_POSTGRES_PASSWORD@localhost:5432/imp`                              |
+| `APP_MIGRATOR_PASSWORD`, `APP_RUNTIME_PASSWORD`, `APP_SYSTEM_PASSWORD`, `APP_PLATFORM_PASSWORD` | Remove the `#`. Use the same four passwords you typed in the URLs above (`MIGRATORPASS` etc.). |
+| `SESSION_SECRET` (remove the `#`)                                                               | Any random text of 32 or more characters, for example the output of `openssl rand -hex 32`     |
 
-- `imp` is the database name used in this guide. Use another name if you like, but use it
-  everywhere.
-- Use simple passwords for local work (letters and numbers). Special characters in a password must
-  be URL-encoded inside the connection URLs.
-- Leave `SMTP_USER` and `SMTP_PASS` empty for now. Verification and reset tokens are then printed in
-  the API console instead of being emailed (see step 9).
-- Defaults that already work locally: `PORT=3000` (API), the web app on `3001`,
-  `RABBITMQ_URL=amqp://guest:guest@localhost:5672`.
+What this means:
 
-### 5. Create the database and its roles
+- `imp` is the name of the database you create in step 5. Use another name if you want, but use it
+  in every line.
+- You choose the four role passwords (`RUNTIMEPASS` and the others). Use letters and numbers only.
+  Symbols break the URLs.
+- Leave `SMTP_USER` and `SMTP_PASS` empty. The app then prints email links in the terminal instead
+  of sending real emails (see step 9).
+- These defaults already work and need no change: API on port `3000`, web on port `3001`, RabbitMQ at
+  `amqp://guest:guest@localhost:5672`.
 
-The API uses four database roles so that tenant isolation is enforced by the database
-(row-level security). A one-off script creates them.
+Check: the file is saved as `.env` (not `.env.example` and not `.env.txt`) in the project root.
 
-1. Create an empty database as the `postgres` user:
+### 5. Create the database
+
+The API connects to the database with four separate users, each with limited rights. This keeps one
+business from ever seeing another business's data. A script creates these users for you.
+
+1. Create an empty database. Use the `postgres` password from step 1:
 
        psql -U postgres -c "CREATE DATABASE imp;"
 
-   (Or create it in pgAdmin.)
+   You can also create a database named `imp` in pgAdmin.
 
-2. Create the roles with the passwords you put in `.env`:
+2. Create the four users:
 
        npm run db:provision-roles -w @imp/api
 
-   Check: the output says `created role app_migrator`, `app_runtime`, `app_system`, `app_platform`
-   and ends with `OK: roles provisioned`. Running it again is safe.
+   Check: the output lists `app_migrator`, `app_runtime`, `app_system` and `app_platform`, and ends
+   with `OK: roles provisioned`. It is safe to run again.
 
-3. Apply the migrations:
+3. Create the tables:
 
        npm run prisma:deploy -w @imp/api
 
-   Check: it lists the migrations and ends with `All migrations have been successfully applied`.
+   Check: the output ends with `All migrations have been successfully applied`.
 
-4. Verify the database:
+4. Test the database:
 
        npm run smoke:db
        npm run db:verify -w @imp/api
 
-   Check: both finish without a `FAIL` line.
+   Check: neither command prints a line that contains `FAIL`.
 
 ### 6. Start RabbitMQ
 
+RabbitMQ passes messages between parts of the app. Make sure Docker Desktop is running, then:
+
     npm run infra:up
 
-Check: `docker compose ps` shows `rabbitmq` as `healthy`. The management UI is at
-http://localhost:15672 (user `guest`, password `guest`).
+Check: `docker compose ps` shows `rabbitmq` as `healthy` (this can take about 30 seconds). Its admin
+page is at http://localhost:15672 (user `guest`, password `guest`).
 
-### 7. Run the app
+### 7. Start the app
 
     npm run dev
 
-This starts the API and the web app together. Check:
+This starts the API and the web app together. The first start of the web app takes about a minute.
+Leave this terminal open.
 
-- API: http://localhost:3000/health responds.
-- Web: http://localhost:3001 shows the site. Business sign-in is on the business entry page,
-  participant pages are public.
+Check:
 
-Stop with `Ctrl+C`. Stop RabbitMQ with `npm run infra:down`.
+- http://localhost:3000/health opens and returns a short status message.
+- http://localhost:3001 shows the website.
 
-### 8. Run the tests
+To stop the app press `Ctrl+C` in that terminal. To stop RabbitMQ run `npm run infra:down`.
+
+### 8. Run the tests (optional)
+
+Open a second terminal in the project folder and run:
 
     npm test
 
-This runs every workspace. The API tests that touch the database use the same `.env` database, so
-step 5 must be done first. Run one package on its own with, for example,
-`npm test -w @imp/web` or `npm test -w @imp/api`.
+This runs the tests of every part. Some API tests use the database from step 5, so that step must
+be done first. To run one part only:
 
-### 9. Create your first account
+    npm test -w @imp/api
+    npm test -w @imp/web
 
-1. Open http://localhost:3001 and register a business account.
-2. With no SMTP settings, the verification link or token is printed in the terminal where
-   `npm run dev` is running. Copy it into the browser. Verification is optional in local
-   development, so you can also sign in straight away.
-3. To receive real emails, set `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` in `.env`. Use a Google
-   **App Password** (needs 2-Step Verification): https://myaccount.google.com/apppasswords. Never
-   use the account password. Restart `npm run dev` after changing `.env`.
+Check: the output ends with every test file passing and no failures.
 
-### Troubleshooting
+### 9. Try it out
 
-| Symptom                                                 | Fix                                                                                                                                                                         |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `password authentication failed for user "app_runtime"` | The password in `DATABASE_URL` differs from `APP_RUNTIME_PASSWORD`. Make them match. If the role already exists, reset it in psql: `ALTER ROLE app_runtime PASSWORD '...';` |
-| `FAIL: PROVISION_DATABASE_URL is not set`               | Uncomment it in `.env` and give it the `postgres` user's password.                                                                                                          |
-| `database "imp" does not exist`                         | Run the `CREATE DATABASE` command in step 5 or fix the name in the URLs.                                                                                                    |
-| `ECONNREFUSED 127.0.0.1:5672` in the API                | RabbitMQ is not running. Start Docker Desktop and run `npm run infra:up`.                                                                                                   |
-| Web opens on port 3000 or the page cannot reach the API | Something else is using 3001. Free it and restart. The API owns port 3000.                                                                                                  |
-| `Cannot find module '.../generated/prisma'`             | Run `npm run prisma:generate -w @imp/api`.                                                                                                                                  |
-| `Unsupported engine` on `npm install`                   | Your Node is older than 22. Install Node 22 and reinstall.                                                                                                                  |
-| `SESSION_SECRET` errors                                 | It must be at least 32 characters.                                                                                                                                          |
+**As a business (creates campaigns):**
 
-## Day-to-day commands
+1. Open http://localhost:3001/business/register and create an account.
+2. Business accounts must verify their email. No email is sent in this setup. Look at the terminal
+   where `npm run dev` is running for a line like `[dev mailer] email verification token: ...`.
+   Copy the token and open `http://localhost:3001/verify-email?token=PASTE_TOKEN_HERE`.
+3. Sign in at http://localhost:3001/business/signin. You land on the business dashboard, where you
+   can create a campaign.
 
-| Command                             | What it does                                   |
-| ----------------------------------- | ---------------------------------------------- |
-| `npm run dev`                       | API (3000) and web (3001) with reload          |
-| `npm run infra:up` / `infra:down`   | Start or stop RabbitMQ                         |
-| `npm run db:migrate`                | Create and apply a new migration (development) |
-| `npm run prisma:deploy -w @imp/api` | Apply existing migrations only                 |
-| `npm test`                          | Tests for every workspace                      |
-| `npm run build`                     | Production build of the API and web app        |
+**As a participant (joins campaigns):**
 
-Lint, format, typecheck and `db:check` run in GitHub Actions on every pull request, so you do not
-need to run the full suite locally. Run `npx eslint <files>` or a single test when it helps.
+1. Open http://localhost:3001/signup and create an account. Participants can sign in right away.
+2. Browse campaigns at http://localhost:3001/discover. A campaign shows up there only after a
+   business has published it.
 
-## Working in this repo
+**Real emails (optional):** set `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` in `.env`. For Gmail use an
+App Password, never your normal password (https://myaccount.google.com/apppasswords). Restart
+`npm run dev` afterwards.
 
-- Never commit or push to `main`. Create a `feat/`, `fix/`, `chore/` or `docs/` branch and open a
-  pull request. One focused change per pull request.
-- Secrets live in `.env` only.
-- The full rules are in `CLAUDE.md`. What "done" means is in `docs/definition-of-done.md`. The plan
-  is `docs/execution-plan.md`; frontend decisions are in `docs/frontend/README.md`.
-- The component gallery is at http://localhost:3001/ui/components once the app is running.
+**UI component gallery:** http://localhost:3001/ui/components shows every shared screen part.
 
-## Module rules (API)
+## If something goes wrong
 
-Each folder in `apps/api/src/modules/<name>` is a module with a public surface in `index.ts`.
+| What you see                                            | What to do                                                                                                                                                                             |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `password authentication failed for user "app_runtime"` | The password in `DATABASE_URL` does not match `APP_RUNTIME_PASSWORD`. Make them the same. If the user already exists, fix it in psql: `ALTER ROLE app_runtime PASSWORD 'newpassword';` |
+| `PROVISION_DATABASE_URL is not set`                     | Remove the `#` in front of it in `.env` and enter the `postgres` password.                                                                                                             |
+| `database "imp" does not exist`                         | Run the `CREATE DATABASE` command in step 5, or fix the database name in `.env`.                                                                                                       |
+| `ECONNREFUSED 127.0.0.1:5672`                           | RabbitMQ is not running. Open Docker Desktop and run `npm run infra:up`.                                                                                                               |
+| The site loads but pages cannot reach the API           | Check that http://localhost:3000/health works. Another program may be using port 3000 or 3001. Close it and restart.                                                                   |
+| `Cannot find module '.../generated/prisma'`             | Run `npm run prisma:generate -w @imp/api`.                                                                                                                                             |
+| `Unsupported engine` during `npm install`               | Your Node is older than 22. Install Node 22, then run `npm install` again.                                                                                                             |
+| An error about `SESSION_SECRET`                         | It must be at least 32 characters long.                                                                                                                                                |
+| Business sign-in says the email is not verified         | Do the token step in section 9 again. Tokens expire after 24 hours. Register again or use "resend" on the check-your-email page for a new one.                                         |
 
-- Other modules may import only from `modules/<name>` (index.ts), never from its internals.
-- Modules communicate asynchronously through events on the RabbitMQ bus (`infrastructure/messaging`), or through the public interface exported by the module.
-- Keep Zod schemas at the module boundary (HTTP in, events in/out).
+## Everyday commands
+
+| Command                             | What it does                                         |
+| ----------------------------------- | ---------------------------------------------------- |
+| `npm run dev`                       | Starts the API and the web app, and reloads on edits |
+| `npm run infra:up` / `infra:down`   | Starts or stops RabbitMQ                             |
+| `npm run prisma:deploy -w @imp/api` | Applies existing database migrations                 |
+| `npm run db:migrate`                | Creates and applies a new migration (developers)     |
+| `npm test`                          | Runs the tests of every part                         |
+| `npm run build`                     | Builds the API and the web app for production        |
+
+## More documentation
+
+- `docs/architecture.md` - how the system is organised.
+- `docs/execution-plan.md` - the delivery plan.
+- `docs/frontend/README.md` - website and UI kit decisions.
+
+## For contributors
+
+- Never commit directly to `main`. Create a `feat/`, `fix/`, `chore/` or `docs/` branch and open a
+  pull request. Keep each pull request to one change.
+- Lint, formatting, type checks and tests run on GitHub for every pull request. You do not need to
+  run all of them on your machine.
+- Secrets belong in `.env` only. That file is never committed.
+- API code lives in modules: each folder in `apps/api/src/modules/<name>` exposes a public surface in
+  `index.ts`. Other modules import only from there, and talk to each other through RabbitMQ events or
+  that public surface. Validate input and events with Zod at the module boundary.
