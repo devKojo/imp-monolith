@@ -35,7 +35,7 @@ Notes:
   [nvm-windows](https://github.com/coreybutler/nvm-windows).
 - PostgreSQL: install it normally (not in Docker). Keep the default port `5432`. The installer asks
   you for a password for the `postgres` user. Write it down, you need it in step 4.
-- Docker Desktop must be open and running before step 6.
+- Docker Desktop must be open and running before step 5.
 
 ### 2. Get the code
 
@@ -56,7 +56,41 @@ This downloads everything the project needs. It takes a few minutes.
 
 Check: the command ends without the word `ERR`. Warnings are fine.
 
-### 4. Create your settings file (`.env`)
+### 4. Create the settings file and the database
+
+This step has two ways. Use **A** unless you want to do it by hand.
+
+#### A. One command (recommended)
+
+    npm run setup
+
+It asks for one thing: the password of the PostgreSQL user `postgres` (the one you chose when you
+installed PostgreSQL). Then it does the rest for you:
+
+- creates the database `imp`,
+- writes the `.env` settings file with every connection address, password and secret filled in
+  (it makes up one password for the four database users),
+- creates the four database users, creates the tables and tests the result,
+- adds three demo accounts if the database is empty (see "Demo accounts" below).
+
+Check: the last lines say `Setup finished`, and there is no line that contains `FAIL`.
+
+Good to know:
+
+- It is safe to run again. It reuses the `.env` it wrote and never deletes data.
+- If you already have a `.env` that you made by hand, setup stops and leaves it alone. Either follow
+  **B** below, or run `npm run setup -- --force` to replace it (the old file is saved as `.env.bak`).
+- If it says the database users already exist with a different password (from an earlier install),
+  run `npm run setup -- --reset-role-passwords`. This changes the password of those four users for
+  every database on this PostgreSQL server.
+- To skip the question, set the environment variable `POSTGRES_PASSWORD` first. Use `DB_NAME`,
+  `PGHOST` or `PGPORT` if your database has another name or address.
+
+Then go on to step 5.
+
+#### B. By hand (only if you did not use A)
+
+##### B1. Create your settings file (`.env`)
 
 Copy the example file:
 
@@ -79,18 +113,18 @@ Lines that start with `#` are switched off. Remove the `#` to switch a line on.
 
 What this means:
 
-- `imp` is the name of the database you create in step 5. Use another name if you want, but use it
+- `imp` is the name of the database you create in B2. Use another name if you want, but use it
   in every line.
 - You choose the four role passwords (`RUNTIMEPASS` and the others). Use letters and numbers only.
   Symbols break the URLs.
 - Leave `SMTP_USER` and `SMTP_PASS` empty. The app then prints email links in the terminal instead
-  of sending real emails (see step 9).
+  of sending real emails (see step 8).
 - These defaults already work and need no change: API on port `3000`, web on port `3001`, RabbitMQ at
   `amqp://guest:guest@localhost:5672`.
 
 Check: the file is saved as `.env` (not `.env.example` and not `.env.txt`) in the project root.
 
-### 5. Create the database
+##### B2. Create the database
 
 The API connects to the database with four separate users, each with limited rights. This keeps one
 business from ever seeing another business's data. A script creates these users for you.
@@ -121,7 +155,13 @@ business from ever seeing another business's data. A script creates these users 
 
    Check: neither command prints a line that contains `FAIL`.
 
-### 6. Start RabbitMQ
+5. Optional: load the demo accounts (this empties the database first, see "Demo accounts" in step 8):
+
+       npm run db:seed
+
+Then go on to step 5.
+
+### 5. Start RabbitMQ
 
 RabbitMQ passes messages between parts of the app. Make sure Docker Desktop is running, then:
 
@@ -130,7 +170,7 @@ RabbitMQ passes messages between parts of the app. Make sure Docker Desktop is r
 Check: `docker compose ps` shows `rabbitmq` as `healthy` (this can take about 30 seconds). Its admin
 page is at http://localhost:15672 (user `guest`, password `guest`).
 
-### 7. Start the app
+### 6. Start the app
 
     npm run dev
 
@@ -144,13 +184,13 @@ Check:
 
 To stop the app press `Ctrl+C` in that terminal. To stop RabbitMQ run `npm run infra:down`.
 
-### 8. Run the tests (optional)
+### 7. Run the tests (optional)
 
 Open a second terminal in the project folder and run:
 
     npm test
 
-This runs the tests of every part. Some API tests use the database from step 5, so that step must
+This runs the tests of every part. Some API tests use the database from step 4, so that step must
 be done first. To run one part only:
 
     npm test -w @imp/api
@@ -158,7 +198,21 @@ be done first. To run one part only:
 
 Check: the output ends with every test file passing and no failures.
 
-### 9. Try it out
+### 8. Try it out
+
+**Demo accounts.** `npm run setup` (or `npm run db:seed`) creates these accounts. They are for local
+use only and every one has the same password: `ImpDemo-2026-Local`.
+
+| Account                   | Email                      | Sign in at                               | What it can do                                           |
+| ------------------------- | -------------------------- | ---------------------------------------- | -------------------------------------------------------- |
+| Business admin (owner)    | `admin@example.test`       | `/business/signin`                       | Create and manage campaigns for "Demo Business"          |
+| Participant               | `participant@example.test` | `/signin`                                | Join campaigns and claim rewards                         |
+| Platform staff (reviewer) | `platform@example.test`    | `/business/signin`, then `/app/platform` | Review reward awards and abuse reports across businesses |
+
+`npm run db:seed` empties the database first (it keeps the built-in campaign templates) and asks you
+to type the database name before it deletes anything. It only runs on a database on this machine.
+
+You can also create your own accounts:
 
 **As a business (creates campaigns):**
 
@@ -187,13 +241,13 @@ App Password, never your normal password (https://myaccount.google.com/apppasswo
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `password authentication failed for user "app_runtime"` | The password in `DATABASE_URL` does not match `APP_RUNTIME_PASSWORD`. Make them the same. If the user already exists, fix it in psql: `ALTER ROLE app_runtime PASSWORD 'newpassword';` |
 | `PROVISION_DATABASE_URL is not set`                     | Remove the `#` in front of it in `.env` and enter the `postgres` password.                                                                                                             |
-| `database "imp" does not exist`                         | Run the `CREATE DATABASE` command in step 5, or fix the database name in `.env`.                                                                                                       |
+| `database "imp" does not exist`                         | Run the `CREATE DATABASE` command in B2 (or run `npm run setup`), or fix the database name in `.env`.                                                                                  |
 | `ECONNREFUSED 127.0.0.1:5672`                           | RabbitMQ is not running. Open Docker Desktop and run `npm run infra:up`.                                                                                                               |
 | The site loads but pages cannot reach the API           | Check that http://localhost:3000/health works. Another program may be using port 3000 or 3001. Close it and restart.                                                                   |
 | `Cannot find module '.../generated/prisma'`             | Run `npm run prisma:generate -w @imp/api`.                                                                                                                                             |
 | `Unsupported engine` during `npm install`               | Your Node is older than 22. Install Node 22, then run `npm install` again.                                                                                                             |
 | An error about `SESSION_SECRET`                         | It must be at least 32 characters long.                                                                                                                                                |
-| Business sign-in says the email is not verified         | Do the token step in section 9 again. Tokens expire after 24 hours. Register again or use "resend" on the check-your-email page for a new one.                                         |
+| Business sign-in says the email is not verified         | Do the token step in step 8 again. Tokens expire after 24 hours. Register again or use "resend" on the check-your-email page for a new one.                                            |
 
 ## Everyday commands
 
