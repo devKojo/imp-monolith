@@ -1,6 +1,6 @@
 # Checks run here, not on developer machines: commits stay fast and the pipeline reports problems
 # while work continues. Fix lint and test failures for the feature you are touching before moving
-# on (see "Boy Scout rule" in CLAUDE.md).
+# on.
 name: CI
 
 on:
